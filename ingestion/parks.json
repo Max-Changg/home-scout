@@ -1,0 +1,163 @@
+[
+  {
+    "kind": "park",
+    "name": "Rinconada Park",
+    "lat": 37.4437395,
+    "lng": -122.1409135,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+  },
+  {
+    "kind": "tennis",
+    "name": "Rinconada Park",
+    "lat": 37.4437395,
+    "lng": -122.1409135,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+  },
+  {
+    "kind": "pool",
+    "name": "Rinconada Park",
+    "lat": 37.4437395,
+    "lng": -122.1409135,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+  },
+  {
+    "kind": "trail",
+    "name": "Rinconada Park",
+    "lat": 37.4437395,
+    "lng": -122.1409135,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+  },
+  {
+    "kind": "playground",
+    "name": "Rinconada Park",
+    "lat": 37.4437395,
+    "lng": -122.1409135,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+  },
+  {
+    "kind": "park",
+    "name": "Mitchell Park",
+    "lat": 37.4222072,
+    "lng": -122.1146701,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+  },
+  {
+    "kind": "tennis",
+    "name": "Mitchell Park",
+    "lat": 37.4222072,
+    "lng": -122.1146701,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+  },
+  {
+    "kind": "pickleball",
+    "name": "Mitchell Park",
+    "lat": 37.4222072,
+    "lng": -122.1146701,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+  },
+  {
+    "kind": "trail",
+    "name": "Mitchell Park",
+    "lat": 37.4222072,
+    "lng": -122.1146701,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+  },
+  {
+    "kind": "playground",
+    "name": "Mitchell Park",
+    "lat": 37.4222072,
+    "lng": -122.1146701,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+  },
+  {
+    "kind": "park",
+    "name": "Peers Park",
+    "lat": 37.4317541,
+    "lng": -122.1460973,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+  },
+  {
+    "kind": "tennis",
+    "name": "Peers Park",
+    "lat": 37.4317541,
+    "lng": -122.1460973,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+  },
+  {
+    "kind": "playground",
+    "name": "Peers Park",
+    "lat": 37.4317541,
+    "lng": -122.1460973,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+  },
+  {
+    "kind": "park",
+    "name": "Hoover Park",
+    "lat": 37.4302084,
+    "lng": -122.1291182,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+  },
+  {
+    "kind": "tennis",
+    "name": "Hoover Park",
+    "lat": 37.4302084,
+    "lng": -122.1291182,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+  },
+  {
+    "kind": "trail",
+    "name": "Hoover Park",
+    "lat": 37.4302084,
+    "lng": -122.1291182,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+  },
+  {
+    "kind": "playground",
+    "name": "Hoover Park",
+    "lat": 37.4302084,
+    "lng": -122.1291182,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+  },
+  {
+    "kind": "park",
+    "name": "Greer Park",
+    "lat": 37.442241,
+    "lng": -122.118891,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Greer-Park"
+  },
+  {
+    "kind": "trail",
+    "name": "Greer Park",
+    "lat": 37.442241,
+    "lng": -122.118891,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Greer-Park"
+  },
+  {
+    "kind": "playground",
+    "name": "Greer Park",
+    "lat": 37.442241,
+    "lng": -122.118891,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Greer-Park"
+  },
+  {
+    "kind": "park",
+    "name": "Briones Park",
+    "lat": 37.4072881,
+    "lng": -122.1268773,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+  },
+  {
+    "kind": "trail",
+    "name": "Briones Park",
+    "lat": 37.4072881,
+    "lng": -122.1268773,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+  },
+  {
+    "kind": "playground",
+    "name": "Briones Park",
+    "lat": 37.4072881,
+    "lng": -122.1268773,
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+  }
+]

@@ -1,0 +1,3257 @@
+[
+  {
+    "id": "stp_dkWYBGBbz2",
+    "address": "101 Alma St APT 407",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.44696,
+    "lng": -122.16806,
+    "price": 1495000,
+    "priceType": "sold",
+    "date": "2026-05-15",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1444,
+    "year": 1960,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Tower Well park",
+        "lat": 37.4459158,
+        "lng": -122.1674024,
+        "source": "https://www.openstreetmap.org/way/120174946"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4525768,
+        "lng": -122.1750739,
+        "source": "https://www.openstreetmap.org/way/110430226"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Whole Foods Market",
+        "lat": 37.442385,
+        "lng": -122.1596011,
+        "source": "https://www.openstreetmap.org/way/158923718"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4472789,
+        "lng": -122.1806224,
+        "source": "https://www.openstreetmap.org/way/129256021"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      }
+    ],
+    "freewayMiles": 1.627
+  },
+  {
+    "id": "stp_DkXoJnROjA",
+    "address": "685 High St APT 5A",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.44306,
+    "lng": -122.16132,
+    "price": 1695000,
+    "priceType": "sold",
+    "date": "2026-05-13",
+    "beds": 2,
+    "baths": 3,
+    "sqft": 1530,
+    "year": 1981,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Whole Foods Market",
+        "lat": 37.442385,
+        "lng": -122.1596011,
+        "source": "https://www.openstreetmap.org/way/158923718"
+      },
+      {
+        "kind": "park",
+        "name": "Lytton Plaza",
+        "lat": 37.4447105,
+        "lng": -122.1624307,
+        "source": "https://www.openstreetmap.org/way/34989950"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4344724,
+        "lng": -122.156225,
+        "source": "https://www.openstreetmap.org/way/369801239"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4472789,
+        "lng": -122.1806224,
+        "source": "https://www.openstreetmap.org/way/129256021"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      }
+    ],
+    "freewayMiles": 1.625
+  },
+  {
+    "id": "stp_akY6bZQa1G",
+    "address": "101 Alma St #908",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.447,
+    "lng": -122.16827,
+    "price": 1500000,
+    "priceType": "sold",
+    "date": "2026-05-08",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1491,
+    "year": 1960,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Tower Well park",
+        "lat": 37.4459158,
+        "lng": -122.1674024,
+        "source": "https://www.openstreetmap.org/way/120174946"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4525768,
+        "lng": -122.1750739,
+        "source": "https://www.openstreetmap.org/way/110430226"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Whole Foods Market",
+        "lat": 37.442385,
+        "lng": -122.1596011,
+        "source": "https://www.openstreetmap.org/way/158923718"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4472789,
+        "lng": -122.1806224,
+        "source": "https://www.openstreetmap.org/way/129256021"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      }
+    ],
+    "freewayMiles": 1.632
+  },
+  {
+    "id": "stp_E1qVBgYozo",
+    "address": "614 Forest Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.44808,
+    "lng": -122.15517,
+    "price": 1800000,
+    "priceType": "sold",
+    "date": "2026-05-01",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1392,
+    "year": 1977,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4521884,
+        "lng": -122.1542276,
+        "source": "https://www.openstreetmap.org/way/798871273"
+      },
+      {
+        "kind": "park",
+        "name": "Heritage Park",
+        "lat": 37.4439491,
+        "lng": -122.156762,
+        "source": "https://www.openstreetmap.org/way/39107231"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Whole Foods Market",
+        "lat": 37.442385,
+        "lng": -122.1596011,
+        "source": "https://www.openstreetmap.org/way/158923718"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4665437,
+        "lng": -122.1639891,
+        "source": "https://www.openstreetmap.org/way/1097130556"
+      },
+      {
+        "kind": "tennis",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      }
+    ],
+    "freewayMiles": 1.145
+  },
+  {
+    "id": "stp_GkoDA78P1y",
+    "address": "1875 University Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.45773,
+    "lng": -122.14251,
+    "price": 4500000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 5,
+    "baths": 4,
+    "sqft": 3274,
+    "year": 1952,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Bridge Pop Park",
+        "lat": 37.456989,
+        "lng": -122.1360025,
+        "source": "https://www.openstreetmap.org/way/1359111061"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Cardenas",
+        "lat": 37.461807,
+        "lng": -122.1376781,
+        "source": "https://www.openstreetmap.org/way/35757697"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4521884,
+        "lng": -122.1542276,
+        "source": "https://www.openstreetmap.org/way/798871273"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4665437,
+        "lng": -122.1639891,
+        "source": "https://www.openstreetmap.org/way/1097130556"
+      },
+      {
+        "kind": "tennis",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      }
+    ],
+    "freewayMiles": 0.197
+  },
+  {
+    "id": "stp_EzMvxEQDj3",
+    "address": "2330 Emerson St",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.4301,
+    "lng": -122.1401,
+    "price": 3600000,
+    "priceType": "sold",
+    "date": "2026-05-27",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1692,
+    "year": 1928,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Jerry Bowden Park",
+        "lat": 37.4296591,
+        "lng": -122.1409388,
+        "source": "https://www.openstreetmap.org/way/27823025"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Mollie Stone's",
+        "lat": 37.4290295,
+        "lng": -122.143313,
+        "source": "https://www.openstreetmap.org/way/232276829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4332812,
+        "lng": -122.1402905,
+        "source": "https://www.openstreetmap.org/way/1425110626"
+      },
+      {
+        "kind": "playground",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4094967,
+        "lng": -122.1417602,
+        "source": "https://www.openstreetmap.org/way/1383621829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      }
+    ],
+    "freewayMiles": 1.545
+  },
+  {
+    "id": "stp_nj9Ly2wVzD",
+    "address": "2302 Webster St",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.43513,
+    "lng": -122.13592,
+    "price": 5351000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 2076,
+    "year": 1940,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4332812,
+        "lng": -122.1402905,
+        "source": "https://www.openstreetmap.org/way/1425110626"
+      },
+      {
+        "kind": "park",
+        "name": "Jerry Bowden Park",
+        "lat": 37.4296591,
+        "lng": -122.1409388,
+        "source": "https://www.openstreetmap.org/way/27823025"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.4329178,
+        "lng": -122.127278,
+        "source": "https://www.openstreetmap.org/way/240473839"
+      },
+      {
+        "kind": "trail",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      }
+    ],
+    "freewayMiles": 1.144
+  },
+  {
+    "id": "stp_l10aDEa5zZ",
+    "address": "660 Palo Alto Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.45344,
+    "lng": -122.16227,
+    "price": 2950000,
+    "priceType": "sold",
+    "date": "2026-05-22",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 2400,
+    "year": 1921,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94301",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "The Willows Market",
+        "lat": 37.4545124,
+        "lng": -122.1632848,
+        "source": "https://www.openstreetmap.org/way/109827372"
+      },
+      {
+        "kind": "park",
+        "name": "Timothy Hopkins Creekside Park",
+        "lat": 37.452147,
+        "lng": -122.1650049,
+        "source": "https://www.openstreetmap.org/way/110602606"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4579801,
+        "lng": -122.1673,
+        "source": "https://www.openstreetmap.org/way/1423539815"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4665437,
+        "lng": -122.1639891,
+        "source": "https://www.openstreetmap.org/way/1097130556"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      }
+    ],
+    "freewayMiles": 1.079
+  },
+  {
+    "id": "stp_q16vqZq313",
+    "address": "570 Vista Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.4139,
+    "lng": -122.12811,
+    "price": 910000,
+    "priceType": "sold",
+    "date": "2026-05-21",
+    "beds": 2,
+    "baths": 1,
+    "sqft": 917,
+    "year": 1979,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4130742,
+        "lng": -122.1260545,
+        "source": "https://www.openstreetmap.org/way/497057740"
+      },
+      {
+        "kind": "park",
+        "name": "Robles Park",
+        "lat": 37.4153546,
+        "lng": -122.1222776,
+        "source": "https://www.openstreetmap.org/way/23746205"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Grocery Outlet",
+        "lat": 37.4190516,
+        "lng": -122.124512,
+        "source": "https://www.openstreetmap.org/node/2051505803"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4094967,
+        "lng": -122.1417602,
+        "source": "https://www.openstreetmap.org/way/1383621829"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.757
+  },
+  {
+    "id": "stp_Xz4VYQX0k0",
+    "address": "200 Sheridan Ave #104",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.4268,
+    "lng": -122.14065,
+    "price": 1189900,
+    "priceType": "sold",
+    "date": "2026-05-15",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1411,
+    "year": 1997,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Jerry Bowden Park",
+        "lat": 37.4296591,
+        "lng": -122.1409388,
+        "source": "https://www.openstreetmap.org/way/27823025"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Mollie Stone's",
+        "lat": 37.4290295,
+        "lng": -122.143313,
+        "source": "https://www.openstreetmap.org/way/232276829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4332812,
+        "lng": -122.1402905,
+        "source": "https://www.openstreetmap.org/way/1425110626"
+      },
+      {
+        "kind": "playground",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4094967,
+        "lng": -122.1417602,
+        "source": "https://www.openstreetmap.org/way/1383621829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      }
+    ],
+    "freewayMiles": 1.712
+  },
+  {
+    "id": "stp_GjEvQm8lkv",
+    "address": "2573 Park Blvd Unit U204",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.42809,
+    "lng": -122.14084,
+    "price": 980000,
+    "priceType": "sold",
+    "date": "2026-05-12",
+    "beds": 2,
+    "baths": 2.5,
+    "sqft": 1319,
+    "year": 1993,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Jerry Bowden Park",
+        "lat": 37.4296591,
+        "lng": -122.1409388,
+        "source": "https://www.openstreetmap.org/way/27823025"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Mollie Stone's",
+        "lat": 37.4290295,
+        "lng": -122.143313,
+        "source": "https://www.openstreetmap.org/way/232276829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4332812,
+        "lng": -122.1402905,
+        "source": "https://www.openstreetmap.org/way/1425110626"
+      },
+      {
+        "kind": "playground",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4094967,
+        "lng": -122.1417602,
+        "source": "https://www.openstreetmap.org/way/1383621829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      }
+    ],
+    "freewayMiles": 1.663
+  },
+  {
+    "id": "stp_JjAvQeqMky",
+    "address": "4133 Wilkie Way",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.41402,
+    "lng": -122.12258,
+    "price": 3327000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1596,
+    "year": 1950,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Robles Park",
+        "lat": 37.4153546,
+        "lng": -122.1222776,
+        "source": "https://www.openstreetmap.org/way/23746205"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4130742,
+        "lng": -122.1260545,
+        "source": "https://www.openstreetmap.org/way/497057740"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Grocery Outlet",
+        "lat": 37.4190516,
+        "lng": -122.124512,
+        "source": "https://www.openstreetmap.org/node/2051505803"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4205756,
+        "lng": -122.1130704,
+        "source": "https://www.openstreetmap.org/way/1422362036"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.518
+  },
+  {
+    "id": "stp_pjdMJAwbkP",
+    "address": "290 Leland Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.43086,
+    "lng": -122.14852,
+    "price": 3650000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1513,
+    "year": 1908,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4320734,
+        "lng": -122.1473736,
+        "source": "https://www.openstreetmap.org/way/694786815"
+      },
+      {
+        "kind": "park",
+        "name": "Peers Park",
+        "lat": 37.4319502,
+        "lng": -122.1471877,
+        "source": "https://www.openstreetmap.org/way/30012022"
+      },
+      {
+        "kind": "playground",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Real Produce International Market",
+        "lat": 37.4267193,
+        "lng": -122.1484924,
+        "source": "https://www.openstreetmap.org/node/6544351129"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4094967,
+        "lng": -122.1417602,
+        "source": "https://www.openstreetmap.org/way/1383621829"
+      },
+      {
+        "kind": "tennis",
+        "name": "Peers Park",
+        "lat": 37.4317541,
+        "lng": -122.1460973,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park"
+      }
+    ],
+    "freewayMiles": 1.863
+  },
+  {
+    "id": "stp_EzMvxEYJj3",
+    "address": "531 Maybell Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.41034,
+    "lng": -122.12562,
+    "price": 4000000,
+    "priceType": "sold",
+    "date": "2026-06-01",
+    "beds": 4,
+    "baths": 3,
+    "sqft": 2159,
+    "year": 2002,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4130742,
+        "lng": -122.1260545,
+        "source": "https://www.openstreetmap.org/way/497057740"
+      },
+      {
+        "kind": "park",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Grocery Outlet",
+        "lat": 37.4190516,
+        "lng": -122.124512,
+        "source": "https://www.openstreetmap.org/node/2051505803"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4094967,
+        "lng": -122.1417602,
+        "source": "https://www.openstreetmap.org/way/1383621829"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.809
+  },
+  {
+    "id": "stp_Pjx7NoVRzO",
+    "address": "237 Edlee Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.41248,
+    "lng": -122.11723,
+    "price": 3400000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1690,
+    "year": 1951,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Monroe Park",
+        "lat": 37.40811,
+        "lng": -122.1166663,
+        "source": "https://www.openstreetmap.org/way/130923612"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4193791,
+        "lng": -122.116473,
+        "source": "https://www.openstreetmap.org/way/1422463939"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Piazza's Fine Foods",
+        "lat": 37.4187525,
+        "lng": -122.1098756,
+        "source": "https://www.openstreetmap.org/node/2398606788"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4205756,
+        "lng": -122.1130704,
+        "source": "https://www.openstreetmap.org/way/1422362036"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.363
+  },
+  {
+    "id": "stp_Pjx7NoKmzO",
+    "address": "315 Colorado Ave",
+    "city": "Palo Alto",
+    "state": "CA",
+    "lat": 37.4299,
+    "lng": -122.13578,
+    "price": 4378000,
+    "priceType": "sold",
+    "date": "2026-05-28",
+    "beds": 4,
+    "baths": 3,
+    "sqft": 1856,
+    "year": 1950,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94306",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Jerry Bowden Park",
+        "lat": 37.4296591,
+        "lng": -122.1409388,
+        "source": "https://www.openstreetmap.org/way/27823025"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4332812,
+        "lng": -122.1402905,
+        "source": "https://www.openstreetmap.org/way/1425110626"
+      },
+      {
+        "kind": "trail",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Mollie Stone's",
+        "lat": 37.4290295,
+        "lng": -122.143313,
+        "source": "https://www.openstreetmap.org/way/232276829"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Hoover Park",
+        "lat": 37.4302084,
+        "lng": -122.1291182,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park"
+      }
+    ],
+    "freewayMiles": 1.37
+  },
+  {
+    "id": "stp_q16WdvA3z3",
+    "address": "1101 W El Camino Real #417",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.38697,
+    "lng": -122.08732,
+    "price": 750000,
+    "priceType": "sold",
+    "date": "2026-06-01",
+    "beds": 1,
+    "baths": 1.5,
+    "sqft": 820,
+    "year": 2017,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "park",
+        "name": "McKelvey Ball Park",
+        "lat": 37.386559,
+        "lng": -122.0885654,
+        "source": "https://www.openstreetmap.org/way/1153402322"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Rose International Market",
+        "lat": 37.3857145,
+        "lng": -122.0845163,
+        "source": "https://www.openstreetmap.org/node/8530178857"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3967363,
+        "lng": -122.0965904,
+        "source": "https://www.openstreetmap.org/way/1414312256"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3992523,
+        "lng": -122.0958855,
+        "source": "https://www.openstreetmap.org/way/921897511"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 0.906
+  },
+  {
+    "id": "stp_GkVvDaNykE",
+    "address": "130 Alley Way",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.40586,
+    "lng": -122.10565,
+    "price": 1400000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 2,
+    "baths": 3,
+    "sqft": 1362,
+    "year": 1996,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Joya Supermarket",
+        "lat": 37.4040723,
+        "lng": -122.1065148,
+        "source": "https://www.openstreetmap.org/way/395812098"
+      },
+      {
+        "kind": "park",
+        "name": "Mora Park",
+        "lat": 37.4035198,
+        "lng": -122.1024164,
+        "source": "https://www.openstreetmap.org/way/1308897507"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3991463,
+        "lng": -122.096852,
+        "source": "https://www.openstreetmap.org/way/1422463796"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3992866,
+        "lng": -122.0959686,
+        "source": "https://www.openstreetmap.org/way/921897510"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.252
+  },
+  {
+    "id": "stp_qkBr2r2bk9",
+    "address": "278 Monroe Dr #30",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.41135,
+    "lng": -122.11543,
+    "price": 758000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 2,
+    "baths": 1,
+    "sqft": 899,
+    "year": 1962,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Monroe Park",
+        "lat": 37.40811,
+        "lng": -122.1166663,
+        "source": "https://www.openstreetmap.org/way/130923612"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4169543,
+        "lng": -122.1097584,
+        "source": "https://www.openstreetmap.org/way/424605571"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Piazza's Fine Foods",
+        "lat": 37.4187525,
+        "lng": -122.1098756,
+        "source": "https://www.openstreetmap.org/node/2398606788"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4205756,
+        "lng": -122.1130704,
+        "source": "https://www.openstreetmap.org/way/1422362036"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.343
+  },
+  {
+    "id": "stp_vzlQr9pYjR",
+    "address": "2235 Mora Pl",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.40277,
+    "lng": -122.10166,
+    "price": 1750000,
+    "priceType": "sold",
+    "date": "2026-05-22",
+    "beds": 3,
+    "baths": 3,
+    "sqft": 1809,
+    "year": 2018,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Mora Park",
+        "lat": 37.4035198,
+        "lng": -122.1024164,
+        "source": "https://www.openstreetmap.org/way/1308897507"
+      },
+      {
+        "kind": "supermarket",
+        "name": "La Plaza",
+        "lat": 37.4030531,
+        "lng": -122.0981666,
+        "source": "https://www.openstreetmap.org/way/368323728"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3991463,
+        "lng": -122.096852,
+        "source": "https://www.openstreetmap.org/way/1422463796"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3992866,
+        "lng": -122.0959686,
+        "source": "https://www.openstreetmap.org/way/921897510"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.262
+  },
+  {
+    "id": "stp_b134KQE5zl",
+    "address": "1244 Rose Ave",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.37122,
+    "lng": -122.09101,
+    "price": 3900000,
+    "priceType": "sold",
+    "date": "2026-06-01",
+    "beds": 4,
+    "baths": 2,
+    "sqft": 1780,
+    "year": 1948,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3723356,
+        "lng": -122.088437,
+        "source": "https://www.openstreetmap.org/way/252242273"
+      },
+      {
+        "kind": "park",
+        "name": "Varsity Park",
+        "lat": 37.375058,
+        "lng": -122.0895845,
+        "source": "https://www.openstreetmap.org/way/28461385"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.371215,
+        "lng": -122.0830731,
+        "source": "https://www.openstreetmap.org/way/1392334347"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3508046,
+        "lng": -122.0901506,
+        "source": "https://www.openstreetmap.org/way/1417430680"
+      }
+    ],
+    "freewayMiles": 1.166
+  },
+  {
+    "id": "stp_dkWvDYe8j2",
+    "address": "170 Levin Ave",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.36535,
+    "lng": -122.07697,
+    "price": 5425000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 4,
+    "baths": 3.5,
+    "sqft": 2737,
+    "year": 2011,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.367333,
+        "lng": -122.0739118,
+        "source": "https://www.openstreetmap.org/way/28461371"
+      },
+      {
+        "kind": "park",
+        "name": "Cooper Park",
+        "lat": 37.3682096,
+        "lng": -122.0730235,
+        "source": "https://www.openstreetmap.org/way/28672991"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3723356,
+        "lng": -122.088437,
+        "source": "https://www.openstreetmap.org/way/252242273"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3508046,
+        "lng": -122.0901506,
+        "source": "https://www.openstreetmap.org/way/1417430680"
+      }
+    ],
+    "freewayMiles": 0.692
+  },
+  {
+    "id": "stp_dkWvDYv8j2",
+    "address": "3397 Ivan Way",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.36174,
+    "lng": -122.06439,
+    "price": 3200000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1932,
+    "year": 1964,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3600651,
+        "lng": -122.065205,
+        "source": "https://www.openstreetmap.org/way/1301004836"
+      },
+      {
+        "kind": "park",
+        "name": "De Anza Park",
+        "lat": 37.3579071,
+        "lng": -122.0540224,
+        "source": "https://www.openstreetmap.org/way/15742827"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3728406,
+        "lng": -122.058094,
+        "source": "https://www.openstreetmap.org/way/238700135"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3656939,
+        "lng": -122.0388344,
+        "source": "https://www.openstreetmap.org/way/1502258386"
+      }
+    ],
+    "freewayMiles": 0.077
+  },
+  {
+    "id": "stp_81a3yZ3Njx",
+    "address": "413 Del Medio Ave",
+    "city": "Mountain View",
+    "state": "CA",
+    "lat": 37.40619,
+    "lng": -122.11393,
+    "price": 2580000,
+    "priceType": "sold",
+    "date": "2026-05-22",
+    "beds": 3,
+    "baths": 3,
+    "sqft": 1549,
+    "year": 1949,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94040",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Del Medio Park",
+        "lat": 37.4071316,
+        "lng": -122.1137554,
+        "source": "https://www.openstreetmap.org/way/220683866"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.4017812,
+        "lng": -122.1118168,
+        "source": "https://www.openstreetmap.org/way/219072012"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.4017784,
+        "lng": -122.1177738,
+        "source": "https://www.openstreetmap.org/way/607821731"
+      },
+      {
+        "kind": "trail",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "playground",
+        "name": "Briones Park",
+        "lat": 37.4072881,
+        "lng": -122.1268773,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Briones-Park"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.4205756,
+        "lng": -122.1130704,
+        "source": "https://www.openstreetmap.org/way/1422362036"
+      },
+      {
+        "kind": "pool",
+        "name": "Rinconada Park",
+        "lat": 37.4437395,
+        "lng": -122.1409135,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park"
+      },
+      {
+        "kind": "tennis",
+        "name": "Mitchell Park",
+        "lat": 37.4222072,
+        "lng": -122.1146701,
+        "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park"
+      }
+    ],
+    "freewayMiles": 1.543
+  },
+  {
+    "id": "stp_7zJnQXAgzb",
+    "address": "1269 Poplar Ave APT 201",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.35394,
+    "lng": -122.00919,
+    "price": 495000,
+    "priceType": "sold",
+    "date": "2026-06-02",
+    "beds": 1,
+    "baths": 1,
+    "sqft": 842,
+    "year": 1981,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "India Cash & Carry",
+        "lat": 37.3513957,
+        "lng": -122.0056924,
+        "source": "https://www.openstreetmap.org/node/266630158"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3588678,
+        "lng": -122.0097888,
+        "source": "https://www.openstreetmap.org/way/265160868"
+      },
+      {
+        "kind": "park",
+        "name": "Lavender Community Park",
+        "lat": 37.3580011,
+        "lng": -122.015074,
+        "source": "https://www.openstreetmap.org/way/1169781318"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3656133,
+        "lng": -122.0382067,
+        "source": "https://www.openstreetmap.org/way/1502258388"
+      }
+    ],
+    "freewayMiles": 1.53
+  },
+  {
+    "id": "stp_Xz4a9x3Dj0",
+    "address": "1038 E Evelyn Ave",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.36871,
+    "lng": -122.00463,
+    "price": 1700000,
+    "priceType": "sold",
+    "date": "2026-06-01",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1198,
+    "year": 1969,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3715535,
+        "lng": -122.0064179,
+        "source": "https://www.openstreetmap.org/way/367151088"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Bharat Bazaar",
+        "lat": 37.3673611,
+        "lng": -121.9972717,
+        "source": "https://www.openstreetmap.org/node/3640211825"
+      },
+      {
+        "kind": "park",
+        "name": "Ponderosa Park",
+        "lat": 37.3621754,
+        "lng": -122.0062116,
+        "source": "https://www.openstreetmap.org/way/18402078"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3657747,
+        "lng": -122.0382076,
+        "source": "https://www.openstreetmap.org/way/1502258387"
+      }
+    ],
+    "freewayMiles": 1.612
+  },
+  {
+    "id": "stp_q16vqKQ313",
+    "address": "1096 W Mckinley Ave",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.37752,
+    "lng": -122.05019,
+    "price": 1950000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 3,
+    "baths": 1,
+    "sqft": 1066,
+    "year": null,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Apna Bazar",
+        "lat": 37.3735947,
+        "lng": -122.0521991,
+        "source": "https://www.openstreetmap.org/node/5871263418"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3776584,
+        "lng": -122.0569539,
+        "source": "https://www.openstreetmap.org/way/1412326777"
+      },
+      {
+        "kind": "park",
+        "name": "Washington Park",
+        "lat": 37.3772145,
+        "lng": -122.0405533,
+        "source": "https://www.openstreetmap.org/way/30829777"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3658566,
+        "lng": -122.0388349,
+        "source": "https://www.openstreetmap.org/way/346600799"
+      }
+    ],
+    "freewayMiles": 0.787
+  },
+  {
+    "id": "stp_vzmrVpWvjy",
+    "address": "105 Ivory Palm Ter",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.3736,
+    "lng": -122.01606,
+    "price": 1275000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 2,
+    "baths": 2.5,
+    "sqft": 1368,
+    "year": 2016,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Victory Village Park",
+        "lat": 37.3772619,
+        "lng": -122.0193595,
+        "source": "https://www.openstreetmap.org/way/458209238"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Wolfe India Bazar",
+        "lat": 37.3662756,
+        "lng": -122.0169278,
+        "source": "https://www.openstreetmap.org/node/2663431885"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3715535,
+        "lng": -122.0064179,
+        "source": "https://www.openstreetmap.org/way/367151088"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3657747,
+        "lng": -122.0382076,
+        "source": "https://www.openstreetmap.org/way/1502258387"
+      }
+    ],
+    "freewayMiles": 1.508
+  },
+  {
+    "id": "stp_GkVvDJgJkE",
+    "address": "486 Wild Cherry Ter",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.36903,
+    "lng": -121.99723,
+    "price": 1445000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 1469,
+    "year": 2008,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Bharat Bazaar",
+        "lat": 37.3673611,
+        "lng": -121.9972717,
+        "source": "https://www.openstreetmap.org/node/3640211825"
+      },
+      {
+        "kind": "park",
+        "name": "Corn Palace Park",
+        "lat": 37.3620947,
+        "lng": -121.996977,
+        "source": "https://www.openstreetmap.org/way/913403824"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3715535,
+        "lng": -122.0064179,
+        "source": "https://www.openstreetmap.org/way/367151088"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3436943,
+        "lng": -121.9759962,
+        "source": "https://www.openstreetmap.org/way/1538515720"
+      }
+    ],
+    "freewayMiles": 1.452
+  },
+  {
+    "id": "stp_81a3yMxwjx",
+    "address": "915 La Mesa Ter Unit B",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.38431,
+    "lng": -122.04118,
+    "price": 1405000,
+    "priceType": "sold",
+    "date": "2026-05-22",
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 2120,
+    "year": 1985,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Cannery Park",
+        "lat": 37.3836651,
+        "lng": -122.0410462,
+        "source": "https://www.openstreetmap.org/way/40444864"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3778339,
+        "lng": -122.0405794,
+        "source": "https://www.openstreetmap.org/way/30829838"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Lucky",
+        "lat": 37.388455,
+        "lng": -122.0294043,
+        "source": "https://www.openstreetmap.org/node/487082163"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3658566,
+        "lng": -122.0388349,
+        "source": "https://www.openstreetmap.org/way/346600799"
+      }
+    ],
+    "freewayMiles": 0.735
+  },
+  {
+    "id": "stp_l10aDn5MzZ",
+    "address": "719 Jackpine Ct",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.36224,
+    "lng": -122.02125,
+    "price": 2542800,
+    "priceType": "sold",
+    "date": "2026-05-22",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1433,
+    "year": 1956,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3632492,
+        "lng": -122.0203738,
+        "source": "https://www.openstreetmap.org/way/1423541772"
+      },
+      {
+        "kind": "park",
+        "name": "Braly Park",
+        "lat": 37.363945,
+        "lng": -122.0195084,
+        "source": "https://www.openstreetmap.org/way/432963412"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Wolfe India Bazar",
+        "lat": 37.3662756,
+        "lng": -122.0169278,
+        "source": "https://www.openstreetmap.org/node/2663431885"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3656133,
+        "lng": -122.0382067,
+        "source": "https://www.openstreetmap.org/way/1502258388"
+      }
+    ],
+    "freewayMiles": 1.925
+  },
+  {
+    "id": "stp_l10aDYpxzZ",
+    "address": "157 Jeffrey Ter",
+    "city": "Sunnyvale",
+    "state": "CA",
+    "lat": 37.37212,
+    "lng": -122.01607,
+    "price": 1555000,
+    "priceType": "sold",
+    "date": "2026-05-21",
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 1556,
+    "year": 2018,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/94086",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Victory Village Park",
+        "lat": 37.3772619,
+        "lng": -122.0193595,
+        "source": "https://www.openstreetmap.org/way/458209238"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Wolfe India Bazar",
+        "lat": 37.3662756,
+        "lng": -122.0169278,
+        "source": "https://www.openstreetmap.org/node/2663431885"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3715535,
+        "lng": -122.0064179,
+        "source": "https://www.openstreetmap.org/way/367151088"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3657747,
+        "lng": -122.0382076,
+        "source": "https://www.openstreetmap.org/way/1502258387"
+      }
+    ],
+    "freewayMiles": 1.604
+  },
+  {
+    "id": "stp_q165LBNVk3",
+    "address": "2040 Main St #131",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.35915,
+    "lng": -121.95201,
+    "price": 722000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 2,
+    "baths": 2.5,
+    "sqft": 1125,
+    "year": 1984,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Rotary Park",
+        "lat": 37.3567376,
+        "lng": -121.9550418,
+        "source": "https://www.openstreetmap.org/way/37891426"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Arteagas Food Center",
+        "lat": 37.3607134,
+        "lng": -121.959036,
+        "source": "https://www.openstreetmap.org/node/8415988457"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3439944,
+        "lng": -121.9444182,
+        "source": "https://www.openstreetmap.org/way/634310759"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3436943,
+        "lng": -121.975769,
+        "source": "https://www.openstreetmap.org/way/1538515724"
+      }
+    ],
+    "freewayMiles": 1.307
+  },
+  {
+    "id": "stp_Vk5aPwdZk8",
+    "address": "2477 Michele Jean Way",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.33482,
+    "lng": -121.96677,
+    "price": 1025000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1433,
+    "year": 1984,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Mary Gomez Park",
+        "lat": 37.3362189,
+        "lng": -121.9687445,
+        "source": "https://www.openstreetmap.org/way/39157997"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3371752,
+        "lng": -121.9688694,
+        "source": "https://www.openstreetmap.org/way/580278974"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Lucky",
+        "lat": 37.3291817,
+        "lng": -121.966786,
+        "source": "https://www.openstreetmap.org/node/3137935930"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3435293,
+        "lng": -121.9757679,
+        "source": "https://www.openstreetmap.org/way/1538515725"
+      }
+    ],
+    "freewayMiles": 1.264
+  },
+  {
+    "id": "stp_njggJOp2jd",
+    "address": "675 Armanini Ave",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.33973,
+    "lng": -121.96159,
+    "price": 1250000,
+    "priceType": "sold",
+    "date": "2026-05-28",
+    "beds": 2,
+    "baths": 1,
+    "sqft": 854,
+    "year": 1950,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3366478,
+        "lng": -121.9611278,
+        "source": "https://www.openstreetmap.org/way/1423544296"
+      },
+      {
+        "kind": "park",
+        "name": "Henry Schmidt Park",
+        "lat": 37.3362559,
+        "lng": -121.9603471,
+        "source": "https://www.openstreetmap.org/way/28596058"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Fatima Bazaar",
+        "lat": 37.3439781,
+        "lng": -121.958945,
+        "source": "https://www.openstreetmap.org/node/9251272890"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3435293,
+        "lng": -121.9757679,
+        "source": "https://www.openstreetmap.org/way/1538515725"
+      }
+    ],
+    "freewayMiles": 1.314
+  },
+  {
+    "id": "stp_ozLvBWywke",
+    "address": "3540 Forest Ave",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.32683,
+    "lng": -121.96137,
+    "price": 1960000,
+    "priceType": "sold",
+    "date": "2026-05-28",
+    "beds": 3,
+    "baths": 1.5,
+    "sqft": 1262,
+    "year": 1953,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Parkway Park",
+        "lat": 37.3263618,
+        "lng": -121.9648372,
+        "source": "https://www.openstreetmap.org/way/38129174"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Lucky",
+        "lat": 37.3291817,
+        "lng": -121.966786,
+        "source": "https://www.openstreetmap.org/node/3137935930"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3319605,
+        "lng": -121.9634819,
+        "source": "https://www.openstreetmap.org/way/496383402"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3435293,
+        "lng": -121.9757679,
+        "source": "https://www.openstreetmap.org/way/1538515725"
+      }
+    ],
+    "freewayMiles": 0.712
+  },
+  {
+    "id": "stp_XzQvaVZ8j8",
+    "address": "2325 Park Ave",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.34195,
+    "lng": -121.9341,
+    "price": 2420000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 4,
+    "baths": 3,
+    "sqft": 2115,
+    "year": 1940,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3451893,
+        "lng": -121.9364305,
+        "source": "https://www.openstreetmap.org/way/239727558"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3484354,
+        "lng": -121.9350141,
+        "source": "https://www.openstreetmap.org/way/35110123"
+      },
+      {
+        "kind": "park",
+        "name": "Washington Park",
+        "lat": 37.3419917,
+        "lng": -121.9426327,
+        "source": "https://www.openstreetmap.org/way/38900409"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3435293,
+        "lng": -121.9757679,
+        "source": "https://www.openstreetmap.org/way/1538515725"
+      }
+    ],
+    "freewayMiles": 0.274
+  },
+  {
+    "id": "stp_81a3ypgNjx",
+    "address": "1787 Cunningham St",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.35543,
+    "lng": -121.96382,
+    "price": 1660000,
+    "priceType": "sold",
+    "date": "2026-05-27",
+    "beds": 3,
+    "baths": 1,
+    "sqft": 1396,
+    "year": 1950,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Warburton Park & Pool",
+        "lat": 37.3567235,
+        "lng": -121.9642045,
+        "source": "https://www.openstreetmap.org/way/37891404"
+      },
+      {
+        "kind": "supermarket",
+        "name": "New India Bazaar",
+        "lat": 37.3528899,
+        "lng": -121.9629999,
+        "source": "https://www.openstreetmap.org/node/487639344"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3450217,
+        "lng": -121.9734619,
+        "source": "https://www.openstreetmap.org/way/1423542090"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3436943,
+        "lng": -121.975769,
+        "source": "https://www.openstreetmap.org/way/1538515724"
+      }
+    ],
+    "freewayMiles": 1.721
+  },
+  {
+    "id": "stp_bj8p3QDVjp",
+    "address": "2051 Holly Branch Ct",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.35956,
+    "lng": -121.96446,
+    "price": 875000,
+    "priceType": "sold",
+    "date": "2026-05-27",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1475,
+    "year": 1984,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Warburton Park & Pool",
+        "lat": 37.3567235,
+        "lng": -121.9642045,
+        "source": "https://www.openstreetmap.org/way/37891404"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Arteagas Food Center",
+        "lat": 37.3607134,
+        "lng": -121.959036,
+        "source": "https://www.openstreetmap.org/node/8415988457"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3648965,
+        "lng": -121.9821847,
+        "source": "https://www.openstreetmap.org/way/651773991"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3436943,
+        "lng": -121.975769,
+        "source": "https://www.openstreetmap.org/way/1538515724"
+      }
+    ],
+    "freewayMiles": 1.461
+  },
+  {
+    "id": "stp_Vk5ybOQWk8",
+    "address": "2250 Monroe St #184",
+    "city": "Santa Clara",
+    "state": "CA",
+    "lat": 37.36065,
+    "lng": -121.96407,
+    "price": 510000,
+    "priceType": "sold",
+    "date": "2026-05-27",
+    "beds": 1,
+    "baths": 1,
+    "sqft": 716,
+    "year": 1987,
+    "type": "Condo",
+    "source": "https://realestatedataset.com/california/95050",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Everett N. “Eddie” Souza Park & Community Garden",
+        "lat": 37.3627548,
+        "lng": -121.9678648,
+        "source": "https://www.openstreetmap.org/way/621346114"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Arteagas Food Center",
+        "lat": 37.3607134,
+        "lng": -121.959036,
+        "source": "https://www.openstreetmap.org/node/8415988457"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3648965,
+        "lng": -121.9821847,
+        "source": "https://www.openstreetmap.org/way/651773991"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3436943,
+        "lng": -121.975769,
+        "source": "https://www.openstreetmap.org/way/1538515724"
+      }
+    ],
+    "freewayMiles": 1.383
+  },
+  {
+    "id": "stp_DkXv7YQ5zA",
+    "address": "10893 Northfield Sq",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.33599,
+    "lng": -122.02456,
+    "price": 1130000,
+    "priceType": "sold",
+    "date": "2026-05-27",
+    "beds": 2,
+    "baths": 2,
+    "sqft": 1060,
+    "year": 1973,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3361438,
+        "lng": -122.026943,
+        "source": "https://www.openstreetmap.org/way/1423541174"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Oakmont Produce Market",
+        "lat": 37.3371712,
+        "lng": -122.0222541,
+        "source": "https://www.openstreetmap.org/way/377386323"
+      },
+      {
+        "kind": "park",
+        "name": "Ortega Park",
+        "lat": 37.3421836,
+        "lng": -122.0255742,
+        "source": "https://www.openstreetmap.org/way/22462667"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3264666,
+        "lng": -122.0451389,
+        "source": "https://www.openstreetmap.org/way/1522957716"
+      }
+    ],
+    "freewayMiles": 0.104
+  },
+  {
+    "id": "stp_akYvowaL1G",
+    "address": "8160 Park Villa Cir",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.31444,
+    "lng": -122.05079,
+    "price": 1720000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1136,
+    "year": 1972,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3111769,
+        "lng": -122.0524562,
+        "source": "https://www.openstreetmap.org/way/1369833484"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3138333,
+        "lng": -122.0573666,
+        "source": "https://www.openstreetmap.org/way/416432159"
+      },
+      {
+        "kind": "park",
+        "name": "S Quad",
+        "lat": 37.3197076,
+        "lng": -122.0466346,
+        "source": "https://www.openstreetmap.org/way/516251592"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Whole Foods Market",
+        "lat": 37.3236159,
+        "lng": -122.0396016,
+        "source": "https://www.openstreetmap.org/way/105884717"
+      }
+    ],
+    "freewayMiles": 0.228
+  },
+  {
+    "id": "stp_Xz4a9neDj0",
+    "address": "10558 Red Fir Ct",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.31456,
+    "lng": -122.04196,
+    "price": 1210000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 3,
+    "baths": 1.5,
+    "sqft": 1265,
+    "year": 1971,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3179856,
+        "lng": -122.0419995,
+        "source": "https://www.openstreetmap.org/way/1418595641"
+      },
+      {
+        "kind": "park",
+        "name": "Jollyman Park",
+        "lat": 37.31044,
+        "lng": -122.039581,
+        "source": "https://www.openstreetmap.org/way/26595617"
+      },
+      {
+        "kind": "supermarket",
+        "name": "99 Ranch Market",
+        "lat": 37.316987,
+        "lng": -122.0338041,
+        "source": "https://www.openstreetmap.org/node/3814942152"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3111769,
+        "lng": -122.0524562,
+        "source": "https://www.openstreetmap.org/way/1369833484"
+      }
+    ],
+    "freewayMiles": 0.213
+  },
+  {
+    "id": "stp_ekwXrJNE1l",
+    "address": "22475 Mcclellan Rd",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.31414,
+    "lng": -122.06789,
+    "price": 1700000,
+    "priceType": "sold",
+    "date": "2026-05-15",
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 1641,
+    "year": 1982,
+    "type": "Townhouse",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "park",
+        "name": "McClellan Ranch Preserve",
+        "lat": 37.3142598,
+        "lng": -122.0626914,
+        "source": "https://www.openstreetmap.org/way/399358861"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3188117,
+        "lng": -122.0706802,
+        "source": "https://www.openstreetmap.org/way/1377903761"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3105751,
+        "lng": -122.0528116,
+        "source": "https://www.openstreetmap.org/way/1369833477"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Trader Joe's",
+        "lat": 37.3371572,
+        "lng": -122.0675117,
+        "source": "https://www.openstreetmap.org/node/2204100722"
+      }
+    ],
+    "freewayMiles": 1.111
+  },
+  {
+    "id": "stp_b13a0pyBjl",
+    "address": "10496 S Stelling Rd",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.3158,
+    "lng": -122.04118,
+    "price": 3850000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 5,
+    "baths": 3.5,
+    "sqft": 2846,
+    "year": 1997,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3179856,
+        "lng": -122.0419995,
+        "source": "https://www.openstreetmap.org/way/1418595641"
+      },
+      {
+        "kind": "park",
+        "name": "L Quad",
+        "lat": 37.3203396,
+        "lng": -122.0443437,
+        "source": "https://www.openstreetmap.org/way/516251555"
+      },
+      {
+        "kind": "supermarket",
+        "name": "99 Ranch Market",
+        "lat": 37.316987,
+        "lng": -122.0338041,
+        "source": "https://www.openstreetmap.org/node/3814942152"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3111769,
+        "lng": -122.0524562,
+        "source": "https://www.openstreetmap.org/way/1369833484"
+      }
+    ],
+    "freewayMiles": 0.284
+  },
+  {
+    "id": "stp_VkDvEybMz5",
+    "address": "1352 S Stelling Rd",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.29864,
+    "lng": -122.04105,
+    "price": 3888000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 4,
+    "baths": 4,
+    "sqft": 3450,
+    "year": 2007,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.2988342,
+        "lng": -122.0420731,
+        "source": "https://www.openstreetmap.org/way/377433443"
+      },
+      {
+        "kind": "park",
+        "name": "Hoover Park",
+        "lat": 37.2955353,
+        "lng": -122.0379827,
+        "source": "https://www.openstreetmap.org/way/31372282"
+      },
+      {
+        "kind": "supermarket",
+        "name": "H Mart",
+        "lat": 37.3041789,
+        "lng": -122.0336655,
+        "source": "https://www.openstreetmap.org/way/114059853"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3015353,
+        "lng": -122.0245259,
+        "source": "https://www.openstreetmap.org/way/1455900215"
+      }
+    ],
+    "freewayMiles": 0.458
+  },
+  {
+    "id": "stp_dkWvDny4j2",
+    "address": "10517 Manzanita Ct",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.32999,
+    "lng": -122.07553,
+    "price": 5650000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 5,
+    "baths": 3.5,
+    "sqft": 3786,
+    "year": 2001,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Trader Joe's",
+        "lat": 37.3371572,
+        "lng": -122.0675117,
+        "source": "https://www.openstreetmap.org/node/2204100722"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3263357,
+        "lng": -122.0628453,
+        "source": "https://www.openstreetmap.org/way/284062193"
+      },
+      {
+        "kind": "park",
+        "name": "Varian Park",
+        "lat": 37.3255813,
+        "lng": -122.0627119,
+        "source": "https://www.openstreetmap.org/way/25656763"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3431382,
+        "lng": -122.0760867,
+        "source": "https://www.openstreetmap.org/way/1423540682"
+      }
+    ],
+    "freewayMiles": 0.231
+  },
+  {
+    "id": "stp_l10aDpv5zZ",
+    "address": "7733 Lilac Way",
+    "city": "Cupertino",
+    "state": "CA",
+    "lat": 37.31295,
+    "lng": -122.04218,
+    "price": 3000000,
+    "priceType": "sold",
+    "date": "2026-05-26",
+    "beds": 4,
+    "baths": 2,
+    "sqft": 1635,
+    "year": 1960,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95014",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Jollyman Park",
+        "lat": 37.31044,
+        "lng": -122.039581,
+        "source": "https://www.openstreetmap.org/way/26595617"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3179794,
+        "lng": -122.0423695,
+        "source": "https://www.openstreetmap.org/way/1418595639"
+      },
+      {
+        "kind": "supermarket",
+        "name": "rose market",
+        "lat": 37.3126236,
+        "lng": -122.0334083,
+        "source": "https://www.openstreetmap.org/node/4370678952"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3111769,
+        "lng": -122.0524562,
+        "source": "https://www.openstreetmap.org/way/1369833484"
+      }
+    ],
+    "freewayMiles": 0.151
+  },
+  {
+    "id": "stp_akYvoK3e1G",
+    "address": "554 Fisk Ave",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.31458,
+    "lng": -121.89676,
+    "price": 1600000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 5,
+    "baths": 3,
+    "sqft": 2552,
+    "year": 1900,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Hummingbird Park",
+        "lat": 37.3145689,
+        "lng": -121.897729,
+        "source": "https://www.openstreetmap.org/way/28714377"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Arteagas Food Center",
+        "lat": 37.3123007,
+        "lng": -121.9040832,
+        "source": "https://www.openstreetmap.org/node/4424116803"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3126111,
+        "lng": -121.9065372,
+        "source": "https://www.openstreetmap.org/way/204861768"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3075426,
+        "lng": -121.9432986,
+        "source": "https://www.openstreetmap.org/way/1443804632"
+      }
+    ],
+    "freewayMiles": 0.414
+  },
+  {
+    "id": "stp_akYvoDM31G",
+    "address": "1681 Parkside Ave",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.30238,
+    "lng": -121.88878,
+    "price": 1730500,
+    "priceType": "sold",
+    "date": "2026-06-02",
+    "beds": 4,
+    "baths": 3.5,
+    "sqft": 3046,
+    "year": 2026,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3018625,
+        "lng": -121.8884575,
+        "source": "https://www.openstreetmap.org/way/286364670"
+      },
+      {
+        "kind": "park",
+        "name": "River Glen Park",
+        "lat": 37.3018056,
+        "lng": -121.8875296,
+        "source": "https://www.openstreetmap.org/way/38605628"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3059439,
+        "lng": -121.8906989,
+        "source": "https://www.openstreetmap.org/node/4714747788"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.2740676,
+        "lng": -121.9176711,
+        "source": "https://www.openstreetmap.org/way/1511724511"
+      }
+    ],
+    "freewayMiles": 0.523
+  },
+  {
+    "id": "stp_l10aDxaMzZ",
+    "address": "1567 Hamilton Ave",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.29469,
+    "lng": -121.91211,
+    "price": 1362000,
+    "priceType": "sold",
+    "date": "2026-06-02",
+    "beds": 2,
+    "baths": 1,
+    "sqft": 1014,
+    "year": 1941,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.2932363,
+        "lng": -121.9110392,
+        "source": "https://www.openstreetmap.org/way/239717604"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.2933228,
+        "lng": -121.9094358,
+        "source": "https://www.openstreetmap.org/way/675558035"
+      },
+      {
+        "kind": "park",
+        "name": "Dry Creek Village Park",
+        "lat": 37.2921823,
+        "lng": -121.9075955,
+        "source": "https://www.openstreetmap.org/way/675556633"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.2817072,
+        "lng": -121.9282581,
+        "source": "https://www.openstreetmap.org/way/1472580420"
+      }
+    ],
+    "freewayMiles": 1.368
+  },
+  {
+    "id": "stp_DkXv7Eq5zA",
+    "address": "1074 Cherry Ave",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.30688,
+    "lng": -121.90693,
+    "price": 1903000,
+    "priceType": "sold",
+    "date": "2026-05-29",
+    "beds": 2,
+    "baths": 1,
+    "sqft": 1179,
+    "year": 1939,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3042691,
+        "lng": -121.9094802,
+        "source": "https://www.openstreetmap.org/way/1418323253"
+      },
+      {
+        "kind": "park",
+        "name": "Willow Street Frank Bramhall Park",
+        "lat": 37.3037271,
+        "lng": -121.9094539,
+        "source": "https://www.openstreetmap.org/way/37894041"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Arteagas Food Center",
+        "lat": 37.3123007,
+        "lng": -121.9040832,
+        "source": "https://www.openstreetmap.org/node/4424116803"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3074036,
+        "lng": -121.9432991,
+        "source": "https://www.openstreetmap.org/way/1443804629"
+      }
+    ],
+    "freewayMiles": 0.571
+  },
+  {
+    "id": "stp_Pjx7NLG5zO",
+    "address": "1121 Clark St",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.31228,
+    "lng": -121.89228,
+    "price": 2168000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 1708,
+    "year": 1924,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Hummingbird Park",
+        "lat": 37.3145689,
+        "lng": -121.897729,
+        "source": "https://www.openstreetmap.org/way/28714377"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3145229,
+        "lng": -121.8850133,
+        "source": "https://www.openstreetmap.org/way/1217609316"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3059439,
+        "lng": -121.8906989,
+        "source": "https://www.openstreetmap.org/node/4714747788"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3075426,
+        "lng": -121.9432986,
+        "source": "https://www.openstreetmap.org/way/1443804632"
+      }
+    ],
+    "freewayMiles": 0.303
+  },
+  {
+    "id": "stp_q16vq4eV13",
+    "address": "2112 Harmil Way",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.29391,
+    "lng": -121.88558,
+    "price": 2250000,
+    "priceType": "sold",
+    "date": "2026-06-03",
+    "beds": 3,
+    "baths": 2,
+    "sqft": 1726,
+    "year": 1952,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Lincoln Glen Park",
+        "lat": 37.2897995,
+        "lng": -121.8892225,
+        "source": "https://www.openstreetmap.org/way/37909748"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3016433,
+        "lng": -121.8886227,
+        "source": "https://www.openstreetmap.org/way/286364678"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3059439,
+        "lng": -121.8906989,
+        "source": "https://www.openstreetmap.org/node/4714747788"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.2740676,
+        "lng": -121.9176711,
+        "source": "https://www.openstreetmap.org/way/1511724511"
+      }
+    ],
+    "freewayMiles": 0.663
+  },
+  {
+    "id": "stp_JjRvDqJVj6",
+    "address": "1221 Prevost St",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.31215,
+    "lng": -121.8893,
+    "price": 3100000,
+    "priceType": "sold",
+    "date": "2026-06-01",
+    "beds": 5,
+    "baths": 5,
+    "sqft": 2755,
+    "year": 1947,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "park",
+        "name": "Tamien Park",
+        "lat": 37.3141907,
+        "lng": -121.8849261,
+        "source": "https://www.openstreetmap.org/way/1099430991"
+      },
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.3145229,
+        "lng": -121.8850133,
+        "source": "https://www.openstreetmap.org/way/1217609316"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.3059439,
+        "lng": -121.8906989,
+        "source": "https://www.openstreetmap.org/node/4714747788"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.3075426,
+        "lng": -121.9432986,
+        "source": "https://www.openstreetmap.org/way/1443804632"
+      }
+    ],
+    "freewayMiles": 0.179
+  },
+  {
+    "id": "stp_X1NvgMVW1n",
+    "address": "1335 Glenwood Ave",
+    "city": "San Jose",
+    "state": "CA",
+    "lat": 37.29757,
+    "lng": -121.90311,
+    "price": 4500000,
+    "priceType": "sold",
+    "date": "2026-06-01",
+    "beds": 5,
+    "baths": 3.5,
+    "sqft": 4549,
+    "year": 2007,
+    "type": "Single family",
+    "source": "https://realestatedataset.com/california/95125",
+    "places": [
+      {
+        "kind": "tennis",
+        "name": "Tennis court · access unverified",
+        "lat": 37.2971962,
+        "lng": -121.9045157,
+        "source": "https://www.openstreetmap.org/way/844691063"
+      },
+      {
+        "kind": "park",
+        "name": "Wilcox Park",
+        "lat": 37.2941354,
+        "lng": -121.8999543,
+        "source": "https://www.openstreetmap.org/way/38605636"
+      },
+      {
+        "kind": "supermarket",
+        "name": "Safeway",
+        "lat": 37.2932363,
+        "lng": -121.9110392,
+        "source": "https://www.openstreetmap.org/way/239717604"
+      },
+      {
+        "kind": "pickleball",
+        "name": "Pickleball court · access unverified",
+        "lat": 37.2817072,
+        "lng": -121.9282581,
+        "source": "https://www.openstreetmap.org/way/1472580420"
+      }
+    ],
+    "freewayMiles": 1.248
+  }
+]

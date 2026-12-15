@@ -1,0 +1,48 @@
+{
+  "name": "home-scout",
+  "version": "1.0.0",
+  "description": "Conversational South Bay home discovery for ChatGPT",
+  "scripts": {
+    "test": "vitest run",
+    "build": "vite build && tsc --noEmit",
+    "start": "tsx local.ts",
+    "refresh": "tsx ingestion/refresh.ts",
+    "test:ui": "node tests/bridge.e2e.mjs && node tests/widget.e2e.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^2.1.12",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@openai/apps-sdk-ui": "^0.2.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "lucide-react": "^1.92.0",
+    "maplibre-gl": "^5.24.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cheerio": "^1.2.0",
+    "csv-parse": "^7.0.3",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "overrides": {
+    "lodash": "4.18.1",
+    "katex": "0.19.1",
+    "css-what": "8.1.0"
+  }
+}
