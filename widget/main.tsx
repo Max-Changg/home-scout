@@ -11,7 +11,9 @@ let error = ''
 const theme = matchMedia('(prefers-color-scheme: dark)')
 function appearance() {
   const ctx = bridge?.getHostContext()
-  document.documentElement.dataset.theme = ctx?.theme ?? (theme.matches ? 'dark' : 'light')
+  const currentTheme = ctx?.theme ?? (theme.matches ? 'dark' : 'light')
+  if (document.documentElement.dataset.theme !== currentTheme)
+    document.documentElement.dataset.theme = currentTheme
   if (ctx?.displayMode) expanded = ctx.displayMode === 'fullscreen'
   render()
 }

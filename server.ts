@@ -1,12 +1,18 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input } from './session'
-import type { Home, Match } from './contract'
-const uri = 'ui://home-scout/map-v1.html'
+import type { Home, Match, Criteria } from './contract'
+const uri = 'ui://home-scout/map-v2.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
+const guidance =
+  'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Give one useful comparison or tradeoff grounded in the buyer’s priorities.'
+function publicCriteria(criteria?: Criteria) {
+  if (!criteria?.anchor) return criteria
+  return { ...criteria, anchor: { name: criteria.anchor.name } }
+}
 function summary({ home, reasons, unknown, conflicts }: Match) {
-  const { places, image, ...fields } = home
+  const { places, image, lat, lng, ...fields } = home
   return {
     ...fields,
     reasons,
@@ -51,8 +57,7 @@ export function handler(homes: Home[], html: string) {
               csp: { connectDomains: domains, resourceDomains: [...domains, 'blob:'] },
             },
             'openai/widgetCSP': { connect_domains: domains, resource_domains: [...domains, 'blob:'] },
-            'openai/widgetDescription':
-              'Interactive map of historical sale records. The user can select, save and compare homes.',
+            'openai/widgetDescription': guidance,
           },
         },
       ],
@@ -63,7 +68,8 @@ export function handler(homes: Home[], html: string) {
         title: 'Explore South Bay homes',
         inputSchema: input,
         description:
-          'Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Use refine to change criteria, explore for a what-if and back to cancel it. Use results to resync. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
+          guidance +
+          ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Use refine to change criteria, explore for a what-if and back to cancel it. Use results to resync. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
         annotations: {
           readOnlyHint: false,
           destructiveHint: false,
@@ -80,14 +86,27 @@ export function handler(homes: Home[], html: string) {
           const structuredContent = {
             searchId: packet.searchId,
             revision: state.revision,
-            criteria,
-            preferences: state.preferences,
+            criteria: publicCriteria(criteria),
+            preferences: publicCriteria(state.preferences),
             inferred: state.inferred,
-            temporary: state.temporary,
+            temporary: publicCriteria(state.temporary),
             selected: selected && summary(selected),
             total: matches.length,
             confirmed: matches.filter((m) => !m.unknown.length).length,
-            top: matches.slice(0, 5).map(summary),
+            top: matches.map(({ home, reasons, unknown }) => ({
+              id: home.id,
+              address: home.address,
+              city: home.city,
+              price: home.price,
+              date: home.date,
+              beds: home.beds,
+              baths: home.baths,
+              sqft: home.sqft,
+              freewayMiles: home.freewayMiles,
+              reasons,
+              unknown,
+              source: home.source,
+            })),
             saved: saved.map(summary),
             comparison,
             alternatives,
@@ -96,7 +115,9 @@ export function handler(homes: Home[], html: string) {
             content: [
               {
                 type: 'text' as const,
-                text: 'Historical South Bay sales. Current availability unknown. Distances are straight-line.',
+                text:
+                  guidance +
+                  ' Historical South Bay sales. Current availability unknown. Distances are straight-line.',
               },
             ],
             structuredContent,

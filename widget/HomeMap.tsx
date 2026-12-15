@@ -19,9 +19,55 @@ const compact = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 })
 
-function styleUrl() {
+// Liberty includes highway shields, street names and airport markers at neighborhood zoom levels.
+function applyRoadStyle(map: MapLibre) {
   const dark = document.documentElement.dataset.theme === 'dark'
-  return 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'positron')
+  map.setStyle('https://tiles.openfreemap.org/styles/liberty', {
+    diff: false,
+    transformStyle: (_, style) => {
+      for (const layer of style.layers) {
+        const id = layer.id
+        if (id === 'highway-shield-non-us') layer.minzoom = 12
+        if (id === 'highway-name-major') layer.minzoom = 11
+        if (id === 'highway-name-minor') layer.minzoom = 13
+        if (!dark) continue
+        if (layer.type === 'background') layer.paint = { 'background-color': '#253144' }
+        if (layer.type === 'fill') {
+          const color = /park|grass|wood|cemetery|pitch/.test(id)
+            ? '#203f3b'
+            : /water/.test(id)
+              ? '#112b49'
+              : /aeroway|building/.test(id)
+                ? '#364359'
+                : '#293548'
+          layer.paint = { ...layer.paint, 'fill-color': color, 'fill-outline-color': color }
+        }
+        if (layer.type === 'line') {
+          const color = id.includes('casing')
+            ? '#1b2535'
+            : /motorway$/.test(id)
+              ? '#9eacbd'
+              : /trunk_primary|motorway_link/.test(id)
+                ? '#75869d'
+                : /secondary_tertiary|aeroway/.test(id)
+                  ? '#566881'
+                  : /waterway/.test(id)
+                    ? '#183959'
+                    : '#414f65'
+          layer.paint = { ...layer.paint, 'line-color': color }
+        }
+        if (layer.type === 'symbol' && layer.layout?.['text-field'] && !id.includes('shield')) {
+          layer.paint = {
+            ...layer.paint,
+            'text-color': id.startsWith('label_') ? '#eef2fa' : '#cbd6e6',
+            'text-halo-color': '#202b3c',
+            'text-halo-width': 1.4,
+          }
+        }
+      }
+      return style
+    },
+  })
 }
 
 export default function HomeMap({ rows, state, criteria, select }: MapProps) {
@@ -45,7 +91,7 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
     try {
       map = new MapLibre({
         container: container.current!,
-        style: styleUrl(),
+
         dragRotate: false,
         scrollZoom: false,
         attributionControl: { compact: true },
@@ -54,9 +100,10 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
       setFailed(true)
       return
     }
+    applyRoadStyle(map)
     instance.current = map
     map.addControl(new NavigationControl({ showCompass: false }))
-    const observer = new MutationObserver(() => map.setStyle(styleUrl()))
+    const observer = new MutationObserver(() => applyRoadStyle(map))
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     const resize = new ResizeObserver(() => map.resize())
     resize.observe(container.current!)

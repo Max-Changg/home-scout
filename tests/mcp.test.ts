@@ -1,24 +1,22 @@
 import { expect, it } from 'vitest'
 import { handler } from '../server'
 const run = handler(
-  [
-    {
-      id: 'test',
-      address: '123 Test',
-      city: 'Sunnyvale',
-      state: 'CA',
-      lat: 37,
-      lng: -122,
-      price: 1050000,
-      priceType: 'sold',
-      date: '2025-01-01',
-      beds: 2,
-      baths: 1,
-      sqft: 1000,
-      source: 'https://example.org',
-      places: [],
-    },
-  ],
+  Array.from({ length: 8 }, (_, i) => ({
+    id: i === 0 ? 'test' : String(i),
+    address: '123 Test',
+    city: 'Sunnyvale',
+    state: 'CA',
+    lat: 37,
+    lng: -122,
+    price: 1050000,
+    priceType: 'sold',
+    date: '2025-01-01',
+    beds: 2,
+    baths: 1,
+    sqft: 1000,
+    source: 'https://example.org',
+    places: [],
+  })),
   '<html>test</html>',
 )
 async function rpc(method: string, params: object = {}) {
@@ -44,4 +42,15 @@ it('publishes an MCP app and provides selected home context after a click', asyn
   expect(result.structuredContent.selected.id).toBe('test')
   expect(result._meta.packet.result.state.selected).toBe('test')
   expect((await call({ type: 'select', id: 'invalid' })).isError).toBe(true)
+})
+
+it('keeps home and anchor coordinates in the widget and tells chat the map is already visible', async () => {
+  const response = await rpc('tools/call', {
+    name: 'home_search',
+    arguments: { type: 'refine', criteria: { anchor: { name: 'Work', lat: 37, lng: -122 } } },
+  })
+  expect(response.structuredContent.top).toHaveLength(8)
+  expect(JSON.stringify(response.structuredContent)).not.toMatch(/"(lat|lng)":/)
+  expect(response._meta.packet.result.matches[0].home.lat).toBe(37)
+  expect(response.content[0].text).toMatch(/already displays/i)
 })
