@@ -2,14 +2,22 @@ import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
 import type { Home, SearchState, Action } from './contract'
+import { pageResult } from './search/page'
 import { search } from './search/index'
 
 const text = z.string().trim().min(1).max(150)
 const range = z.number().nonnegative().finite()
+const latitude = z.number().min(-90).max(90)
+const longitude = z.number().min(-180).max(180)
 const criteria = z
   .object({
     cities: z.array(text).max(20),
     states: z.array(text).max(20),
+    bounds: z
+      .object({ west: longitude, east: longitude, north: latitude, south: latitude })
+      .refine((b) => b.west <= b.east && b.north >= b.south),
+    similarTo: text,
+    proximity: z.array(z.object({ near: text, maxMiles: range.optional() }).strict()).max(8),
     priceType: z.enum(['asking', 'sold', 'assessed']),
     maxPrice: range,
     minBeds: range,
@@ -53,6 +61,19 @@ export const input = z
       'results',
       'reset',
     ]),
+    offset: z
+      .number()
+      .int()
+      .nonnegative()
+      .optional()
+      .describe('Zero-based page offset. Use multiples of 12 with results.'),
+    reason: text.optional().describe('Optional reason volunteered when hiding a home'),
+    resumeSaved: z
+      .array(text)
+      .max(500)
+      .optional()
+      .describe('Only when restarting an expired search, carry over the explicitly saved home IDs.'),
+    skip: text.optional().describe('Dismiss a guided question by its key'),
     id: text.optional().describe('Exact home ID. Use the latest selected ID for "this one".'),
     criteria: criteria
       .optional()
@@ -69,7 +90,7 @@ export const input = z
   })
   .strict()
 
-const sessions = new Map<string, { state: SearchState; expires: number }>()
+const sessions = new Map<string, { state: SearchState; expires: number; offset: number }>()
 export function act(homes: Home[], command: Action & { searchId?: string; revision?: number }) {
   const { searchId, revision, ...action } = input.parse(command)
   const now = Date.now()
@@ -85,11 +106,23 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
     !homes.some((h) => h.id === action.id)
   )
     throw Error('Choose a valid home ID from the current inventory.')
+  if (action.resumeSaved) {
+    if (searchId || action.type !== 'refine') throw Error('Only resume saved homes on a fresh search.')
+    const ids = new Set(homes.map((h) => h.id))
+    action.resumeSaved = [...new Set(action.resumeSaved)].filter((id) => ids.has(id))
+  }
   const key = searchId ?? crypto.randomUUID()
   // Place exports only include each home's closest amenity of a kind.
   // An explicit name can point to a different park or supermarket.
   const names = new Set(
     [
+      ...[
+        action.criteria,
+        action.preferences,
+        last?.state.base,
+        last?.state.temporary,
+        last?.state.preferences,
+      ].flatMap((c) => c?.proximity?.map((p) => p.near) ?? []),
       action.criteria?.near,
       action.preferences?.near,
       last?.state.base.near,
@@ -105,8 +138,14 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
       )
     : []
   const inventory = named.length ? homes.map((h) => ({ ...h, places: [...h.places, ...named] })) : homes
-  const result = search(inventory, last?.state, action)
+  for (const filter of [action.criteria, action.preferences]) {
+    if (filter?.similarTo && !homes.some((h) => h.id === filter.similarTo))
+      throw Error('Select a home from this inventory to find similar sales.')
+  }
+  const requested =
+    action.offset ?? (['refine', 'explore', 'back', 'reset'].includes(action.type) ? 0 : (last?.offset ?? 0))
+  const result = pageResult(search(inventory, last?.state, action), requested)
   if (!last && sessions.size >= 500) sessions.delete(sessions.keys().next().value!)
-  sessions.set(key, { state: result.state, expires: now + 2 * 60 * 60 * 1000 })
+  sessions.set(key, { state: result.state, offset: result.offset ?? 0, expires: now + 2 * 60 * 60 * 1000 })
   return { searchId: key, result }
 }

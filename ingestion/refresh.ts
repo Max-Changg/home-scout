@@ -1,3 +1,4 @@
+import { decodeSnapshot, encodeSnapshot } from './snapshot'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,6 +7,55 @@ import { parse } from 'csv-parse/sync'
 import type { Home, Place } from '../contract'
 import osm from './places.json' with { type: 'json' }
 import roads from './freeways.json' with { type: 'json' }
+
+const southBayZips = [
+  '94301',
+  '94303',
+  '94304',
+  '94306',
+  '94040',
+  '94041',
+  '94043',
+  '94085',
+  '94086',
+  '94087',
+  '94089',
+  '95050',
+  '95051',
+  '95054',
+  '95014',
+  '95002',
+  '95110',
+  '95111',
+  '95112',
+  '95113',
+  '95116',
+  '95117',
+  '95118',
+  '95119',
+  '95120',
+  '95121',
+  '95122',
+  '95123',
+  '95124',
+  '95125',
+  '95126',
+  '95127',
+  '95128',
+  '95129',
+  '95130',
+  '95131',
+  '95132',
+  '95133',
+  '95134',
+  '95135',
+  '95136',
+  '95138',
+  '95139',
+  '95140',
+  '95148',
+]
+const cities = new Set(['Palo Alto', 'Mountain View', 'Sunnyvale', 'Santa Clara', 'Cupertino', 'San Jose'])
 
 const parkBase =
   'https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/'
@@ -23,7 +73,7 @@ const amenities: Record<string, string> = {
 }
 
 function local(lat: number, lng: number) {
-  return lat > 37.23 && lat < 37.48 && lng > -122.2 && lng < -121.75
+  return lat > 37.23 && lat < 37.47 && lng > -122.2 && lng < -121.75
 }
 
 export function parsePark(html: string, source: string): Place[] {
@@ -62,6 +112,7 @@ export function parseSales(csv: string, zip: string): Home[] {
   const rows: Record<string, string>[] = parse(csv, { columns: true, skip_empty_lines: true, trim: true })
   const homes: Home[] = []
   for (const r of rows) {
+    const city = r.city === 'Sanjose' ? 'San Jose' : r.city === 'Mountainview' ? 'Mountain View' : r.city
     const price = Number(r.last_sold_price),
       date = r.last_sold_date
     const lat = Number(r.lat),
@@ -75,7 +126,7 @@ export function parseSales(csv: string, zip: string): Home[] {
       !local(lat, lng) ||
       !/^stp_\w+$/.test(r.id) ||
       !/^\d+ /.test(r.street) ||
-      !r.city ||
+      !cities.has(city) ||
       !Object.hasOwn(types, r.property_type) ||
       !(beds >= 1 && beds <= 8 && baths >= 1 && baths <= 8 && sqft >= 400 && sqft <= 8000) ||
       !(price >= 350000 && price <= 6000000) ||
@@ -88,7 +139,7 @@ export function parseSales(csv: string, zip: string): Home[] {
     homes.push({
       id: r.id,
       address: r.street,
-      city: r.city,
+      city,
       state: r.state,
       lat,
       lng,
@@ -119,7 +170,7 @@ async function download(url: string) {
 
 export async function refresh({
   file = fileURLToPath(new URL('homes.json', import.meta.url)),
-  zips = ['94301', '94306', '94040', '94086', '95050', '95014', '95125'],
+  zips = southBayZips,
   parks = ['Rinconada-Park', 'Mitchell-Park', 'Peers-Park', 'Hoover-Park', 'Greer-Park', 'Briones-Park'],
   get = download,
 } = {}) {
@@ -130,33 +181,29 @@ export async function refresh({
   }
   const places: Place[] = [...osm, ...cityParks]
   const homes: Home[] = []
-  const seen = new Set<string>()
   for (const zip of zips) {
     const sales = parseSales(await get('https://realestatedataset.com/data/latest/zip=' + zip + '.csv'), zip)
     if (!sales.length) throw Error('No qualifying sales for ' + zip)
     const ordered = sales.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
-    // Reserve space for affordable options without selecting multiple units at the same pin.
-    const candidates = [...ordered.filter((h) => h.price! <= 2000000).slice(0, 4), ...ordered]
-    let count = 0
-    for (const home of candidates) {
-      const pin = home.lat + ',' + home.lng
-      if (seen.has(pin)) continue
-      seen.add(pin)
+    for (const home of ordered) {
       const miles = (p: Place) => Math.hypot(69.09 * (home.lat - p.lat), 54.9 * (home.lng - p.lng))
-      const nearby = places.filter((p) => miles(p) <= 3).sort((a, b) => miles(a) - miles(b))
+      const nearby = places
+        .filter(
+          (p) => Math.abs(home.lat - p.lat) < 0.044 && Math.abs(home.lng - p.lng) < 0.055 && miles(p) <= 3,
+        )
+        .sort((a, b) => miles(a) - miles(b))
       home.places = nearby.filter((p, i) => nearby.findIndex((q) => q.kind === p.kind) === i)
       // Retain the closest city-verified tennis park in addition to the closest mapped court.
       const verified = nearby.find((p) => p.kind === 'tennis' && p.source.startsWith(parkBase))
       if (verified && !home.places.includes(verified)) home.places.push(verified)
       home.freewayMiles = freewayDistance(home.lat, home.lng)
       homes.push(home)
-      if (++count === 8) break
     }
   }
   if (new Set(homes.map((h) => h.id)).size !== homes.length) throw Error('Duplicate source IDs')
   let old: Home[] = []
   try {
-    old = JSON.parse(await readFile(file, 'utf8'))
+    old = decodeSnapshot(JSON.parse(await readFile(file, 'utf8')))
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
@@ -167,8 +214,14 @@ export async function refresh({
   const parkFile = join(dirname(file), 'parks.json')
   await writeFile(parkFile + '.tmp', JSON.stringify(cityParks, null, 2) + '\n')
   await rename(parkFile + '.tmp', parkFile)
-  if (JSON.stringify(old) !== JSON.stringify(homes)) {
-    await writeFile(file + '.tmp', JSON.stringify(homes, null, 2) + '\n')
+  if (added || removed || changed || old.some((h, i) => homes[i]?.id !== h.id)) {
+    // One row per line keeps inventory diffs inspectable.
+    const snapshot = encodeSnapshot(homes)
+    const lines = (records: object[]) => records.map((row) => JSON.stringify(row)).join(',\n')
+    await writeFile(
+      file + '.tmp',
+      `{"places":[\n${lines(snapshot.places)}\n],"homes":[\n${lines(snapshot.homes)}\n]}\n`,
+    )
     await rename(file + '.tmp', file)
   }
   return { added, removed, changed }

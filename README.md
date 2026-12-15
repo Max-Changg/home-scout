@@ -1,8 +1,8 @@
 # Home Scout
 
-Explore historical South Bay home sales in a conversation. Choose a price pin, ask about nearby courts, save a shortlist and temporarily change the budget or distance from a freeway.
+Explore historical South Bay home sales in a conversation. Ask for homes near a tennis court, narrow the map and compare the tradeoffs between your favorites. Answer one optional question at a time with presets or a custom value. Mark a choice as a must-have to filter, or a preference to influence ranking.
 
-The demo includes 56 recorded transactions across Palo Alto, Mountain View, Sunnyvale, Cupertino, Santa Clara and San Jose. It cannot establish current availability, value or public access to a court. Inventory is a deliberately small sample. See [data sources, licenses and refresh](ingestion/README.md).
+The demo includes 11,838 recorded transactions from 45 ZIP codes across Palo Alto, Mountain View, Sunnyvale, Cupertino, Santa Clara and San Jose. It cannot establish current availability, value or public access to a court. This sample spans January 1, 2025 through June 3, 2026. Several sales can share a map location. See [data sources, licenses and refresh](ingestion/README.md).
 
 ## Run locally
 
@@ -20,19 +20,28 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 
 ## Walkthrough
 
-1. Ask “Which South Bay homes sold for up to $2M with at least three bedrooms and a tennis court within half a mile?” Expect eight matches in the included snapshot. These distances use map geometry, not walking routes.
-2. Select a pin. Ask “Why this one?” Check the address, price, distance and source. Open a second home and save both.
+1. Ask “Which South Bay homes sold for up to $2M with at least three bedrooms and a tennis court within half a mile?” Expect 3,121 matches in the included snapshot. These distances use map geometry, not walking routes.
+2. Open a numbered group to explore its area or select a result directly. Ask “Why this one?” Check the address, price, distance and source. Check comparable sales and city medians. Save two homes.
 3. Ask “What if I want at least one mile from freeways?” The result set shrinks. Open Compare to see both saved homes against the trial filter.
 4. Ask “Go back.” Both saves survive. Ask “Does either have a downstairs bedroom?” The sample has no verified floor plans. Treat this as unknown.
 5. Ask for the same three-bedroom search with an unrealistic price cap. Try a single relaxation and check that the resulting count matches the suggestion.
 
 ## Technical walkthrough
 
-- **Conversation.** [server.ts](server.ts) exposes one MCP tool, `home_search`, and a bundled MCP Apps resource. ChatGPT translates requests into explicit actions. The tool sends the model a compact ranked list of every match, confirmed and unverified counts, selected home, saved homes and comparison. Coordinates stay in the widget metadata. The tool asks ChatGPT to explain a tradeoff and leave mapping to the widget.
+- **Conversation.** [server.ts](server.ts) exposes one MCP tool, `home_search`, and a bundled MCP Apps resource. ChatGPT translates requests into explicit actions. The tool sends the model a ranked page of up to 12 matches, confirmed and unverified counts, selected home, saved homes and comparison. Coordinates stay in the widget metadata. The tool asks ChatGPT to explain a tradeoff and leave mapping to the widget.
 - **Memory.** [session.ts](session.ts) validates input, issues opaque search IDs and checks revisions. [search/index.ts](search/index.ts) separates hard constraints, preferences, unconfirmed observations and temporary changes. Only explicit requirements can exclude homes. Saved IDs outlive reranking. Inferences are recorded only when provided and never silently become requirements.
 - **Data.** [ingestion/refresh.ts](ingestion/refresh.ts) parses sales and municipal pages, joins location evidence and calculates distances to road segments. A refresh reports changed IDs. A source failure preserves the previous sample. Named places are checked against the larger local catalog even when another amenity is closer.
 - **Interaction.** [widget/main.tsx](widget/main.tsx) connects the React widget through the MCP Apps bridge. Pin and card actions update the model context, including selected ID. [HomeMap](widget/HomeMap.tsx) renders MapLibre with OpenFreeMap tiles. Buttons and tokens use @openai/apps-sdk-ui.
-- **Scope.** Each search is private to whoever has its random ID. The demo holds up to 500 searches in a single Node process, expires inactive searches after two hours and clears them on restart. No account persistence or cross-device sync. Use one running server for the demo. A distributed deployment requires shared session storage or sticky routing. Avoid sensitive data in this unauthenticated test service.
+- **Scope.** Each search is private to whoever has its random ID. The demo holds up to 500 searches in a single Node process, expires inactive searches after two hours and clears them on restart. No account persistence or cross-device sync. An open widget can restart with the original filters, preferences and saved IDs that still exist in the inventory. Use one running server for the demo. A distributed deployment requires shared session storage or sticky routing. Avoid sensitive data in this unauthenticated test service.
+
+## What to check in ChatGPT
+
+- Start broad. The first response should contain one interactive map. Try a custom budget and skip the city question. Ask for tennis and groceries together.
+- Pick the second result and ask “How does this one compare with sales nearby?” Verify that the address follows the selection and each comparison links to a recorded sale. Sparse results should explain missing evidence.
+- Hide a home with a reason. Check any suggested preference before applying it. Ask for similar sales, pan the map, search this area, then go back. Verify the original filters and saves.
+- Try a search outside coverage and a question about walking time. Neither should produce invented results.
+
+The tool returns a page of 12 detailed rows plus any selected home, with totals and confirmed counts for the whole search. The map groups the full result set into disjoint areas. City medians use confirmed matches only. Comparable sales use the same home type, at most 25% difference in square footage, at most one bedroom and one bathroom difference, within three miles and up to 365 days before the reference sale. These are historical comparisons, not appraisals.
 
 ## Verification
 

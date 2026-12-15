@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Map as MapLibre, Marker, LngLatBounds, NavigationControl } from 'maplibre-gl'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { LocateFixed } from 'lucide-react'
-import { placesFor } from './places'
-import type { Criteria, Match, SearchState } from '../contract'
+import { destinationsFor, matchingPlaces } from './places'
+import './map.css'
+import type { Action, Bounds, Criteria, Match, Result, SearchState, Pin } from '../contract'
 
 type MapProps = {
+  result?: Result
+  send?: (action: Action) => void
   rows: Match[]
   state: SearchState
   criteria: Criteria
@@ -70,20 +73,24 @@ function applyRoadStyle(map: MapLibre) {
   })
 }
 
-export default function HomeMap({ rows, state, criteria, select }: MapProps) {
+export default function HomeMap({ rows, state, criteria, select, result, send }: MapProps) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<MapLibre | null>(null)
   const [failed, setFailed] = useState(false)
   const [fit, setFit] = useState(0)
   const [placeToggle, setPlaceToggle] = useState<{ layer: string; show: boolean }>()
+  const [viewport, setViewport] = useState<Bounds>()
   const selected = rows.find((row) => row.home.id === state.selected)
   const around = selected ? [selected] : rows
-  const near = criteria.near ?? state.preferences.near
+  const destinations = destinationsFor(criteria, state.preferences)
+  const near = destinations.join(' · ')
+  const overview = !selected && state.mode === 'results' && result?.extent ? result : undefined
   const layer = (selected?.home.id ?? '') + '/' + (near ?? '')
-  const showPlaces = placeToggle?.layer === layer ? placeToggle.show : !!(selected || near)
+  const showPlaces =
+    placeToggle?.layer === layer ? placeToggle.show : !!(selected || (near && rows.length === result?.total))
   const anchor = criteria.anchor ?? state.preferences.anchor
   const places = new Map(
-    around.flatMap(({ home }) => placesFor(home, near)).map((place) => [place.source, place]),
+    around.flatMap(({ home }) => matchingPlaces(home, destinations)).map((place) => [place.source, place]),
   )
 
   useEffect(() => {
@@ -100,6 +107,16 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
       setFailed(true)
       return
     }
+    map.on('moveend', (event) => {
+      if (!event.originalEvent) return
+      const area = map.getBounds()
+      setViewport({
+        west: area.getWest(),
+        east: area.getEast(),
+        south: area.getSouth(),
+        north: area.getNorth(),
+      })
+    })
     applyRoadStyle(map)
     instance.current = map
     map.addControl(new NavigationControl({ showCompass: false }))
@@ -120,15 +137,19 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
 
   // Keep the current camera when cards are saved or reranked.
   const bounds = new LngLatBounds()
-  for (const { home } of around) bounds.extend([home.lng, home.lat])
+  if (overview?.extent) {
+    const { west, east, south, north } = overview.extent
+    bounds.extend([west, south]).extend([east, north])
+  } else for (const { home } of around) bounds.extend([home.lng, home.lat])
   if (anchor) bounds.extend([anchor.lng, anchor.lat])
-  if (showPlaces && (selected || near)) {
+  if (showPlaces && (selected || (near && rows.length === result?.total))) {
     for (const place of places.values()) bounds.extend([place.lng, place.lat])
   }
   const boundsKey = bounds.toString()
   useEffect(() => {
+    setViewport(undefined)
     instance.current?.fitBounds(bounds, {
-      padding: { left: 50, top: 57, bottom: 52, right: 65 },
+      padding: { left: 44, top: 46, bottom: 35, right: 51 },
       maxZoom: selected ? 15 : 14,
       duration: 0,
     })
@@ -145,7 +166,7 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
           .addTo(map!),
       )
     }
-    if (showPlaces) {
+    if (showPlaces && (!overview || rows.length === result?.total)) {
       let index = 0
       for (const place of places.values()) {
         const pin = document.createElement('a')
@@ -166,24 +187,48 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
       pin.textContent = anchor.name
       add(pin, anchor)
     }
-    const pins = around
-      .map(({ home, unknown }, index) => {
+    const points: Pin[] =
+      overview?.pins ??
+      around.map(({ home, unknown }) => ({
+        lat: home.lat,
+        lng: home.lng,
+        id: home.id,
+        price: home.price,
+        address: home.address,
+        unknown: !!unknown.length,
+        count: 1,
+      }))
+    const pins = points
+      .flatMap((point, index) => {
         const pin = document.createElement('button')
-        const saved = state.saved.includes(home.id)
-        const active = state.selected === home.id
-        const viewed = state.viewed.includes(home.id)
+        if (point.bounds) {
+          const bounds = point.bounds
+          pin.className = 'scout-cluster'
+          pin.textContent = point.count.toLocaleString('en-US')
+          pin.setAttribute('aria-label', 'Explore ' + point.count + ' homes in this area')
+          if (point.count === result?.total) {
+            pin.setAttribute('aria-label', 'View sales at this location')
+            pin.onclick = () => document.querySelector<HTMLElement>('.row .summary')?.focus()
+          } else pin.onclick = () => send?.({ type: 'explore', criteria: { bounds } })
+          add(pin, point)
+          return []
+        }
+        const id = point.id!
+        const saved = state.saved.includes(id)
+        const active = state.selected === id
+        const viewed = state.viewed.includes(id)
         pin.className = 'home-pin'
         pin.dataset.status = active ? 'selected' : saved ? 'saved' : viewed ? 'viewed' : 'default'
         pin.textContent =
           (saved ? '♥ ' : '') +
-          (home.price === null ? String(index + 1) : compact.format(home.price)) +
-          (unknown.length ? ' ?' : '')
-        pin.title = home.address
-        pin.setAttribute('aria-label', 'View ' + home.address + ' on map')
+          (point.price == null ? String(index + 1) : compact.format(point.price)) +
+          (point.unknown ? ' ?' : '')
+        pin.title = point.address!
+        pin.setAttribute('aria-label', 'View ' + point.address + ' on map')
         pin.setAttribute('aria-pressed', String(active))
-        pin.onclick = () => select(home.id)
-        add(pin, home)
-        return { pin, home, priority: active ? 2 : saved ? 1 : 0 }
+        pin.onclick = () => select(id)
+        add(pin, point)
+        return [{ pin, home: point, priority: active ? 2 : saved ? 1 : 0 }]
       })
       .sort((a, b) => b.priority - a.priority)
     // Keep crowded homes discoverable as dots rather than stacking opaque labels.
@@ -207,6 +252,14 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
   return (
     <div className="map-shell">
       <div ref={container} className="map-canvas" />
+      {viewport && overview && (
+        <button
+          className="scout-area"
+          onClick={() => send?.({ type: 'explore', criteria: { bounds: viewport } })}
+        >
+          Search this area
+        </button>
+      )}
       {failed ? (
         <p role="status">The map couldn’t load. You can still explore the homes below.</p>
       ) : (
@@ -221,7 +274,7 @@ export default function HomeMap({ rows, state, criteria, select }: MapProps) {
           >
             <LocateFixed />
           </Button>
-          {places.size > 0 && (
+          {places.size > 0 && (!overview || rows.length === result?.total) && (
             <Button
               color="primary"
               variant="ghost"

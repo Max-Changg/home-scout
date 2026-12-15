@@ -28,11 +28,16 @@ function render() {
               if (error.includes('expired')) {
                 const previous = packet?.result.state
                 packet = undefined
-                send({ type: 'refine', criteria: previous?.base, preferences: previous?.preferences })
+                send({
+                  type: 'refine',
+                  criteria: previous?.base,
+                  preferences: previous?.preferences,
+                  resumeSaved: previous?.saved,
+                })
               } else send({ type: 'results' })
             }}
           >
-            {error.includes('expired') ? 'Restart with these filters' : 'Refresh'}
+            {error.includes('expired') ? 'Restart with filters and available saves' : 'Refresh'}
           </button>
         </div>
       )}

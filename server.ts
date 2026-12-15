@@ -2,14 +2,19 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v2.html'
+const uri = 'ui://home-scout/map-v3.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
   'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Give one useful comparison or tradeoff grounded in the buyer’s priorities.'
 function publicCriteria(criteria?: Criteria) {
-  if (!criteria?.anchor) return criteria
-  return { ...criteria, anchor: { name: criteria.anchor.name } }
+  if (!criteria) return
+  const { bounds, anchor, ...rest } = criteria
+  return {
+    ...rest,
+    ...(bounds ? { area: 'Selected map area' } : {}),
+    ...(anchor ? { anchor: { name: anchor.name } } : {}),
+  }
 }
 function summary({ home, reasons, unknown, conflicts }: Match) {
   const { places, image, lat, lng, ...fields } = home
@@ -69,7 +74,7 @@ export function handler(homes: Home[], html: string) {
         inputSchema: input,
         description:
           guidance +
-          ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Use refine to change criteria, explore for a what-if and back to cancel it. Use results to resync. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
+          ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Show the initial interactive results even for broad requests. The widget asks contextual optional questions. Preserve answered choices. Respect skipped questions. In saved or compare mode resolve ordinal references from saved in order. Otherwise use top on this page. Total includes uncertain results. Use confirmed for verified matches. Use proximity for multiple places, one object per near and maxMiles pair. Explicitly mention unverified access or unsupported travel and layout facts. Use criteria.similarTo with the selected home ID for similar sales. Use refine to change criteria, explore for a what-if and back to cancel it. Use results to resync. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
         annotations: {
           readOnlyHint: false,
           destructiveHint: false,
@@ -88,12 +93,28 @@ export function handler(homes: Home[], html: string) {
             revision: state.revision,
             criteria: publicCriteria(criteria),
             preferences: publicCriteria(state.preferences),
+            mode: state.mode,
+            skipped: state.skipped,
+            recentlyViewed: state.viewed.slice(-12),
             inferred: state.inferred,
             temporary: publicCriteria(state.temporary),
             selected: selected && summary(selected),
-            total: matches.length,
-            confirmed: matches.filter((m) => !m.unknown.length).length,
-            top: matches.map(({ home, reasons, unknown }) => ({
+            total: packet.result.total,
+            offset: packet.result.offset,
+            recommendations: packet.result.recommendations,
+            areas: packet.result.areas,
+            suggestions: packet.result.suggestions?.map((s) => s.label),
+            comps: packet.result.comps?.map(({ home, miles, difference }) => ({
+              address: home.address,
+              city: home.city,
+              date: home.date,
+              price: home.price,
+              source: home.source,
+              miles,
+              difference,
+            })),
+            confirmed: packet.result.confirmed,
+            top: matches.slice(0, 12).map(({ home, reasons, unknown }) => ({
               id: home.id,
               address: home.address,
               city: home.city,

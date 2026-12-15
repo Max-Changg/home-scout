@@ -1,10 +1,10 @@
 # Demo data
 
-This personal, noncommercial demo uses 56 historical home sales in six California cities. The bundled sample was retrieved on December 15, 2026. Sale dates run from May 1 through June 3, 2026. A sale is a past transaction. It says nothing about current availability or current market value.
+This personal, noncommercial demo uses 11,838 historical sale records from 45 ZIP codes in six California cities. The bundled sample was retrieved on December 15, 2026. Sale dates run from January 1, 2025 through June 3, 2026. A sale is a past transaction. It says nothing about current availability or current market value.
 
 ## Refresh
 
-The checked-in snapshot works offline. From the project root, run `npm run refresh` to download seven ZIP files and six municipal park pages. No account or API key is required. Use `npx vitest run tests/data.test.ts` to test the importer offline. Restart the app after changing the snapshot.
+The checked-in snapshot works offline. From the project root, run `npm run refresh` to download 45 ZIP-specific CSV files and six municipal park pages. No account or API key is required. Use `npx vitest run tests/data.test.ts` to test the importer offline. Restart the app after changing the snapshot.
 
 The importer validates each source before replacing files. A fetch failure leaves the prior snapshot intact. It reports additions, changes and removals by provider ID. An address leaving this limited sample does not imply a listing was taken down.
 
@@ -17,9 +17,32 @@ The importer validates each source before replacing files. A fetch failure leave
 
 ## Scope
 
-The sample favors recent records and reserves up to four of eight slots per ZIP for sales at or below $2 million. It covers single-family homes, townhouses and condos with basic attributes and distinct pin coordinates. It is unsuitable for estimating population-level prices or market trends. No owner information, listing descriptions or photos are included.
+The importer retains every qualifying provider ID in the covered ZIPs. Multiple units at one coordinate stay separate. Different source IDs can share an address, so totals describe records. No owner information, listing descriptions or photos are included.
+
+| City | Sale records |
+|---|---:|
+| San Jose | 7,529 |
+| Sunnyvale | 1,326 |
+| Santa Clara | 1,036 |
+| Mountain View | 769 |
+| Palo Alto | 717 |
+| Cupertino | 461 |
+
+The snapshot covers sales in 2025–26 between $350,000 and $6 million for single-family homes, townhouses and condos with 1–8 bedrooms, 1–8 baths and 400–8,000 square feet. The importer requires an address beginning with a street number and a location inside the map bounds below. These criteria exclude some homes, especially near city boundaries. Do not interpret the results as complete housing stock or representative market trends.
+
+The snapshot stores each shared place once. Each home's `places` array contains indices into that snapshot's own place list. Use `decodeSnapshot` from [snapshot.ts](snapshot.ts) to reconstruct home records. Self-contained fixtures in the original array format remain supported.
 
 Each home carries its nearest sampled amenity of each type within roughly three miles, plus the nearest city-confirmed tennis park in range. Absence means unknown. Trails, pools and playgrounds are limited to the six municipal pages. Named destinations may be resolved separately.
+
+## Repeat the benchmark
+
+Run `npx vitest run tests/data.test.ts` against the included release. The original seven ZIPs are 94301, 94306, 94040, 94086, 95050, 95014 and 95125. The check compares straight-line miles to mapped tennis features. A newer release with later sale dates requires new expected counts.
+
+| Filter | Original seven ZIPs | All 45 ZIPs |
+|---|---:|---:|
+| Qualifying sale records | 2,710 | 11,838 |
+| At least three bedrooms and sold for up to $2M | 688 | 5,704 |
+| Also within half a mile of a mapped tennis court | 473 | 3,121 |
 
 ## Rebuild the optional map layer
 

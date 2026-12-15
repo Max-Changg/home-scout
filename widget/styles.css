@@ -423,3 +423,158 @@ footer {
   border-top-color: #171717;
   border-bottom: 0;
 }
+
+.guidance {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.scout > .guidance {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: var(--soft);
+  border: none;
+  border-radius: 16px;
+}
+.scout .guidance h3 {
+  margin: 0;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.guidance .between {
+  margin-bottom: 8px;
+}
+.guidance > .between:last-child {
+  margin-bottom: 0;
+}
+.choices,
+.custom-answer,
+.strength {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.choices > button {
+  max-width: 100%;
+}
+.custom-answer {
+  margin-top: 8px;
+  flex-wrap: nowrap;
+}
+.custom-answer > *:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.strength {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 10px;
+}
+.strength [role='group'] {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  background: var(--soft);
+  border-radius: 999px;
+}
+.strength button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.strength button[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--gray-0);
+  box-shadow: 0 1px 3px #0002;
+}
+.guidance .choices button {
+  padding-inline: 12px;
+}
+.answer [role='alert'] {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--color-text-danger);
+}
+.field-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.field-select select {
+  font: inherit;
+  font-weight: 500;
+  min-width: 0;
+  cursor: pointer;
+  line-height: 32px;
+}
+.research {
+  margin: 12px 0;
+}
+.research .evidence-row {
+  padding: 10px 0;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  text-align: left;
+  font-size: 14px;
+}
+.evidence-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 1px;
+}
+.evidence-row span:last-child {
+  text-align: right;
+  flex-shrink: 0;
+}
+.evidence-row svg {
+  display: inline;
+  vertical-align: middle;
+}
+.why {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.hide-reason {
+  flex: 1;
+  min-width: 120px;
+  font-size: 14px;
+  padding: 8px 0;
+  max-width: 155px;
+}
+.actions .choices {
+  gap: 12px;
+}
+.pagination {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.scout button:disabled {
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .scout .guidance h3 {
+    font-size: 14px;
+  }
+  .research .choices button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .pagination {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .pagination button {
+    padding-inline: 11px;
+  }
+  .toolbar {
+    margin-left: auto;
+  }
+}

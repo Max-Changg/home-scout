@@ -1,0 +1,202 @@
+import type { Action, Criteria, Result } from '../../contract'
+
+export type Question = {
+  key: keyof Criteria
+  field: string
+  title: string
+  choices: (string | number)[]
+  kind: 'number' | 'multi' | 'single' | 'fixed'
+  prefer?: boolean
+  editOnly?: boolean
+}
+
+export function questions({ areas, criteria, state }: Result): Question[] {
+  const destination =
+    criteria.near ?? criteria.anchor?.name ?? state.preferences.near ?? state.preferences.anchor?.name
+  return [
+    ...(destination
+      ? [
+          {
+            key: 'maxMiles',
+            field: 'Distance',
+            title: 'How close to ' + destination + '?',
+            choices: [0.25, 0.5, 1, 2],
+            kind: 'number',
+            prefer: !criteria.near && !criteria.anchor,
+          } as const satisfies Question,
+        ]
+      : []),
+    {
+      key: 'maxPrice',
+      field: 'Budget',
+      title: 'What’s the most you’d spend?',
+      choices: [1000000, 1500000, 2000000, 2500000],
+      kind: 'number',
+    },
+    {
+      key: 'minBeds',
+      field: 'Bedrooms',
+      title: 'How many bedrooms do you need?',
+      choices: [1, 2, 3, 4, 5],
+      kind: 'number',
+    },
+    {
+      key: 'cities',
+      field: 'Cities',
+      title: 'Which cities are you open to?',
+      choices: (areas ?? []).map((a) => a.city).slice(0, 6),
+      kind: 'multi',
+    },
+    {
+      key: 'proximity',
+      field: 'Nearby places',
+      title: 'What would you like to live near?',
+      choices: ['park', 'tennis', 'pickleball', 'supermarket'],
+      kind: 'multi',
+      prefer: true,
+    },
+    {
+      key: 'minFreewayMiles',
+      field: 'Freeway distance',
+      title: 'How far from a freeway would you prefer?',
+      choices: [0.25, 0.5, 1, 2],
+      kind: 'number',
+      prefer: true,
+    },
+    {
+      key: 'minBaths',
+      field: 'Bathrooms',
+      title: 'How many bathrooms do you need?',
+      choices: [1, 1.5, 2, 2.5, 3],
+      kind: 'number',
+      editOnly: true,
+    },
+    {
+      key: 'minSqft',
+      field: 'Floor area',
+      title: 'How much space do you need?',
+      choices: [1000, 1500, 2000, 2500],
+      kind: 'number',
+      editOnly: true,
+    },
+    {
+      key: 'keywords',
+      field: 'Home features',
+      title: 'What features do you want?',
+      choices: ['Single family', 'Townhouse', 'Condo'],
+      kind: 'single',
+      editOnly: true,
+    },
+    {
+      key: 'minYear',
+      field: 'Oldest build year',
+      title: 'Built in or after which year?',
+      choices: [1950, 1970, 1990, 2010],
+      kind: 'number',
+      editOnly: true,
+    },
+    {
+      key: 'maxYear',
+      field: 'Newest build year',
+      title: 'Built in or before which year?',
+      choices: [1960, 1980, 2000, 2020],
+      kind: 'number',
+      editOnly: true,
+    },
+    {
+      key: 'downstairs',
+      field: 'Downstairs bedroom',
+      title: 'Do you want a downstairs bedroom?',
+      choices: ['Yes', 'No'],
+      kind: 'fixed',
+      editOnly: true,
+    },
+    {
+      key: 'near',
+      field: 'Destination',
+      title: 'What should be close by?',
+      choices: ['Park', 'Tennis', 'Pickleball', 'Supermarket'],
+      kind: 'single',
+      editOnly: true,
+    },
+  ]
+}
+
+export function nextPrompt(result: Result) {
+  const { criteria, state } = result
+  return questions(result).find(
+    (q) =>
+      !q.editOnly &&
+      !state.skipped?.includes(q.key) &&
+      !(q.key in criteria || q.key in state.preferences) &&
+      !(q.key === 'proximity' && (criteria.near || state.preferences.near)) &&
+      !(q.key === 'cities' && criteria.bounds),
+  )
+}
+
+export function label(key: keyof Criteria, value: string | number) {
+  if (key === 'maxPrice')
+    return (
+      '$' +
+      Number(value).toLocaleString(
+        'en-US',
+        Number(value) % 10000 === 0 ? { notation: 'compact', maximumFractionDigits: 2 } : {},
+      )
+    )
+  if (key === 'minSqft') return Number(value).toLocaleString('en-US') + '+ ft²'
+  if (key === 'minBeds' || key === 'minBaths') return value + '+'
+  if (key === 'maxMiles' || key === 'minFreewayMiles') return value + ' mi'
+  if (key === 'proximity')
+    return value === 'supermarket'
+      ? 'Groceries'
+      : value === 'park'
+        ? 'Parks'
+        : String(value).charAt(0).toUpperCase() + String(value).slice(1)
+  return String(value)
+}
+
+export function promptAction(
+  q: Question,
+  values: string[],
+  prefer: boolean,
+  result: Result,
+): Action | undefined {
+  const choices: string[] = []
+  for (const value of values.map((v) => v.trim())) {
+    if (value && !choices.some((n) => n.toLowerCase() === value.toLowerCase())) choices.push(value)
+  }
+  const [first] = choices
+  if (!first || choices.length > (q.key === 'proximity' ? 8 : 20) || choices.some((v) => v.length > 150))
+    return
+  const { key } = q
+  let patch: Criteria
+  if (q.kind === 'number') {
+    if (key === 'maxPrice' && first.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(first)) return
+    const numeric = key === 'maxPrice' ? first.replace(/^\$/, '').replace(/,/g, '').toLowerCase() : first
+    const match = numeric.match(/^(\d*\.?\d+)\s*([mk]?)$/)
+    if (!match || (key !== 'maxPrice' && match[2])) return
+    const n = Number(match[1]) * (match[2] === 'm' ? 1e6 : match[2] === 'k' ? 1e3 : 1)
+    if (
+      !(n > 0) ||
+      !Number.isFinite(n) ||
+      (['minYear', 'maxYear', 'minBeds'].includes(key) && !Number.isInteger(n))
+    )
+      return
+    patch = { [key]: n }
+  } else if (key === 'proximity') {
+    const previous = result.criteria.proximity ?? result.state.preferences.proximity
+    patch = {
+      proximity: choices.map(
+        (near) => previous?.find((p) => p.near.toLowerCase() === near.toLowerCase()) ?? { near },
+      ),
+    }
+  } else if (key === 'cities' || key === 'keywords') patch = { [key]: choices }
+  else if (key === 'downstairs') patch = { downstairs: first === 'Yes' }
+  else patch = { near: first }
+  return {
+    type: 'refine',
+    skip: key,
+    remove: [key],
+    ...(prefer ? { preferences: patch } : { criteria: patch }),
+  }
+}

@@ -1,3 +1,4 @@
+import { decodeSnapshot, encodeSnapshot } from '../ingestion/snapshot'
 import { expect, test } from 'vitest'
 import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -53,11 +54,12 @@ test('identical imports are stable and a failed refresh preserves the last snaps
 })
 
 test('bundled sales are traceable, unique and geographically bounded', async () => {
-  const records = JSON.parse(
-    await readFile(new URL('../ingestion/homes.json', import.meta.url), 'utf8'),
-  ) as import('../contract').Home[]
+  const records = decodeSnapshot(
+    JSON.parse(await readFile(new URL('../ingestion/homes.json', import.meta.url), 'utf8')),
+  )
   expect(new Set(records.map((h) => h.id)).size).toBe(records.length)
-  expect(new Set(records.map((h) => h.city)).size).toBeGreaterThanOrEqual(6)
+  expect(new Set(records.map((h) => h.city)).size).toBe(6)
+  expect(new Set(records.map((h) => h.source)).size).toBe(45)
   for (const h of records) {
     expect(h.priceType).toBe('sold')
     expect(h.source).toMatch(/^https:\/\/realestatedataset\.com\/california\/\d{5}$/)
@@ -67,4 +69,51 @@ test('bundled sales are traceable, unique and geographically bounded', async () 
       expect(Math.hypot(69.09 * (h.lat - p.lat), 54.9 * (h.lng - p.lng))).toBeLessThanOrEqual(3)
     }
   }
+})
+
+test('keeps every source ID even when different units share one marker', async () => {
+  const file = join(await mkdtemp(join(tmpdir(), 'homes-')), 'sample.json')
+  const [headers, sample] = csv.split('\n')
+  const units = Array.from({ length: 12 }, (_, i) =>
+    sample.replace('stp_test', 'stp_' + i).replace('Test St', 'Test St Apt ' + i),
+  )
+  const get = async () => [headers, ...units].join('\n')
+  const inputs = { file, zips: ['94301'], parks: [], get }
+  expect(await refresh(inputs)).toEqual({ added: 12, removed: 0, changed: 0 })
+  expect(await refresh(inputs)).toEqual({ added: 0, removed: 0, changed: 0 })
+})
+
+test('compressed snapshots share places, restore exact source facts and reject dangling references', () => {
+  const [home] = parseSales(csv, '94301')
+  home.places = parsePark(page, 'https://www.paloalto.gov/')
+  const homes = [home, { ...home, id: 'stp_second' }]
+  const data = encodeSnapshot(homes)
+  expect(data.places).toHaveLength(3)
+  expect(decodeSnapshot(JSON.parse(JSON.stringify(data)))).toEqual(homes)
+  expect(decodeSnapshot(homes)).toEqual(homes)
+  data.homes[0].places.push(100)
+  expect(() => decodeSnapshot(data)).toThrow('Invalid place reference')
+})
+
+test('checks the seven-ZIP baseline against the pinned sales release', async (context) => {
+  const zips = ['94301', '94306', '94040', '94086', '95050', '95014', '95125']
+  const all = decodeSnapshot(
+    JSON.parse(await readFile(new URL('../ingestion/homes.json', import.meta.url), 'utf8')),
+  )
+  const original = all.filter((h) => zips.includes(h.source.slice(-5)))
+  expect(original.length).toBeGreaterThan(0)
+  if (all.some((h) => h.date > '2026-06-03')) context.skip('Updated sale dates require a new benchmark')
+  const { miles } = await import('../search/index')
+  function counts(records: typeof all) {
+    const eligible = records.filter((h) => Number(h.beds) >= 3 && h.price !== null && h.price <= 2e6)
+    const nearCourt = eligible.filter((h) => h.places.some((p) => p.kind === 'tennis' && miles(h, p) <= 0.5))
+    return [records.length, eligible.length, nearCourt.length]
+  }
+  expect(counts(original)).toEqual([2710, 688, 473])
+  expect(counts(all)).toEqual([11838, 5704, 3121])
+})
+
+test('accepts homes only within the covered geographic area', () => {
+  expect(parseSales(csv.replace('37.44', '37.475'), '94301')).toEqual([])
+  expect(parseSales(csv.replace('Palo Alto', 'East Palo Alto'), '94301')).toEqual([])
 })

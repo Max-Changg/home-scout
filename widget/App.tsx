@@ -11,10 +11,12 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { MapPin, Minimize2, X } from 'lucide-react'
-import { placesFor } from './places'
+import { MapPin, Minimize2, SlidersHorizontal, X } from 'lucide-react'
+import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
 import HomeMap from './HomeMap'
+import Guidance from './guided/Guidance'
+import { Research } from './guided/Research'
 
 type Props = { result: Result; send: (action: Action) => void; fullscreen: boolean; expand: () => void }
 type Send = Props['send']
@@ -25,6 +27,11 @@ function money(n: number) {
 
 function labels(c: Criteria) {
   return {
+    bounds: c.bounds && 'Map area',
+    similarTo: c.similarTo && 'Similar homes',
+    proximity: c.proximity
+      ?.map((p) => p.near + (p.maxMiles != null ? ' within ' + p.maxMiles + ' mi' : ''))
+      .join(' · '),
     cities: c.cities?.join(', '),
     states: c.states?.join(', '),
     priceType: c.priceType,
@@ -61,6 +68,23 @@ function nearby(home: Home) {
       </>
     )
   return home.type || home.date
+}
+
+function recommendationHint(result: Result, match: Match) {
+  const { home, conflicts, unknown, reasons } = match
+  if (conflicts.length) return 'Outside criteria · ' + conflicts[0]
+  if (unknown.length) return 'Unconfirmed · ' + unknown[0]
+  const pick = result.recommendations?.find((item) => item.id === home.id)
+  const distance = reasons.find((reason) => reason.includes('mi '))
+  if (!pick) return distance || nearby(home)
+  if (pick.id !== result.recommendations?.[0].id) return pick.reason
+  const budget = result.criteria.maxPrice ?? result.state.preferences.maxPrice
+  const savings = budget && home.price && home.price < budget && money(budget - home.price) + ' below budget'
+  return (
+    <>
+      <strong>{pick.label}</strong> · {distance || savings || nearby(home)}
+    </>
+  )
 }
 
 function Facts({ home }: { home: Home }) {
@@ -107,9 +131,22 @@ function Save({ home, saved, send }: { home: Home; saved: boolean; send: Send })
   )
 }
 
-function Details({ match, saved, send, near }: { match: Match; saved: boolean; send: Send; near?: string }) {
+function Details({
+  result,
+  match,
+  saved,
+  send,
+}: {
+  result: Result
+  match: Match
+  saved: boolean
+  send: Send
+}) {
   const { home, reasons, unknown, conflicts } = match
-  const places = placesFor(home, near)
+  const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
+  const recommendation = result.recommendations?.find((item) => item.id === home.id)
+  const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
+  const [reason, setReason] = useState('')
   return (
     <article className="detail">
       <div className="between">
@@ -132,10 +169,16 @@ function Details({ match, saved, send, near }: { match: Match; saved: boolean; s
       {home.freewayMiles != null && (
         <p className="muted">{home.freewayMiles.toFixed(2)} mi from the freeway · straight line</p>
       )}
-      {reasons.length > 0 && (
+      <Research result={result} home={home} send={send} />
+      {recommendation && (
+        <p className="why">
+          <strong>{recommendation.label}</strong> {recommendation.reason}
+        </p>
+      )}
+      {otherReasons.length > 0 && (
         <>
           <h3>Why it fits</h3>
-          {reasons.map((reason) => (
+          {otherReasons.map((reason) => (
             <p key={reason}>{reason}</p>
           ))}
         </>
@@ -168,18 +211,39 @@ function Details({ match, saved, send, near }: { match: Match; saved: boolean; s
         </>
       )}
       <div className="between actions">
-        <a href={home.source} target="_blank" rel="noreferrer">
-          Property source <ExternalLink />
-        </a>
-        <Button
-          size="lg"
-          color="primary"
-          variant="outline"
-          onClick={() => send({ type: 'dismiss', id: home.id })}
-        >
-          <EyeOff />
-          Hide home
-        </Button>
+        <div className="choices">
+          <a href={home.source} target="_blank" rel="noreferrer">
+            Property source <ExternalLink />
+          </a>
+          <a
+            href={
+              'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + home.lat + ',' + home.lng
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            Street View nearby <ExternalLink />
+          </a>
+        </div>
+        <div className="choices">
+          <input
+            className="hide-reason"
+            value={reason}
+            maxLength={150}
+            placeholder="Why hide? (optional)"
+            aria-label="Reason for hiding"
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <Button
+            size="lg"
+            color="primary"
+            variant="outline"
+            onClick={() => send({ type: 'dismiss', id: home.id, reason: reason.trim() || undefined })}
+          >
+            <EyeOff />
+            Hide home
+          </Button>
+        </div>
       </div>
     </article>
   )
@@ -216,28 +280,45 @@ function Comparison({ result }: { result: Result }) {
 export default function App({ result, send, fullscreen, expand }: Props) {
   const { state, criteria, saved, matches, alternatives } = result
   const [limit, setLimit] = useState(3)
+  const [editing, setEditing] = useState(false)
   const isSaved = state.mode === 'saved'
   const compare = state.mode === 'compare'
   const rows = isSaved ? saved : matches
   const selected = rows.find((row) => row.home.id === state.selected)
-  const verified = rows.filter((m) => !m.unknown.length).length
+  const offset = isSaved ? 0 : (result.offset ?? 0)
+  const total = isSaved ? saved.length : (result.total ?? matches.length)
+  const verified = result.confirmed ?? rows.filter((m) => !m.unknown.length).length
   const heading = compare
     ? 'Compare homes'
     : isSaved
       ? 'Saved homes'
-      : verified < rows.length
-        ? verified + ' verified · ' + (rows.length - verified) + ' uncertain'
-        : rows.length + (rows.length === 1 ? ' home' : ' homes')
+      : verified < total
+        ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
+        : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
   const select = (id: string) => send({ type: 'select', id })
   const filters = Object.entries(
     labels(state.temporary ? criteria : { ...state.preferences, ...criteria }),
   ).filter(([, label]) => label)
-  const visible = fullscreen ? rows : rows.slice(0, limit)
+  const page = isSaved ? saved : rows.slice(0, 12)
+  const visible = fullscreen ? page : page.slice(0, limit)
+  const canGuide = !isSaved && !compare && !selected && !state.temporary
   return (
     <main className={'scout' + (fullscreen ? ' fullscreen' : '')}>
       <header className="between">
         <h2>{heading}</h2>
         <div className="toolbar">
+          {canGuide && (
+            <Button
+              color="primary"
+              uniform
+              variant={editing ? 'soft' : 'ghost'}
+              aria-label="Edit filters"
+              aria-pressed={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              <SlidersHorizontal />
+            </Button>
+          )}
           {saved.length > 1 && !compare && (
             <Button color="primary" variant="soft" onClick={() => send({ type: 'compare' })}>
               <Compare />
@@ -291,7 +372,11 @@ export default function App({ result, send, fullscreen, expand }: Props) {
               key={key}
               aria-label={'Remove ' + label}
               onClick={() =>
-                send({ type: state.temporary ? 'explore' : 'refine', remove: [key as keyof Criteria] })
+                send({
+                  type: state.temporary ? 'explore' : 'refine',
+                  skip: state.temporary ? undefined : key,
+                  remove: [key as keyof Criteria],
+                })
               }
             >
               <span className="chip-label">
@@ -303,21 +388,35 @@ export default function App({ result, send, fullscreen, expand }: Props) {
           ))}
         </div>
       )}
+      {canGuide && editing && <Guidance edit result={result} send={send} close={() => setEditing(false)} />}
       {compare ? (
         <Comparison result={result} />
       ) : (
         <div className={'content' + (!rows.length ? ' empty' : '')}>
-          {rows.length > 0 && <HomeMap rows={rows} state={state} criteria={criteria} select={select} />}
+          {rows.length > 0 && (
+            <HomeMap
+              result={result}
+              send={send}
+              rows={rows}
+              state={state}
+              criteria={criteria}
+              select={select}
+            />
+          )}
           <section className="homes">
             {selected ? (
               <Details
-                near={criteria.near ?? state.preferences.near}
+                result={result}
+                key={selected.home.id}
                 match={selected}
                 saved={state.saved.includes(selected.home.id)}
                 send={send}
               />
             ) : (
               <>
+                {canGuide && !editing && verified > 0 && offset === 0 && (
+                  <Guidance edit={false} result={result} send={send} close={() => setEditing(false)} />
+                )}
                 {!rows.length && (
                   <div className="placeholder">
                     {isSaved
@@ -331,33 +430,35 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                     {alternatives.map(({ action, count, label }) => (
                       <button key={label} className="between" onClick={() => send(action)}>
                         {label}
-                        <b>{count} homes</b>
+                        <b>
+                          {count.toLocaleString()} {count === 1 ? 'sale' : 'sales'}
+                        </b>
                       </button>
                     ))}
                   </div>
                 )}
-                {visible.map(({ home, reasons, unknown, conflicts }, i) => (
-                  <div key={home.id}>
-                    {!isSaved && i === verified && <h3>Needs verification</h3>}
-                    <article className="row">
-                      <button className="summary" onClick={() => select(home.id)}>
-                        {home.image && <img src={home.image} alt="" />}
-                        <div>
-                          <Facts home={home} />
-                          <div className="hint">
-                            {conflicts[0] ||
-                              (unknown[0] && 'Unconfirmed · ' + unknown[0]) ||
-                              reasons.find((reason) => reason.includes('mi ')) ||
-                              nearby(home)}
-                            {state.viewed.includes(home.id) && <span>Viewed</span>}
+                {visible.map((match, i) => {
+                  const { home } = match
+                  return (
+                    <div key={home.id}>
+                      {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
+                      <article className="row">
+                        <button className="summary" onClick={() => select(home.id)}>
+                          {home.image && <img src={home.image} alt="" />}
+                          <div>
+                            <Facts home={home} />
+                            <div className="hint">
+                              {recommendationHint(result, match)}
+                              {state.viewed.includes(home.id) && <span>Viewed</span>}
+                            </div>
                           </div>
-                        </div>
-                      </button>
-                      <Save home={home} saved={state.saved.includes(home.id)} send={send} />
-                    </article>
-                  </div>
-                ))}
-                {visible.length < rows.length && (
+                        </button>
+                        <Save home={home} saved={state.saved.includes(home.id)} send={send} />
+                      </article>
+                    </div>
+                  )
+                })}
+                {visible.length < page.length && (
                   <Button
                     color="primary"
                     variant="outline"
@@ -368,6 +469,38 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                     Show more homes
                   </Button>
                 )}
+                {!isSaved &&
+                  (offset > 0 || offset + page.length < total) &&
+                  visible.length === page.length && (
+                    <div className="between pagination">
+                      <Button
+                        color="primary"
+                        variant="outline"
+                        disabled={!offset}
+                        onClick={() => {
+                          setLimit(3)
+                          send({ type: 'results', offset: Math.max(0, offset - 12) })
+                        }}
+                      >
+                        Previous
+                      </Button>
+                      <span>
+                        {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
+                        {total.toLocaleString()}
+                      </span>
+                      <Button
+                        color="primary"
+                        variant="outline"
+                        disabled={offset + page.length >= total}
+                        onClick={() => {
+                          setLimit(3)
+                          send({ type: 'results', offset: offset + 12 })
+                        }}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
               </>
             )}
             {state.dismissed.length > 0 && (
@@ -384,7 +517,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
         </div>
       )}
       <footer>
-        Historical sales · Data ©{' '}
+        Sales ©{' '}
         <a href="https://realestatedataset.com" target="_blank" rel="noreferrer">
           RealEstateDataset.com
         </a>{' '}

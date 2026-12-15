@@ -20,7 +20,11 @@ export type Home = {
   places: Place[]
   freewayMiles?: number | null
 }
+export type Bounds = { west: number; east: number; south: number; north: number }
 export type Criteria = {
+  proximity?: { near: string; maxMiles?: number }[]
+  similarTo?: string
+  bounds?: Bounds
   priceType?: 'asking' | 'sold' | 'assessed'
   states?: string[]
   cities?: string[]
@@ -45,6 +49,8 @@ export type SearchState = {
   saved: string[]
   viewed: string[]
   dismissed: string[]
+  dismissalReasons?: Record<string, string>
+  skipped?: string[]
   dismissedSaved?: string[]
   selected?: string
   mode: 'results' | 'saved' | 'compare'
@@ -65,13 +71,36 @@ export type Action = {
     | 'results'
     | 'reset'
   id?: string
+  reason?: string
+  resumeSaved?: string[]
+  skip?: string
+  offset?: number
   criteria?: Criteria
   remove?: (keyof Criteria)[]
   preferences?: Criteria
   inferred?: string[]
 }
 export type Match = { home: Home; reasons: string[]; unknown: string[]; conflicts: string[] }
+export type Pin = {
+  lat: number
+  lng: number
+  count: number
+  bounds?: Bounds
+  id?: string
+  price?: number | null
+  address?: string
+  unknown?: boolean
+}
 export type Result = {
+  total?: number
+  confirmed?: number
+  offset?: number
+  pins?: Pin[]
+  extent?: Bounds
+  recommendations?: { id: string; label: string; reason: string }[]
+  comps?: { home: Home; miles: number; difference: number }[]
+  areas?: { city: string; count: number; medianPrice: number | null; medianSqft: number | null }[]
+  suggestions?: { label: string; action: Action }[]
   state: SearchState
   criteria: Criteria
   matches: Match[]
