@@ -6,7 +6,7 @@ const uri = 'ui://home-scout/map-v4.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
-  'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Give one useful comparison or tradeoff grounded in the buyer’s priorities.'
+  'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.'
 function publicCriteria(criteria?: Criteria) {
   if (!criteria) return
   const { bounds, anchor, ...rest } = criteria
@@ -118,6 +118,7 @@ export function handler(homes: Home[], html: string) {
             offset: packet.result.offset,
             recommendations: packet.result.recommendations,
             areas: packet.result.areas,
+            checklist: packet.result.checklist,
             suggestions: packet.result.suggestions?.map((s) => s.label),
             comps: packet.result.comps?.map(({ home, miles, difference }) => ({
               address: home.address,

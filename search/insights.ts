@@ -1,4 +1,4 @@
-import type { Home, Match, Result } from '../contract'
+import type { Criteria, Home, Match, Result } from '../contract'
 import { miles } from './distance'
 
 function median(values: number[]) {
@@ -7,7 +7,43 @@ function median(values: number[]) {
   return (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2
 }
 
-export function areasFor(matches: Match[]) {
+function destinations(criteria: Criteria, preferences: Criteria) {
+  const names = [criteria, preferences].flatMap((c) => [
+    c.near,
+    ...(c.proximity ?? []).map((p) => p.near),
+    ...(c.anyProximity ?? []).map((p) => p.near),
+  ])
+  return [...new Set(names.filter((value): value is string => !!value))]
+}
+
+export function checklistFor(selected: Match | undefined, criteria: Criteria, preferences: Criteria) {
+  if (!selected) return []
+  const home = selected.home
+  const items = ['Check current availability and price with the listing agent.']
+  if ((criteria.downstairs ?? preferences.downstairs) !== undefined && home.downstairs == null)
+    items.push('Request a floor plan and check bedroom, bathroom and step-free access on the entry level.')
+  for (const fact of selected.unknown) {
+    if (fact !== 'Downstairs bedroom') items.push('Verify the missing detail with the agent — ' + fact + '.')
+  }
+  if (destinations(criteria, preferences).length || criteria.anchor || preferences.anchor)
+    items.push('Check public access, opening hours and the actual route to your destinations.')
+  if (
+    home.freewayMiles != null &&
+    (home.freewayMiles <= 0.5 || criteria.minFreewayMiles != null || preferences.minFreewayMiles != null)
+  )
+    items.push('Listen for traffic during rush hour. Freeway distance alone cannot establish noise.')
+  if (home.type === 'Condo' || home.type === 'Townhouse')
+    items.push('Ask for any HOA fees, reserve report and pending special assessments.')
+  return items
+}
+
+export function areasFor(
+  matches: Match[],
+  criteria: Criteria,
+  preferences: Criteria,
+  nearest: (home: Home, near: string) => { distance: number } | undefined,
+) {
+  const names = destinations(criteria, preferences)
   const groups = new Map<string, Home[]>()
   for (const { home, unknown } of matches) {
     if (unknown.length) continue
@@ -21,6 +57,15 @@ export function areasFor(matches: Match[]) {
       count: homes.length,
       medianPrice: median(homes.flatMap((h) => (h.priceType === 'sold' && h.price != null ? h.price : []))),
       medianSqft: median(homes.flatMap((h) => h.sqft ?? [])),
+      medianPricePerSqft: median(
+        homes.flatMap((h) => (h.priceType === 'sold' && h.price != null && h.sqft ? h.price / h.sqft : [])),
+      ),
+      medianFreewayMiles: median(homes.flatMap((h) => h.freewayMiles ?? [])),
+      amenities: names.flatMap((name) => {
+        const distances = homes.flatMap((h) => nearest(h, name)?.distance ?? [])
+        const medianMiles = median(distances)
+        return medianMiles === null ? [] : [{ name, medianMiles, count: distances.length }]
+      }),
     }))
     .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city))
 }
@@ -116,6 +161,11 @@ export function shortlist(ordered: Ranked[]) {
     if (row.match.home.priceType === 'sold' && row.match.home.price) top.push(row)
   }
   const labels: string[] = []
+  function lead(row: Ranked | undefined, label: string) {
+    if (!row) return
+    ordered.splice(labels.length, 0, ordered.splice(ordered.indexOf(row), 1)[0])
+    labels.push(label)
+  }
   if (top.length >= 6) {
     const byPrice = top.sort((a, b) => a.match.home.price! - b.match.home.price!)
     const center = byPrice[Math.floor(top.length / 2)]
@@ -132,14 +182,25 @@ export function shortlist(ordered: Ranked[]) {
       .filter((row) => row !== lower && row.match.home.sqft! > center.match.home.sqft!)
       .sort((a, b) => a.match.home.sqft! - b.match.home.sqft!)
     const spacious = middle(bigger, [center.match.home.city, lower?.match.home.city])
-    function lead(row: Ranked | undefined, label: string) {
-      if (!row) return
-      ordered.splice(labels.length, 0, ordered.splice(ordered.indexOf(row), 1)[0])
-      labels.push(label)
-    }
     lead(center, 'Midrange sale')
     lead(lower, 'Lower price')
     lead(spacious, 'More space')
+  } else if (ordered.length >= 6 && top.length) {
+    // Keep the leading fit and choose the highest-ranked verified alternative for each tradeoff.
+    ordered = ordered.slice(0, 12)
+    const first = top[0]
+    const home = first.match.home
+    const options = ordered
+      .slice(1, 12)
+      .filter(
+        (row) =>
+          !row.match.unknown.length && row.match.home.priceType === 'sold' && row.match.home.price != null,
+      )
+    const cheaper = options.find((row) => row.match.home.price! < home.price!)
+    const larger = options.find((row) => row !== cheaper && home.sqft && row.match.home.sqft! > home.sqft)
+    lead(first, 'Top match')
+    lead(cheaper, 'Lower price')
+    lead(larger, 'More space')
   }
   for (const { match } of ordered.slice(0, 3)) {
     if (match.unknown.length) break

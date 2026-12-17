@@ -18,6 +18,7 @@ import HomeMap from './HomeMap'
 import { conditionLabels } from './guided/Conditions'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
+import { AreaOverview, Tradeoffs } from './guided/Decisions'
 
 type Props = { result: Result; send: (action: Action) => void; fullscreen: boolean; expand: () => void }
 type Send = Props['send']
@@ -280,7 +281,7 @@ function Comparison({ result }: { result: Result }) {
 }
 
 export default function App({ result, send, fullscreen, expand }: Props) {
-  const { state, criteria, saved, matches, alternatives } = result
+  const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
   const [editing, setEditing] = useState(false)
   const isSaved = state.mode === 'saved'
@@ -484,6 +485,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
               />
             ) : (
               <>
+                {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
                 {canGuide && !editing && verified > 0 && offset === 0 && (
                   <Guidance edit={false} result={result} send={send} close={() => setEditing(false)} />
                 )}
@@ -494,19 +496,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                       : 'No homes match all of your requirements.'}
                   </div>
                 )}
-                {!isSaved && !verified && alternatives.length > 0 && (
-                  <div className="alternatives">
-                    <h3>Try a change</h3>
-                    {alternatives.map(({ action, count, label }) => (
-                      <button key={label} className="between" onClick={() => send(action)}>
-                        {label}
-                        <b>
-                          {count.toLocaleString()} {count === 1 ? 'sale' : 'sales'}
-                        </b>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {!isSaved && !editing && offset === 0 && <Tradeoffs result={result} send={send} />}
                 {visible.map((match, i) => {
                   const { home } = match
                   return (

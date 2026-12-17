@@ -127,12 +127,21 @@ export type Result = {
   extent?: Bounds
   recommendations?: { id: string; label: string; reason: string }[]
   comps?: { home: Home; miles: number; difference: number }[]
-  areas?: { city: string; count: number; medianPrice: number | null; medianSqft: number | null }[]
+  checklist?: string[]
+  areas?: {
+    city: string
+    count: number
+    medianPrice: number | null
+    medianSqft: number | null
+    medianPricePerSqft: number | null
+    medianFreewayMiles: number | null
+    amenities: { name: string; count: number; medianMiles: number }[]
+  }[]
   suggestions?: { label: string; action: Action }[]
   state: SearchState
   criteria: Criteria
   matches: Match[]
   saved: Match[]
-  alternatives: { label: string; count: number; action: Action }[]
+  alternatives: { label: string; count: number; gain?: number; action: Action }[]
   comparison: { label: string; values: string[] }[]
 }
