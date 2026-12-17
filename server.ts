@@ -1,3 +1,4 @@
+import { coverageNote } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input } from './session'
@@ -6,7 +7,10 @@ const uri = 'ui://home-scout/map-v4.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
-  'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.'
+  'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.' +
+  ' ' +
+  coverageNote +
+  ' For unsupported places, explain the coverage limit. Never silently substitute another location.'
 function publicCriteria(criteria?: Criteria) {
   if (!criteria) return
   const { bounds, anchor, ...rest } = criteria

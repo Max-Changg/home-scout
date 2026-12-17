@@ -15,6 +15,7 @@ type Props = {
 
 function initialValues(key: keyof Criteria, result: Result) {
   const c = { ...result.state.preferences, ...result.criteria }
+  if (key === 'weights') return Object.keys(c.weights ?? {})
   if (key === 'proximity') return c.proximity?.map((p) => p.near.toLowerCase()) ?? []
   const value = c[key]
   if (typeof value === 'boolean') return [value ? 'Yes' : 'No']
@@ -48,7 +49,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
       onSubmit={(e) => {
         e.preventDefault()
         const added = custom && text.trim() ? text.trim() : undefined
-        apply(added ? (multi ? [...chosen, added] : [added]) : chosen)
+        apply(added ? (multi ? [...chosen, ...added.split(',')] : [added]) : chosen)
       }}
     >
       <div className="between">
@@ -115,7 +116,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
           <Input
             size="lg"
             autoFocus
-            aria-label={'Custom ' + q.field.toLowerCase()}
+            aria-label={q.key === 'weights' ? 'Custom priority' : 'Custom ' + q.field.toLowerCase()}
             value={text}
             inputMode={q.kind === 'number' ? 'decimal' : 'text'}
             maxLength={150}
@@ -124,7 +125,9 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
                 ? 'e.g. 1,850,000'
                 : q.kind === 'number'
                   ? 'Enter a number'
-                  : 'Enter a place or feature'
+                  : q.key === 'weights'
+                    ? 'Home feature, e.g. townhouse'
+                    : 'Enter a place or feature'
             }
             onChange={(e) => {
               setText(e.currentTarget.value)
@@ -132,7 +135,12 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
             }}
             invalid={invalid}
           />
-          <Button color="primary" size="lg" type="submit" disabled={!text.trim() && !chosen.length}>
+          <Button
+            color="primary"
+            size="lg"
+            type="submit"
+            disabled={!text.trim() && (!multi || !chosen.length)}
+          >
             Apply
           </Button>
         </div>
@@ -141,7 +149,9 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
         <p role="alert">{q.kind === 'number' ? 'Enter a positive number.' : 'Choose fewer options.'}</p>
       )}
       <div className="strength">
-        {q.key === 'maxMiles' ? (
+        {q.key === 'weights' ? (
+          <span>Choose one or more to rank higher. Unknown features stay unverified.</span>
+        ) : q.key === 'maxMiles' ? (
           <span>{prefer ? 'Preferred' : 'Required'} · Straight-line distance</span>
         ) : (
           <div role="group" aria-label="Priority">
@@ -153,7 +163,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
             </button>
           </div>
         )}
-        {multi && <span>Choose any that apply</span>}
+        {multi && q.key !== 'weights' && <span>Choose any that apply</span>}
       </div>
     </form>
   )

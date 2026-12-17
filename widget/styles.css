@@ -157,7 +157,8 @@
   color: #535353;
 }
 .home-pin[data-status='saved'] {
-  color: #1458b6;
+  color: white;
+  background: #1458b6;
   z-index: 3;
 }
 .home-pin[data-status='selected'],
@@ -405,6 +406,9 @@ footer {
   .price {
     gap: 1px 6px;
   }
+  .summary .price > span:not(.sale-type) {
+    flex-basis: 100%;
+  }
   .address,
   .hint {
     font-size: 13px;
@@ -593,4 +597,25 @@ footer {
 .scout .memory .between,
 .scout .memory p {
   margin-top: 8px;
+}
+.coverage {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 2px 0 9px;
+  overflow-wrap: anywhere;
+}
+.coverage summary {
+  cursor: pointer;
+}
+.coverage[open] summary {
+  margin-bottom: 4px;
+}
+.home-pin.crowded[data-status='saved']:not(:hover, :focus-visible) {
+  background: #1458b6;
+}
+.home-pin.crowded[data-status='viewed']:not(:hover, :focus-visible) {
+  background: #999;
+}
+.row > button[aria-pressed='true'] {
+  color: light-dark(#1458b6, #8dbfff);
 }

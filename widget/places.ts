@@ -16,7 +16,10 @@ export function placesFor(home: Home, near?: string) {
 
 // Keep numbered pins and their supporting links in the same order.
 export function destinationsFor(criteria: Criteria, preferences: Criteria) {
-  const names = [criteria, preferences].flatMap((c) => [c.near, ...(c.proximity ?? []).map((p) => p.near)])
+  const names = [criteria, preferences].flatMap((c) => [
+    c.near,
+    ...[...(c.proximity ?? []), ...(c.anyProximity ?? [])].map((p) => p.near),
+  ])
   return [...new Set(names.filter((name): name is string => !!name))]
 }
 

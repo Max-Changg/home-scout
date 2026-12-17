@@ -69,3 +69,7 @@ Open **Edit filters → Search memory** to review preferences or restore one of 
 ### Comparing options
 
 Expand City medians to compare qualifying sales and the median of their individual sale prices per square foot. Try one change shows the new confirmed total and net increase. The changes are temporary. A selected home has a verification checklist for unsupported details. Saving homes with shared characteristics can prompt a preference suggestion. Only accepting the suggestion changes ranking.
+
+### Coverage and priorities
+
+The widget lists the six covered cities, shows sale dates, and flags unsupported locations. Map position is retained when returning from a property. In Edit filters, choose Priorities to favor lower prices, more space, newer homes or distance from freeways. A custom priority is a property keyword. A keyword with no matching evidence cannot meaningfully change the ranking.

@@ -10,6 +10,26 @@ export type Question = {
   editOnly?: boolean
 }
 
+const priorityLabels: Record<string, string> = {
+  maxPrice: 'Lower price',
+  minSqft: 'More space',
+  minYear: 'Newer homes',
+  minFreewayMiles: 'Farther from freeways',
+  minBeds: 'Bedrooms',
+  minBaths: 'Bathrooms',
+  cities: 'Preferred cities',
+  near: 'Destination',
+  anchor: 'Distance',
+  proximity: 'Nearby places',
+  anyProximity: 'Either destination',
+  keywords: 'Preferred features',
+  downstairs: 'Downstairs bedroom',
+  maxYear: 'Build year',
+  excludeTypes: 'Home type',
+  budget: 'Flexible budget',
+  relativeTo: 'Relative size or price',
+}
+
 export function questions({ areas, criteria, state }: Result): Question[] {
   const destination =
     criteria.near ?? criteria.anchor?.name ?? state.preferences.near ?? state.preferences.anchor?.name
@@ -62,6 +82,20 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       choices: [0.25, 0.5, 1, 2],
       kind: 'number',
       prefer: true,
+    },
+    {
+      key: 'weights',
+      field: 'Priorities',
+      title: 'What matters most?',
+      choices: Object.keys(priorityLabels).filter(
+        (key) =>
+          ['maxPrice', 'minSqft', 'minYear', 'minFreewayMiles'].includes(key) || key in state.preferences,
+      ),
+      kind: 'multi',
+      prefer: true,
+      editOnly:
+        !!state.skipped?.includes('minFreewayMiles') &&
+        !('minFreewayMiles' in state.preferences || 'minFreewayMiles' in criteria),
     },
     {
       key: 'minBaths',
@@ -139,6 +173,7 @@ export function nextPrompt(result: Result) {
 }
 
 export function label(key: keyof Criteria, value: string | number) {
+  if (key === 'weights') return priorityLabels[value] ?? String(value)
   if (key === 'maxPrice')
     return (
       '$' +
@@ -174,7 +209,17 @@ export function promptAction(
     return
   const { key } = q
   let patch: Criteria
-  if (q.kind === 'number') {
+  if (key === 'weights') {
+    const previous = result.state.preferences
+    const custom = choices.filter((choice) => !Object.hasOwn(priorityLabels, choice))
+    const keywords = [...new Set([...(previous.keywords ?? []), ...custom])]
+    if (keywords.length > 20) return
+    const names = choices.map((choice) => (custom.includes(choice) ? 'keywords' : choice))
+    const weights = Object.fromEntries(
+      names.map((name) => [name, previous.weights?.[name as keyof NonNullable<Criteria['weights']>] ?? 3]),
+    )
+    patch = { weights, ...(custom.length ? { keywords } : {}) }
+  } else if (q.kind === 'number') {
     if (key === 'maxPrice' && first.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(first)) return
     const numeric = key === 'maxPrice' ? first.replace(/^\$/, '').replace(/,/g, '').toLowerCase() : first
     const match = numeric.match(/^(\d*\.?\d+)\s*([mk]?)$/)
