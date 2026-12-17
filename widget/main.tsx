@@ -88,13 +88,17 @@ function feedback(action: Action) {
 }
 let queue = Promise.resolve()
 function send(action: Action) {
+  // A queued edit must not inherit a newer revision that the user never saw.
+  const source = packet
   queue = queue
     .then(async () => {
       notice = ''
+      const current = action.type === 'sync' ? packet : source
+      if (source && source.searchId !== packet?.searchId) return
       const args = {
         ...action,
-        ...(packet && !action.resumeSaved
-          ? { searchId: packet.searchId, revision: packet.result.state.revision }
+        ...(current && !action.resumeSaved
+          ? { searchId: current.searchId, revision: current.result.state.revision }
           : {}),
       }
       if (bridge) {

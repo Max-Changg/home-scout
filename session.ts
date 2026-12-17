@@ -170,6 +170,11 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
       : (action.offset ??
         (['recall', 'refine', 'explore', 'back', 'reset'].includes(action.type) ? 0 : (last?.offset ?? 0)))
   const result = pageResult(search(inventory, last?.state, action), requested)
+  if (stale && action.type === 'select') {
+    const visible = result.state.mode === 'saved' ? result.saved : result.matches
+    if (result.state.mode === 'compare' || !visible.some((m) => m.home.id === action.id))
+      throw Error('Search changed. Refresh to see the latest homes.')
+  }
   if (!last && sessions.size >= 500) sessions.delete(sessions.keys().next().value!)
   sessions.set(key, { state: result.state, offset: result.offset ?? 0, expires: now + 2 * 60 * 60 * 1000 })
   return { searchId: key, result }

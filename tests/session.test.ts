@@ -90,3 +90,9 @@ test('a stale save never un-hides a home dismissed in a newer widget', () => {
   expect(() => act(homes, { searchId, revision: 1, type: 'save', id: 'a' })).toThrow(/changed/)
   expect(act(homes, { searchId, type: 'sync' }).result.state.dismissed).toEqual(['a'])
 })
+test('a stale selection outside the latest search syncs instead of disappearing', () => {
+  const { searchId } = act(homes, { type: 'results' })
+  act(homes, { searchId, revision: 1, type: 'refine', criteria: { maxPrice: 1800000 } })
+  expect(() => act(homes, { searchId, revision: 1, type: 'select', id: 'b' })).toThrow(/changed/)
+  expect(act(homes, { searchId, type: 'sync' }).result.state.viewed).toEqual([])
+})
