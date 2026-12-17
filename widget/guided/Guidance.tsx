@@ -1,3 +1,4 @@
+import { Conditions, conditionFields } from './Conditions'
 import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
@@ -202,6 +203,11 @@ export default function Guidance(props: Props) {
               <option disabled value="">
                 Choose a filter
               </option>
+              {Object.entries(conditionFields).map(([key, title]) => (
+                <option key={key} value={key}>
+                  {title}
+                </option>
+              ))}
               {available.map((item) => (
                 <option key={item.key} value={item.key}>
                   {item.field}
@@ -219,6 +225,9 @@ export default function Guidance(props: Props) {
             Done
           </Button>
         </div>
+      )}
+      {edit && field && Object.hasOwn(conditionFields, field) && (
+        <Conditions key={field} field={field as keyof typeof conditionFields} {...props} />
       )}
       {q && <Answer key={q.key + JSON.stringify(initialValues(q.key, result))} q={q} {...props} />}
     </section>

@@ -129,7 +129,11 @@ export function nextPrompt(result: Result) {
       !q.editOnly &&
       !state.skipped?.includes(q.key) &&
       !(q.key in criteria || q.key in state.preferences) &&
-      !(q.key === 'proximity' && (criteria.near || state.preferences.near)) &&
+      !(q.key === 'maxPrice' && (criteria.budget || state.preferences.budget)) &&
+      !(
+        q.key === 'proximity' &&
+        (criteria.near || state.preferences.near || criteria.anyProximity || state.preferences.anyProximity)
+      ) &&
       !(q.key === 'cities' && criteria.bounds),
   )
 }
@@ -196,7 +200,10 @@ export function promptAction(
   return {
     type: 'refine',
     skip: key,
-    remove: [key],
+    remove:
+      key === 'maxPrice' && (result.criteria.budget || result.state.preferences.budget)
+        ? ['budget', 'maxPrice']
+        : [key],
     ...(prefer ? { preferences: patch } : { criteria: patch }),
   }
 }

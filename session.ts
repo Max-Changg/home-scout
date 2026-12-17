@@ -1,7 +1,7 @@
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
-import type { Home, SearchState, Action } from './contract'
+import { weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
 import { search } from './search/index'
 
@@ -9,6 +9,7 @@ const text = z.string().trim().min(1).max(150)
 const range = z.number().nonnegative().finite()
 const latitude = z.number().min(-90).max(90)
 const longitude = z.number().min(-180).max(180)
+const places = z.array(z.object({ near: text, maxMiles: range.optional() }).strict()).max(8)
 const criteria = z
   .object({
     cities: z.array(text).max(20),
@@ -17,7 +18,25 @@ const criteria = z
       .object({ west: longitude, east: longitude, north: latitude, south: latitude })
       .refine((b) => b.west <= b.east && b.north >= b.south),
     similarTo: text,
-    proximity: z.array(z.object({ near: text, maxMiles: range.optional() }).strict()).max(8),
+    proximity: places,
+    anyProximity: places
+      .min(1)
+      .describe('Any one of these places qualifies. Each radius is in straight-line miles.'),
+    excludeTypes: z.array(text).min(1).max(8),
+    budget: z
+      .object({ target: range, ceiling: range, minBeds: z.number().int().positive().optional() })
+      .strict()
+      .refine((b) => b.ceiling >= b.target, 'Budget ceiling must be at least the target')
+      .describe('Allow more than target only up to ceiling. Optional minBeds applies only above target.'),
+    relativeTo: z
+      .object({ id: text, minExtraSqft: range.optional(), minSavings: range.optional() })
+      .strict()
+      .refine((r) => r.minExtraSqft != null || r.minSavings != null, 'Specify savings or extra floor area'),
+    weights: z
+      .partialRecord(z.enum(weightedFields), z.number().int().min(1).max(5))
+      .describe(
+        'Use in preferences only. 1 is normal, 5 is highest. Use maxPrice, minSqft, minYear or minFreewayMiles alone for directional ranking.',
+      ),
     priceType: z.enum(['asking', 'sold', 'assessed']),
     maxPrice: range,
     minBeds: range,
@@ -89,7 +108,7 @@ export const input = z
       .max(10)
       .optional()
       .describe('Tentative property preferences only. Do not include personal details.'),
-    remove: z.array(criteria.keyof()).max(20).optional(),
+    remove: z.array(criteria.keyof()).max(30).optional(),
   })
   .strict()
 
@@ -144,7 +163,7 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
         last?.state.base,
         last?.state.temporary,
         last?.state.preferences,
-      ].flatMap((c) => c?.proximity?.map((p) => p.near) ?? []),
+      ].flatMap((c) => [...(c?.proximity ?? []), ...(c?.anyProximity ?? [])].map((p) => p.near)),
       action.criteria?.near,
       action.preferences?.near,
       last?.state.base.near,
@@ -161,9 +180,11 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
     : []
   const inventory = named.length ? homes.map((h) => ({ ...h, places: [...h.places, ...named] })) : homes
   for (const filter of [action.criteria, action.preferences]) {
+    if (filter?.budget && filter.maxPrice != null) throw Error('Use budget or maxPrice, not both.')
     if (filter?.similarTo && !homes.some((h) => h.id === filter.similarTo))
       throw Error('Select a home from this inventory to find similar sales.')
   }
+  if (action.criteria?.weights) throw Error('Set weights under preferences.')
   const requested =
     action.type === 'sync'
       ? (last?.offset ?? 0)

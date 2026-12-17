@@ -15,6 +15,7 @@ import { MapPin, Minimize2, SlidersHorizontal, X } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
 import HomeMap from './HomeMap'
+import { conditionLabels } from './guided/Conditions'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
 
@@ -27,6 +28,7 @@ function money(n: number) {
 
 function labels(c: Criteria) {
   return {
+    ...conditionLabels(c),
     bounds: c.bounds && 'Map area',
     similarTo: c.similarTo && 'Similar homes',
     proximity: c.proximity
