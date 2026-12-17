@@ -32,7 +32,7 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
 }
 
 function update(previous: SearchState | undefined, action: Action): SearchState {
-  const revision = (previous?.revision ?? 0) + 1
+  const revision = (previous?.revision ?? 0) + (previous && action.type === 'sync' ? 0 : 1)
   const state: SearchState =
     previous && action.type !== 'reset'
       ? { ...previous, revision }
@@ -50,6 +50,13 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
   const include = (ids: string[]) => (id && !ids.includes(id) ? [...ids, id] : ids)
   const exclude = (ids: string[]) => ids.filter((item) => item !== id)
   switch (type) {
+    case 'recall':
+      state.base = action.criteria ?? {}
+      state.preferences = action.preferences ?? {}
+      delete state.temporary
+      delete state.selected
+      state.mode = 'results'
+      break
     case 'refine':
       if (action.skip) {
         state.skipped = [...new Set([...(state.skipped ?? []), action.skip])]
@@ -72,7 +79,7 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
     case 'select':
       if (id) state.selected = id
       else delete state.selected
-      state.viewed = include(state.viewed)
+      if (id) state.viewed = [...exclude(state.viewed), id]
       break
     case 'save':
     case 'restore':
@@ -100,6 +107,15 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
     case 'saved':
     case 'results':
       state.mode = type
+  }
+  if (
+    previous &&
+    (type === 'refine' || type === 'recall') &&
+    (JSON.stringify(previous.base) !== JSON.stringify(state.base) ||
+      JSON.stringify(previous.preferences) !== JSON.stringify(state.preferences))
+  ) {
+    const { revision, base, preferences } = previous
+    state.history = [{ revision, base, preferences }, ...(previous.history ?? [])].slice(0, 8)
   }
   return state
 }

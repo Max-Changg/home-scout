@@ -59,6 +59,8 @@ export const input = z
       'compare',
       'saved',
       'results',
+      'sync',
+      'recall',
       'reset',
     ]),
     offset: z
@@ -67,6 +69,7 @@ export const input = z
       .nonnegative()
       .optional()
       .describe('Zero-based page offset. Use multiples of 12 with results.'),
+    historyRevision: z.number().int().positive().optional(),
     reason: text.optional().describe('Optional reason volunteered when hiding a home'),
     resumeSaved: z
       .array(text)
@@ -98,8 +101,27 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
   const last = searchId ? sessions.get(searchId) : undefined
   if (searchId && !last)
     throw Error('This search expired. Start a new search with the last confirmed criteria.')
-  if (last && revision !== last.state.revision && action.type !== 'results')
-    throw Error('Search changed. Call results for the latest revision before editing.')
+  const stale = last && revision !== last.state.revision
+  if (stale && action.type === 'results') action.type = 'sync'
+  // Reapply additive intent by immutable ID. Never replay stale destructive changes.
+  if (
+    stale &&
+    action.type !== 'sync' &&
+    !(
+      revision &&
+      revision < last.state.revision &&
+      action.id &&
+      !last.state.dismissed.includes(action.id) &&
+      (action.type === 'save' || action.type === 'select')
+    )
+  )
+    throw Error('Search changed. Refresh to see the latest homes.')
+  if (action.type === 'recall') {
+    const prior = last?.state.history?.find((h) => h.revision === action.historyRevision)
+    if (!prior) throw Error('That search is no longer in your history.')
+    action.criteria = prior.base
+    action.preferences = prior.preferences
+  }
   if (
     (action.type !== 'select' || action.id) &&
     ['select', 'save', 'unsave', 'dismiss', 'restore'].includes(action.type) &&
@@ -143,7 +165,10 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
       throw Error('Select a home from this inventory to find similar sales.')
   }
   const requested =
-    action.offset ?? (['refine', 'explore', 'back', 'reset'].includes(action.type) ? 0 : (last?.offset ?? 0))
+    action.type === 'sync'
+      ? (last?.offset ?? 0)
+      : (action.offset ??
+        (['recall', 'refine', 'explore', 'back', 'reset'].includes(action.type) ? 0 : (last?.offset ?? 0)))
   const result = pageResult(search(inventory, last?.state, action), requested)
   if (!last && sessions.size >= 500) sessions.delete(sessions.keys().next().value!)
   sessions.set(key, { state: result.state, offset: result.offset ?? 0, expires: now + 2 * 60 * 60 * 1000 })

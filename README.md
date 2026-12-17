@@ -57,3 +57,7 @@ Set BRAVE to your Brave executable on other platforms. URL overrides the local b
 ## Attribution
 
 Historical sales © [RealEstateDataset.com](https://realestatedataset.com), filtered and enriched for this noncommercial demonstration under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Map features © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Tiles provided by [OpenFreeMap](https://openfreemap.org/). See the [provenance notes](ingestion/README.md) for the independent layers, Census roads and municipal sources.
+
+### Returning to a search
+
+Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. An outdated edit, removal or save of a newly hidden home refreshes the widget and asks you to repeat the change. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.

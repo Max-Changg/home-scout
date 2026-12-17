@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v3.html'
+const uri = 'ui://home-scout/map-v4.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
@@ -74,7 +74,7 @@ export function handler(homes: Home[], html: string) {
         inputSchema: input,
         description:
           guidance +
-          ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Show the initial interactive results even for broad requests. The widget asks contextual optional questions. Preserve answered choices. Respect skipped questions. In saved or compare mode resolve ordinal references from saved in order. Otherwise use top on this page. Total includes uncertain results. Use confirmed for verified matches. Use proximity for multiple places, one object per near and maxMiles pair. Explicitly mention unverified access or unsupported travel and layout facts. Use criteria.similarTo with the selected home ID for similar sales. Use refine to change criteria, explore for a what-if and back to cancel it. Use results to resync. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
+          ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Show the initial interactive results even for broad requests. The widget asks contextual optional questions. Preserve answered choices. Respect skipped questions. In saved or compare mode resolve ordinal references from saved in order. Otherwise use top on this page. Total includes uncertain results. Use confirmed for verified matches. Use proximity for multiple places, one object per near and maxMiles pair. Explicitly mention unverified access or unsupported travel and layout facts. Use criteria.similarTo with the selected home ID for similar sales. Use refine to change criteria, explore for a what-if and back to cancel it. Use sync to refresh without editing. Use recall with historyRevision from history to restore filters. recentHomes is newest first, distinct. Resolve previous against selected and compare using the included facts. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
         annotations: {
           readOnlyHint: false,
           destructiveHint: false,
@@ -96,6 +96,20 @@ export function handler(homes: Home[], html: string) {
             mode: state.mode,
             skipped: state.skipped,
             recentlyViewed: state.viewed.slice(-12),
+            recentHomes: state.viewed
+              .slice(-3)
+              .reverse()
+              .flatMap((id) => {
+                const home = homes.find((h) => h.id === id)
+                if (!home) return []
+                const { address, city, price, date, beds, baths, sqft, source } = home
+                return [{ id, address, city, price, date, beds, baths, sqft, source }]
+              }),
+            history: state.history?.map((h) => ({
+              revision: h.revision,
+              criteria: publicCriteria(h.base),
+              preferences: publicCriteria(h.preferences),
+            })),
             inferred: state.inferred,
             temporary: publicCriteria(state.temporary),
             selected: selected && summary(selected),
