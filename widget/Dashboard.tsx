@@ -276,7 +276,11 @@ export default function Dashboard({
     const pane = results.current
     if (pane && state.selected) {
       pane.scrollTop = 0
-      if (matchMedia('(max-width: 799px)').matches) pane.scrollIntoView({ block: 'start' })
+      if (matchMedia('(max-width: 799px)').matches) {
+        const map = pane.parentElement?.querySelector('.map-shell')
+        if (tab !== 'results' || !map) pane.scrollIntoView({ block: 'start' })
+        else if (map.getBoundingClientRect().bottom < 0) map.scrollIntoView({ block: 'start' })
+      }
       return
     }
     if (!pane || tab !== 'results') {
