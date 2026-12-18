@@ -152,10 +152,6 @@
     0 0 0 1px #0001;
   z-index: 2;
 }
-.home-pin {
-  min-width: 44px;
-  min-height: 44px;
-}
 .home-pin[data-status='viewed'] {
   background: #dedede;
   color: #535353;
@@ -174,13 +170,9 @@
 }
 .home-pin.crowded:not(:hover, :focus-visible) {
   font-size: 0;
-  padding: 0;
-  width: 44px;
-  height: 44px;
-  border: 10px solid transparent;
-  box-shadow: none;
+  padding: 5px;
+  border: 2px solid #fff;
   background: #3d3d3d;
-  background-clip: padding-box;
   z-index: 1;
 }
 .place-pin,
@@ -609,10 +601,10 @@ footer {
   margin-bottom: 4px;
 }
 .home-pin.crowded[data-status='saved']:not(:hover, :focus-visible) {
-  background-color: #1458b6;
+  background: #1458b6;
 }
 .home-pin.crowded[data-status='viewed']:not(:hover, :focus-visible) {
-  background-color: #999;
+  background: #999;
 }
 .row > button[aria-pressed='true'] {
   color: light-dark(#1458b6, #8dbfff);

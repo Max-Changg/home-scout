@@ -11,13 +11,6 @@
   font-weight: 600;
   box-shadow: 0 2px 5px #10182030;
 }
-.scout-cluster {
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
 .dashboard .scout-cluster[aria-pressed='true'] {
   outline: 3px solid #1bbd93;
   background: #102f28;
