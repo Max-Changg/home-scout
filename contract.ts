@@ -65,8 +65,9 @@ export type Criteria = {
   anchor?: { name: string; lat: number; lng: number }
   keywords?: string[]
 }
+export type ComparisonScope = 'open' | 'saved' | 'choose'
 export type SearchState = {
-  history?: { revision: number; base: Criteria; preferences: Criteria }[]
+  history?: { revision: number; base: Criteria; preferences: Criteria; offset?: number }[]
   base: Criteria
   temporary?: Criteria
   preferences: Criteria
@@ -78,6 +79,11 @@ export type SearchState = {
   skipped?: string[]
   dismissedSaved?: string[]
   selected?: string
+  open: string[]
+  activeTab?: string
+  focusComps?: boolean
+  scope?: ComparisonScope
+  ids?: string[]
   mode: 'results' | 'saved' | 'compare'
   revision: number
 }
@@ -87,6 +93,9 @@ export type Action = {
     | 'explore'
     | 'back'
     | 'select'
+    | 'open'
+    | 'close'
+    | 'comps'
     | 'save'
     | 'unsave'
     | 'dismiss'
@@ -98,6 +107,8 @@ export type Action = {
     | 'recall'
     | 'reset'
   id?: string
+  scope?: ComparisonScope
+  ids?: string[]
   historyRevision?: number
   reason?: string
   resumeSaved?: string[]
@@ -120,6 +131,10 @@ export type Pin = {
   unknown?: boolean
 }
 export type Result = {
+  question?: import('./search/questions').ChatQuestion
+  selected?: Match
+  open: Match[]
+  compared: Match[]
   total?: number
   confirmed?: number
   offset?: number

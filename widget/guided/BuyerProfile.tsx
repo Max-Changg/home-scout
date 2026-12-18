@@ -2,9 +2,12 @@ import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Check, ChevronDown, ChevronUp, Undo2, X } from 'lucide-react'
 import type { Action, Criteria, Result } from '../../contract'
 import { conditionFields, conditionLabels } from './Conditions'
+import { propertyType } from '../../search/propertyType'
 import { label, questions } from './questions'
 
 export function labels(c: Criteria) {
+  const types = c.keywords?.filter(propertyType) ?? []
+  const features = c.keywords?.filter((value) => !propertyType(value)) ?? []
   return {
     ...conditionLabels(c),
     bounds: c.bounds && 'Map area',
@@ -27,7 +30,7 @@ export function labels(c: Criteria) {
     minFreewayMiles: c.minFreewayMiles && c.minFreewayMiles + '+ mi from freeway',
     downstairs:
       c.downstairs === undefined ? undefined : c.downstairs ? 'Downstairs bedroom' : 'No downstairs bedroom',
-    keywords: c.keywords?.join(', '),
+    keywords: [types.join(' or '), ...features].filter(Boolean).join(' · '),
   }
 }
 

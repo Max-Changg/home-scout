@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
+
+const url = process.env.URL || 'http://127.0.0.1:8787'
+const criteria = { cities: ['Palo Alto'], minBeds: 3, maxPrice: 2e6, near: 'school', maxMiles: 0.5 }
+const host = (await build({ entryPoints: ['tests/bridge.mjs'], bundle: true, write: false })).outputFiles[0]
+  .text
+const browser = await chromium.launch({
+  executablePath: process.env.BRAVE || '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  args: ['--enable-unsafe-swiftshader'],
+})
+
+// Chat calls never inject their responses into the open dashboard. It must follow the search itself.
+async function search({ searchId, revision } = {}, action = { type: 'refine', criteria }) {
+  const response = await fetch(url + '/mcp', {
+    method: 'POST',
+    headers: { accept: 'text/event-stream, application/json', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'home_search', arguments: { searchId, revision, ...action } },
+    }),
+  })
+  const { result, error } = await response.json()
+  if (error || result.isError) throw Error(error?.message || result.content[0].text)
+  return result.structuredContent
+}
+
+async function mount(width, tool, initial) {
+  const mobile = width === 390
+  const page = await browser.newPage({
+    viewport: { width, height: 850 },
+    colorScheme: mobile ? 'dark' : 'light',
+    hasTouch: mobile,
+  })
+  page.setDefaultTimeout(8000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(url + '/health')
+  await page.setContent(
+    '<style>body{margin:0}iframe{border:none;width:100%;height:100vh}</style><iframe></iframe>',
+  )
+  await page.evaluate(
+    (options) => {
+      Object.assign(window, options)
+    },
+    { tool, initial },
+  )
+  await page.addScriptTag({ content: host })
+  const frame = page.frameLocator('iframe')
+  const button = (name) => frame.getByRole('button', { name, exact: true })
+  const context = () => page.evaluate(() => window.context)
+  const close = async () => {
+    assert.ok(await frame.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.deepEqual(errors, [])
+    assert.equal(await page.evaluate(() => !!window.regressed), false)
+    await page.close()
+  }
+  return { page, frame, button, context, close }
+}
+
+async function questions(width) {
+  const initial = await search()
+  const { searchId } = initial
+  assert.equal(initial.confirmed, 43)
+  const dashboard = await mount(width, 'home_dashboard', { searchId })
+  await dashboard.frame.getByText(/43 matching sales/).waitFor()
+  await dashboard.button('Profile').click()
+  const card = await mount(width, 'home_question', { searchId })
+  await card.button('No').waitFor()
+  assert.equal(await card.frame.locator('canvas, nav').count(), 0)
+  await card.button('No').click()
+  await card.page.waitForFunction(() => window.context?.confirmed === 19)
+  assert.deepEqual((await card.context()).criteria, { ...criteria, excludeTypes: ['Condo'] })
+  await dashboard.button('No Condo').waitFor()
+  await dashboard.frame.getByRole('heading', { name: 'Buyer profile' }).waitFor()
+  const alternatives = ['Single family', 'Townhouse']
+  if (width === 390) await card.frame.getByLabel('Home types').selectOption(alternatives)
+  else {
+    for (const name of alternatives) await card.frame.getByRole('checkbox', { name }).check()
+  }
+  const apply = card.button('Apply · 19 matches')
+  await apply.waitFor()
+  const before = await card.context()
+  assert.equal((await search(before, { type: 'sync' })).revision, before.revision)
+  await apply.click()
+  await card.page.waitForFunction((revision) => window.context.revision > revision, before.revision)
+  const after = await card.context()
+  assert.equal(after.confirmed, 19)
+  assert.deepEqual(after.criteria, { ...before.criteria, keywords: alternatives })
+  await card.frame.getByText('Single family or Townhouse', { exact: true }).waitFor()
+  await card.button('Go back').click()
+  await card.page.waitForFunction((revision) => window.context.revision > revision, after.revision)
+  const undone = await card.context()
+  assert.deepEqual(undone.criteria, before.criteria)
+  // A specific request in chat should take us out of Profile, even after leaving the home.
+  const opened = await search(undone, { type: 'open', id: undone.top[0].id })
+  await dashboard.button('Back to homes').click()
+  await dashboard.page.waitForFunction((revision) => window.context.revision > revision, opened.revision)
+  await dashboard.frame.locator('.summary').first().waitFor()
+  assert.equal(await dashboard.button('Explore').getAttribute('aria-current'), 'page')
+  const latest = await dashboard.context()
+  await dashboard.close()
+  const inChat = await search(latest, { type: 'refine', criteria: { maxPrice: 1.5e6 } })
+  await card.button('Open dashboard').click()
+  await card.page.waitForFunction(() => window.chatMessage)
+  assert.match(await card.page.evaluate(() => window.chatMessage), /open.*dashboard/i)
+  assert.equal((await card.context()).revision, inChat.revision)
+  await card.close()
+
+  const fresh = await search()
+  const dismiss = await mount(width, 'home_question', { searchId: fresh.searchId })
+  await dismiss.button('Dismiss').click()
+  await dismiss.page.waitForFunction((revision) => window.context?.revision > revision, fresh.revision)
+  assert.deepEqual((await dismiss.context()).criteria, criteria)
+  await dismiss.close()
+
+  const custom = await mount(width, 'home_question', { searchId: (await search()).searchId })
+  await custom.button('Other').click()
+  await custom.frame.getByLabel('Custom answer').fill('Townhouse')
+  await custom.frame.getByRole('button', { name: /^Apply/ }).click()
+  await custom.page.waitForFunction(() => window.context?.confirmed === 10)
+  await custom.close()
+}
+
+async function properties(width) {
+  const panel = await mount(width, 'home_dashboard', { criteria })
+  const { frame, button, context, page } = panel
+  await frame.getByText(/43 matching sales/).waitFor()
+  await button('Next').click()
+  await page.waitForFunction(() => window.context?.offset === 12)
+  const { searchId, top } = await context()
+  const [first, second] = top.filter((home) => home.price > 1.5e6)
+  for (const home of [first, second]) {
+    await frame.locator('.summary').filter({ hasText: home.address }).click()
+    await page.waitForFunction((id) => window.context.selected?.id === id, home.id)
+    assert.equal((await context()).activeTab, undefined)
+    assert.equal((await context()).open.length, home === first ? 0 : 1)
+    await frame.locator('canvas').waitFor()
+    await button('Open home').click()
+    await page.waitForFunction((id) => window.context.activeTab === id, home.id)
+    if (home === first) await button('Back to homes').click()
+  }
+  await frame.getByRole('tab', { name: first.address }).click()
+  await page.waitForFunction((id) => window.context.activeTab === id, first.id)
+  const active = await context()
+  assert.equal(active.selected.id, first.id)
+  assert.deepEqual(active.criteria, criteria)
+  assert.deepEqual(active.saved, [])
+  const cheaper = await search(active, { type: 'refine', criteria: { maxPrice: 1.5e6 } })
+  assert.equal(cheaper.confirmed, 17)
+  assert.equal(cheaper.temporary, undefined)
+  assert.equal(cheaper.activeTab, first.id)
+  await frame.getByText('Outside your current filters').waitFor()
+  assert.equal(await button('Up to $1,500,000').getAttribute('data-changed'), 'true')
+  await frame.getByText(cheaper.selected.conflicts[0], { exact: true }).first().waitFor()
+  await page.waitForFunction(() => window.context.confirmed === 17)
+  await panel.close()
+
+  const reopened = await mount(width, 'home_dashboard', { searchId })
+  await reopened.button('Back to matching homes').waitFor()
+  await reopened.page.waitForFunction((id) => window.context?.activeTab === id, first.id)
+  const restored = await reopened.context()
+  assert.equal(restored.offset, 12)
+  assert.deepEqual(
+    restored.open.map((home) => home.id),
+    [first.id, second.id],
+  )
+  await reopened.button('Save ' + first.address).click()
+  await reopened.page.waitForFunction((id) => window.context.saved[0]?.id === id, first.id)
+  await reopened.button('Back to matching homes').click()
+  await reopened.frame.getByText('13–17 of 17').waitFor()
+  await reopened.button('Compare').click()
+  await reopened.button('Choose homes').waitFor()
+  await reopened.button('Saved homes').waitFor()
+  assert.equal(await reopened.frame.locator('table').count(), 0)
+  await reopened.button('Open homes').click()
+  const columns = reopened.frame.locator('thead th')
+  await columns.nth(2).waitFor()
+  assert.deepEqual((await columns.allTextContents()).slice(1), [first.address, second.address])
+  await reopened.button('Choose homes').click()
+  for (const home of [second, first])
+    await reopened.frame.getByRole('checkbox', { name: home.address }).check()
+  await reopened.button('Compare 2 homes').click()
+  await columns.nth(2).waitFor()
+  assert.deepEqual((await columns.allTextContents()).slice(1), [second.address, first.address])
+  await reopened.button('Explore').click()
+  await reopened.button('Close ' + first.address).click()
+  await reopened.page.waitForFunction(() => window.context.open.length === 1)
+  const closed = await reopened.context()
+  assert.equal(closed.open[0].id, second.id)
+  assert.equal(closed.saved[0].id, first.id)
+  await reopened.close()
+}
+
+try {
+  for (const width of [390, 1080]) {
+    await questions(width)
+    console.log('Pass', width, 'chat card, profile sync, multiple types, undo, dismiss and custom answer')
+    await properties(width)
+    console.log('Pass', width, 'two tabs, active home, budget change, reopen, compare and independent save')
+  }
+} finally {
+  await browser.close()
+}

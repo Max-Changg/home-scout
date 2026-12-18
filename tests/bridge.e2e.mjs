@@ -25,13 +25,17 @@ try {
   await p.waitForFunction((id) => window.context.selected?.id === id, id)
   await frame.locator('button[aria-label^="Save "]').first().click()
   await p.waitForFunction((id) => window.context.saved[0]?.id === id, id)
-  await p.evaluate(() => window.runSearch({ type: 'explore', criteria: { maxPrice: 1 } }))
-  await frame.getByText('Exploring changes').waitFor()
+  const original = await p.evaluate(() => window.context.criteria)
+  await p.evaluate(() => window.runSearch({ type: 'refine', criteria: { maxPrice: 1 } }))
+  await frame.getByText('Filters updated').waitFor()
+  assert.equal(await p.evaluate(() => window.context.criteria.maxPrice), 1)
+  assert.equal(await p.evaluate(() => window.context.temporary), undefined)
   await frame.getByText('Go back').click()
-  await p.waitForFunction(() => !window.context.temporary)
+  await p.waitForFunction(() => !window.context.criteria.maxPrice)
+  assert.deepEqual(await p.evaluate(() => window.context.criteria), original)
   assert.equal(await p.evaluate(() => window.context.saved[0].id), id)
-  await frame.getByLabel('Expand map').click()
-  await frame.locator('.fullscreen').waitFor()
+  await frame.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await frame.getByRole('navigation', { name: 'Dashboard' }).waitFor()
   // Hold a deselection until a newer chat edit has reached the widget.
   await p.evaluate(() => {
     window.delayAction = true
@@ -43,11 +47,12 @@ try {
   const newest = await p.evaluate(() => window.context.revision)
   await p.evaluate(() => window.releaseAction())
 
-  await frame.getByText('4+ beds', { exact: true }).click()
+  await frame.getByRole('button', { name: '4+ beds', exact: true }).click()
+  await frame.getByRole('button', { name: 'Remove 4+ beds' }).click()
   await p.waitForFunction((revision) => window.context.revision > revision, newest)
   assert.equal(await p.evaluate(() => window.context.criteria.minBeds), undefined)
   assert.equal(await p.evaluate(() => !!window.regressed), false)
-  console.log('MCP app passed: resource → second result → model context → save → preview → back → expand')
+  console.log('MCP app passed: resource → second result → model context → save → refine → back → expand')
 } finally {
   await browser.close()
 }

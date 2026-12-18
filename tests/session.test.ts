@@ -143,3 +143,42 @@ test('concrete changes keep the other filters, omit hidden sales, and can be und
     revision = restored.state.revision
   }
 })
+
+test('restores the active home and page without replaying stale tab or question actions', () => {
+  const inventory = Array.from({ length: 15 }, (_, index) => ({
+    ...homes[0],
+    id: String(index),
+    price: 1e6 + 10000 * index,
+    year: 1952,
+  }))
+  const { searchId } = act(inventory, { type: 'results', offset: 12 })
+  const opened = act(inventory, { searchId, revision: 1, type: 'open', id: '13' }).result
+  expect(opened.question?.kind).toBe('year')
+  expect(opened.question?.detail).toContain('1952')
+  expect(opened.criteria).toEqual({})
+  const narrowed = act(inventory, {
+    searchId,
+    revision: 2,
+    type: 'refine',
+    criteria: { maxPrice: 1e6 },
+  }).result
+  expect(narrowed.offset).toBe(0)
+  expect(narrowed.state.activeTab).toBe('13')
+  expect(narrowed.selected?.conflicts.length).toBeGreaterThan(0)
+  for (const change of [
+    { type: 'close', id: '13' },
+    { type: 'select', id: '0' },
+    { type: 'refine', criteria: { minYear: 1960 } },
+  ] as const) {
+    expect(() => act(inventory, { searchId, revision: 2, ...change })).toThrow(/changed/)
+  }
+  act(inventory, { type: 'back', searchId, revision: 3 })
+  const resumed = act(inventory, { searchId, type: 'sync' }).result
+  expect(resumed.offset).toBe(12)
+  expect(resumed.state).toMatchObject({ activeTab: '13', selected: '13', open: ['13'] })
+  expect(resumed.criteria).toEqual({})
+  const fresh = act(inventory, { type: 'results' }).result
+  expect(fresh.open).toEqual([])
+  expect(fresh.selected).toBeUndefined()
+  expect(fresh.offset).toBe(0)
+})

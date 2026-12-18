@@ -149,7 +149,7 @@ it('compares saved homes in saved order, including disqualified and unknown fact
     { type: 'save', id: 'b' },
     { type: 'save', id: 'a' },
     { type: 'refine', criteria: { downstairs: true, maxPrice: 2e6 }, preferences: { near: 'tennis' } },
-    { type: 'compare' },
+    { type: 'compare', scope: 'saved' },
   )
   expect(result.state.mode).toBe('compare')
   expect(result.saved.map((m) => m.home.id)).toEqual(['b', 'a'])

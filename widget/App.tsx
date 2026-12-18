@@ -1,6 +1,6 @@
 import { coverageNote, outsideCoverage } from '../coverage'
 import './styles.css'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import {
   ArrowLeft,
@@ -12,16 +12,24 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { MapPin, Minimize2, SlidersHorizontal } from 'lucide-react'
+import { MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
+import Dashboard from './Dashboard'
 import HomeMap from './HomeMap'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
 import { AreaOverview, Tradeoffs, MoreMatches, flexibleChanges } from './guided/Decisions'
 
-type Props = { result: Result; send: (action: Action) => void; fullscreen: boolean; expand: () => void }
+type Props = {
+  searchId?: string
+  result: Result
+  send: (action: Action) => void
+  fullscreen: boolean
+  panel: boolean
+  expand: () => void
+}
 type Send = Props['send']
 
 function money(n: number) {
@@ -122,148 +130,236 @@ function Details({
   match,
   saved,
   send,
+  dashboard,
+  map,
 }: {
   result: Result
   match: Match
   saved: boolean
   send: Send
+  dashboard: boolean
+  map: ReactNode
 }) {
   const { home, reasons, unknown, conflicts } = match
   const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
   const recommendation = result.recommendations?.find((item) => item.id === home.id)
   const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
   const [reason, setReason] = useState('')
+  const expanded = dashboard && !!result.state.activeTab
+  const preview = dashboard && !expanded
   return (
-    <article className="detail">
-      <div className="between">
-        <Button
-          color="primary"
-          variant="ghost"
-          opticallyAlign="start"
-          onClick={() => send({ type: 'select' })}
-        >
-          <ArrowLeft />
-          Back to homes
-        </Button>
-        <Save home={home} saved={saved} send={send} />
-      </div>
-      {home.image && <img src={home.image} alt={home.address} />}
-      <Facts home={home} />
-      <div className="muted">
-        {[home.type, home.year && 'Built in ' + home.year, home.date].filter(Boolean).join(' · ')}
-      </div>
-      {home.freewayMiles != null && (
-        <p className="muted">{home.freewayMiles.toFixed(2)} mi from the freeway · straight line</p>
-      )}
-      <Research result={result} home={home} send={send} />
-      {recommendation && (
-        <p className="why">
-          <strong>{recommendation.label}</strong> {recommendation.reason}
-        </p>
-      )}
-      {otherReasons.length > 0 && (
-        <>
-          <h3>Why it fits</h3>
-          {otherReasons.map((reason) => (
-            <p key={reason}>{reason}</p>
-          ))}
-        </>
-      )}
-      {conflicts.length > 0 && (
-        <>
-          <h3>Outside your criteria</h3>
-          {conflicts.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </>
-      )}
-      {unknown.length > 0 && (
-        <>
-          <h3>Needs verification</h3>
-          {unknown.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </>
-      )}
-      {places.length > 0 && (
-        <>
-          <h3>Places · straight-line distance</h3>
-          {places.map((p, i) => (
-            <a key={p.source} href={p.source} target="_blank" rel="noreferrer">
-              <span className="place-index">{i + 1}</span>
-              {p.name} · {p.miles.toFixed(2)} mi <ExternalLink />
-            </a>
-          ))}
-        </>
-      )}
-      <div className="between actions">
-        <div className="choices">
-          <a href={home.source} target="_blank" rel="noreferrer">
-            Property source <ExternalLink />
-          </a>
-          <a
-            href={
-              'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + home.lat + ',' + home.lng
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            Street View nearby <ExternalLink />
-          </a>
-        </div>
-        <div className="choices">
-          <input
-            className="hide-reason"
-            value={reason}
-            maxLength={150}
-            placeholder="Why hide? (optional)"
-            aria-label="Reason for hiding"
-            onChange={(e) => setReason(e.target.value)}
-          />
+    <article className={'detail' + (expanded ? ' property' : '')}>
+      <div>
+        <div className="between">
           <Button
-            size="lg"
             color="primary"
-            variant="outline"
-            onClick={() => send({ type: 'dismiss', id: home.id, reason: reason.trim() || undefined })}
+            variant="ghost"
+            opticallyAlign="start"
+            onClick={() => send({ type: conflicts.length ? 'results' : 'select' })}
           >
-            <EyeOff />
-            Hide home
+            <ArrowLeft />
+            {conflicts.length ? 'Back to matching homes' : 'Back to homes'}
           </Button>
+          <Save home={home} saved={saved} send={send} />
+        </div>
+        {home.image && <img src={home.image} alt={home.address} />}
+        <Facts home={home} />
+        <div className="muted">
+          {[home.type, home.year && 'Built in ' + home.year, home.date].filter(Boolean).join(' · ')}
+        </div>
+        {!!conflicts.length && (
+          <div role="status" className="mismatch">
+            <strong>Outside your current filters</strong>
+            {conflicts.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
+        {preview && (
+          <Button color="primary" size="lg" block onClick={() => send({ type: 'open', id: home.id })}>
+            <Expand /> Open home
+          </Button>
+        )}
+        {recommendation && (
+          <p className="why">
+            <strong>{recommendation.label}</strong> {recommendation.reason}
+          </p>
+        )}
+        {!preview && otherReasons.length > 0 && (
+          <>
+            <h3>How it fits</h3>
+            {otherReasons.map((reason) => (
+              <p key={reason}>{reason}</p>
+            ))}
+          </>
+        )}
+        {unknown.length > 0 && (
+          <>
+            <h3>Needs verification</h3>
+            {unknown.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </>
+        )}
+        {!preview && <Research result={result} home={home} send={send} expanded={expanded} />}
+      </div>
+      <div>
+        {expanded && map}
+        {home.freewayMiles != null && (
+          <p className="muted">{home.freewayMiles.toFixed(2)} mi from the freeway · straight line</p>
+        )}
+        {places.length > 0 && (
+          <>
+            <h3>Places · straight-line distance</h3>
+            {(preview ? places.slice(0, 3) : places).map((p, i) => (
+              <a key={p.source} href={p.source} target="_blank" rel="noreferrer">
+                <span className="place-index">{i + 1}</span>
+                {p.name} · {p.miles.toFixed(2)} mi <ExternalLink />
+              </a>
+            ))}
+          </>
+        )}
+        {expanded && (
+          <>
+            <h3>What to verify</h3>
+            <p className="muted">Current availability and property condition are unknown.</p>
+            <ul className="checks">
+              {result.checklist?.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="between actions">
+          <div className="choices">
+            <a href={home.source} target="_blank" rel="noreferrer">
+              Property source <ExternalLink />
+            </a>
+            <a
+              href={
+                'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + home.lat + ',' + home.lng
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              Street View nearby <ExternalLink />
+            </a>
+          </div>
+          <div className="choices">
+            <input
+              className="hide-reason"
+              value={reason}
+              maxLength={150}
+              placeholder="Why hide? (optional)"
+              aria-label="Reason for hiding"
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <Button
+              size="lg"
+              color="primary"
+              variant="outline"
+              onClick={() => send({ type: 'dismiss', id: home.id, reason: reason.trim() || undefined })}
+            >
+              <EyeOff />
+              Hide home
+            </Button>
+          </div>
         </div>
       </div>
     </article>
   )
 }
 
-function Comparison({ result }: { result: Result }) {
-  if (result.saved.length < 2) return <p className="placeholder">Save at least two homes to compare them.</p>
+function Comparison({ result, send }: { result: Result; send: Send }) {
+  const { state, compared, saved, open, matches } = result
+  const [ids, setIds] = useState(state.ids ?? [])
+  const choices = new Map([...open, ...saved, ...matches, ...compared].map(({ home }) => [home.id, home]))
+  const labels = { saved: 'Saved homes', open: 'Open homes', choose: 'Choose homes' } as const
   return (
-    <div className="comparison" tabIndex={0}>
-      <table>
-        <thead>
-          <tr>
-            <th>Saved homes</th>
-            {result.saved.map(({ home }) => (
-              <th key={home.id}>{home.address}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {result.comparison.map(({ label, values }) => (
-            <tr key={label}>
-              <th>{label}</th>
-              {values.map((value, i) => (
-                <td key={result.saved[i].home.id}>{value}</td>
-              ))}
-            </tr>
+    <>
+      <div className="choices compare-options">
+        {(['saved', 'open', 'choose'] as const).map((scope) => (
+          <Button
+            key={scope}
+            color="primary"
+            size="md"
+            variant={scope === state.scope ? 'solid' : 'outline'}
+            aria-pressed={scope === state.scope}
+            onClick={() => {
+              setIds(state.ids ?? [])
+              send({ type: 'compare', scope })
+            }}
+          >
+            {labels[scope]}
+          </Button>
+        ))}
+      </div>
+      {!state.scope ? (
+        <p className="subtle">Compare your shortlist, your open tabs or individual homes.</p>
+      ) : state.scope === 'choose' && !state.ids ? (
+        <fieldset className="compare-choices">
+          <legend>Choose at least two homes from your tabs, saves or current results.</legend>
+          <Button
+            color="primary"
+            disabled={ids.length < 2}
+            onClick={() => send({ type: 'compare', scope: 'choose', ids })}
+          >
+            Compare {ids.length} homes
+          </Button>
+          {[...choices.values()].map((home) => (
+            <label key={home.id}>
+              <input
+                type="checkbox"
+                checked={ids.includes(home.id)}
+                onChange={(e) =>
+                  setIds(e.target.checked ? [...ids, home.id] : ids.filter((id) => id !== home.id))
+                }
+              />
+              <span>
+                {home.address}, {home.city}
+              </span>
+              <b>{home.price != null && money(home.price)}</b>
+            </label>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </fieldset>
+      ) : compared.length < 2 ? (
+        <p className="placeholder">
+          {state.scope === 'open'
+            ? 'Open at least two homes in Explore.'
+            : 'Save at least two homes to compare them.'}
+        </p>
+      ) : (
+        <>
+          <p className="subtle">Recorded sales · {compared.length} homes · Distances are straight lines</p>
+          <div className="comparison" tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  <th>{state.scope === 'choose' ? 'Chosen homes' : labels[state.scope]}</th>
+                  {compared.map(({ home }) => (
+                    <th key={home.id}>{home.address}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {result.comparison.map(({ label, values }) => (
+                  <tr key={label}>
+                    <th>{label}</th>
+                    {values.map((value, i) => (
+                      <td key={compared[i].home.id}>{value}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
-export default function App({ result, send, fullscreen, expand }: Props) {
+export default function App({ searchId, result, send, fullscreen, panel, expand }: Props) {
   const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
   const [editor, setEditor] = useState<keyof Criteria | 'all'>()
@@ -271,7 +367,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
   const isSaved = state.mode === 'saved'
   const compare = state.mode === 'compare'
   const rows = isSaved ? saved : matches
-  const selected = rows.find((row) => row.home.id === state.selected)
+  const selected = result.selected
   const offset = isSaved ? 0 : (result.offset ?? 0)
   const total = isSaved ? saved.length : (result.total ?? matches.length)
   const verified = result.confirmed ?? rows.filter((m) => !m.unknown.length).length
@@ -288,8 +384,135 @@ export default function App({ result, send, fullscreen, expand }: Props) {
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !compare && !selected && !state.temporary
   const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
+  const footer = (
+    <footer>
+      Sales ©{' '}
+      <a href="https://realestatedataset.com" target="_blank" rel="noreferrer">
+        RealEstateDataset.com
+      </a>{' '}
+      ·{' '}
+      <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">
+        CC BY-NC 4.0
+      </a>{' '}
+      (filtered) ·{' '}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+        © OpenStreetMap contributors
+      </a>
+    </footer>
+  )
+  const map = (
+    <HomeMap
+      searchId={searchId}
+      result={result}
+      send={send}
+      rows={rows}
+      state={state}
+      criteria={criteria}
+      select={select}
+    />
+  )
+  const details = selected && (
+    <Details
+      result={result}
+      key={selected.home.id}
+      match={selected}
+      saved={state.saved.includes(selected.home.id)}
+      send={send}
+      dashboard={fullscreen}
+      map={map}
+    />
+  )
+  const list = (
+    <>
+      {visible.map((match, i) => {
+        const { home } = match
+        return (
+          <div key={home.id}>
+            {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
+            <article className="row">
+              <button className="summary" onClick={() => select(home.id)}>
+                {home.image && <img src={home.image} alt="" />}
+                <div>
+                  <Facts home={home} />
+                  <div className="hint">
+                    {recommendationHint(result, match)}
+                    {state.viewed.includes(home.id) && <span>Viewed</span>}
+                  </div>
+                </div>
+              </button>
+              <Save home={home} saved={state.saved.includes(home.id)} send={send} />
+            </article>
+          </div>
+        )
+      })}
+      {visible.length < page.length && (
+        <Button color="primary" variant="outline" size="lg" block onClick={() => setLimit(limit + 6)}>
+          Show more homes
+        </Button>
+      )}
+      {!isSaved && (offset > 0 || offset + page.length < total) && visible.length === page.length && (
+        <div className="between pagination">
+          <Button
+            color="primary"
+            variant="outline"
+            disabled={!offset}
+            onClick={() => {
+              setLimit(3)
+              send({ type: 'results', offset: Math.max(0, offset - 12) })
+            }}
+          >
+            Previous
+          </Button>
+          <span>
+            {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
+            {total.toLocaleString()}
+          </span>
+          <Button
+            color="primary"
+            variant="outline"
+            disabled={offset + page.length >= total}
+            onClick={() => {
+              setLimit(3)
+              send({ type: 'results', offset: offset + 12 })
+            }}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+    </>
+  )
+  const undoHide = (
+    <>
+      {state.dismissed.length > 0 && (
+        <Button
+          color="primary"
+          variant="ghost"
+          onClick={() => send({ type: 'restore', id: state.dismissed.at(-1) })}
+        >
+          <ArrowRotateCcw />
+          Undo hide
+        </Button>
+      )}
+    </>
+  )
+  if (fullscreen)
+    return (
+      <Dashboard
+        searchId={searchId}
+        result={result}
+        send={send}
+        exit={panel ? undefined : expand}
+        map={selected || rows.length ? map : null}
+        details={details}
+        list={list}
+        undoHide={undoHide}
+        comparison={<Comparison result={result} send={send} />}
+        footer={footer}
+      />
+    )
   return (
-    <main className={'scout' + (fullscreen ? ' fullscreen' : '')}>
+    <main className="scout">
       <header className="between">
         <h2>{heading}</h2>
         <div className="toolbar">
@@ -306,7 +529,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
             </Button>
           )}
           {saved.length > 1 && !compare && (
-            <Button color="primary" variant="soft" onClick={() => send({ type: 'compare' })}>
+            <Button color="primary" variant="soft" onClick={() => send({ type: 'compare', scope: 'saved' })}>
               <Compare />
               Compare
             </Button>
@@ -328,14 +551,8 @@ export default function App({ result, send, fullscreen, expand }: Props) {
               </>
             )}
           </Button>
-          <Button
-            color="primary"
-            variant="ghost"
-            uniform
-            aria-label={fullscreen ? 'Exit fullscreen' : 'Expand map'}
-            onClick={expand}
-          >
-            {fullscreen ? <Minimize2 /> : <Expand />}
+          <Button color="primary" variant="solid" onClick={expand}>
+            <Expand /> Dashboard
           </Button>
         </div>
       </header>
@@ -353,9 +570,9 @@ export default function App({ result, send, fullscreen, expand }: Props) {
             access to amenities.
           </details>
         ))}
-      {state.temporary && (
+      {(state.temporary || !!state.history?.length) && (
         <div className="between notice">
-          Exploring changes
+          {state.temporary ? 'Exploring changes' : 'Filters updated'}
           <Button color="primary" variant="ghost" onClick={() => send({ type: 'back' })}>
             <ArrowRotateCcw />
             Go back
@@ -416,28 +633,13 @@ export default function App({ result, send, fullscreen, expand }: Props) {
         />
       )}
       {compare ? (
-        <Comparison result={result} />
+        <Comparison result={result} send={send} />
       ) : (
         <div className={'content' + (!rows.length ? ' empty' : '')}>
-          {rows.length > 0 && (
-            <HomeMap
-              result={result}
-              send={send}
-              rows={rows}
-              state={state}
-              criteria={criteria}
-              select={select}
-            />
-          )}
+          {(selected || rows.length > 0) && map}
           <section className="homes">
             {selected ? (
-              <Details
-                result={result}
-                key={selected.home.id}
-                match={selected}
-                saved={state.saved.includes(selected.home.id)}
-                send={send}
-              />
+              details
             ) : (
               <>
                 {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
@@ -454,99 +656,14 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                 {!isSaved && !editing && offset === 0 && !changes.length && (
                   <Tradeoffs result={result} send={send} />
                 )}
-                {visible.map((match, i) => {
-                  const { home } = match
-                  return (
-                    <div key={home.id}>
-                      {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
-                      <article className="row">
-                        <button className="summary" onClick={() => select(home.id)}>
-                          {home.image && <img src={home.image} alt="" />}
-                          <div>
-                            <Facts home={home} />
-                            <div className="hint">
-                              {recommendationHint(result, match)}
-                              {state.viewed.includes(home.id) && <span>Viewed</span>}
-                            </div>
-                          </div>
-                        </button>
-                        <Save home={home} saved={state.saved.includes(home.id)} send={send} />
-                      </article>
-                    </div>
-                  )
-                })}
-                {visible.length < page.length && (
-                  <Button
-                    color="primary"
-                    variant="outline"
-                    size="lg"
-                    block
-                    onClick={() => setLimit(limit + 6)}
-                  >
-                    Show more homes
-                  </Button>
-                )}
-                {!isSaved &&
-                  (offset > 0 || offset + page.length < total) &&
-                  visible.length === page.length && (
-                    <div className="between pagination">
-                      <Button
-                        color="primary"
-                        variant="outline"
-                        disabled={!offset}
-                        onClick={() => {
-                          setLimit(3)
-                          send({ type: 'results', offset: Math.max(0, offset - 12) })
-                        }}
-                      >
-                        Previous
-                      </Button>
-                      <span>
-                        {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
-                        {total.toLocaleString()}
-                      </span>
-                      <Button
-                        color="primary"
-                        variant="outline"
-                        disabled={offset + page.length >= total}
-                        onClick={() => {
-                          setLimit(3)
-                          send({ type: 'results', offset: offset + 12 })
-                        }}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  )}
+                {list}
               </>
             )}
-            {state.dismissed.length > 0 && (
-              <Button
-                color="primary"
-                variant="ghost"
-                onClick={() => send({ type: 'restore', id: state.dismissed.at(-1) })}
-              >
-                <ArrowRotateCcw />
-                Undo hide
-              </Button>
-            )}
+            {undoHide}
           </section>
         </div>
       )}
-      <footer>
-        Sales ©{' '}
-        <a href="https://realestatedataset.com" target="_blank" rel="noreferrer">
-          RealEstateDataset.com
-        </a>{' '}
-        ·{' '}
-        <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">
-          CC BY-NC 4.0
-        </a>{' '}
-        (filtered) ·{' '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-          © OpenStreetMap contributors
-        </a>
-      </footer>
+      {footer}
     </main>
   )
 }

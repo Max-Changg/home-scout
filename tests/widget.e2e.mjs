@@ -59,7 +59,7 @@ try {
     assert.ok((await page.locator('tbody tr').count()) > 0)
     await noOverflow()
     await button('Results').click()
-    await button('Expand map').click()
+    await button('Dashboard').click()
     await button('Exit fullscreen').waitFor()
     await noOverflow()
     await button('Exit fullscreen').click()

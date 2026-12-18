@@ -23,7 +23,7 @@ export function AreaOverview({ result, send, expanded = false }: Props & { expan
     <button
       key={a.city}
       className="city-sale"
-      onClick={() => send({ type: 'explore', criteria: { cities: [a.city] } })}
+      onClick={() => send({ type: 'refine', criteria: { cities: [a.city] } })}
       aria-label={'Explore ' + a.city + ' sales'}
     >
       <span className="between">
@@ -134,7 +134,7 @@ function describeChange(current: Criteria, next: Criteria) {
   if (next.cities) return 'Also include ' + next.cities.at(-1)
 }
 
-// Only explicit replacements can be applied. Dropping a filter remains a temporary preview.
+// Only show concrete replacement values here.
 export function flexibleChanges({ alternatives, criteria }: Result) {
   return alternatives.flatMap(({ action, gain, count }) => {
     if (!action.criteria || action.remove || !gain || gain <= 0) return []

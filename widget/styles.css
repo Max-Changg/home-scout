@@ -51,6 +51,7 @@
   flex-wrap: wrap;
 }
 .toolbar {
+  flex-wrap: wrap;
   gap: 6px;
 }
 .filters {
@@ -61,8 +62,7 @@
   max-width: 100%;
 }
 .chip-label,
-.anchor-pin,
-.place-pin {
+.anchor-pin {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -203,6 +203,17 @@
   height: 11px;
   border: 1px solid white;
 }
+.place-pin:not(.dot)::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  width: var(--leader-length, 0);
+  left: 50%;
+  transform-origin: left;
+  transform: rotate(var(--leader-angle, 0rad)) translateX(12px);
+  background: #097760;
+  pointer-events: none;
+}
 .place-index {
   width: 18px;
   height: 18px;
@@ -295,7 +306,7 @@ footer {
 .detail p {
   margin-bottom: 5px;
 }
-.detail a {
+.detail a:where(:not(.map-shell a)) {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -358,27 +369,6 @@ footer {
 .scout footer a {
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-@media (min-width: 760px) {
-  .fullscreen {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-  }
-  .fullscreen .content:not(.empty) {
-    flex: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(335px, 35%, 460px);
-    gap: 18px;
-    min-height: 0;
-  }
-  .fullscreen .map-shell {
-    height: 100%;
-  }
-  .fullscreen .homes {
-    overflow: auto;
-    padding-right: 4px;
-  }
 }
 @media (max-width: 480px) {
   .scout {
@@ -687,5 +677,44 @@ footer {
   padding: 7px;
 }
 .profile-chip svg {
+  flex-shrink: 0;
+}
+.mismatch {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--soft);
+  border-left: 3px solid currentColor;
+  border-radius: 4px 10px 10px 4px;
+}
+.mismatch p {
+  margin: 3px 0 0;
+}
+.compare-options {
+  margin-block: 16px;
+}
+.compare-choices {
+  max-width: 680px;
+  margin-block: 12px;
+}
+.compare-choices legend {
+  margin-bottom: 14px;
+}
+.compare-choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.compare-choices b {
+  margin-left: auto;
+  font-weight: 550;
+}
+.compare-choices input {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pine);
   flex-shrink: 0;
 }

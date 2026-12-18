@@ -132,7 +132,7 @@ describe('Revising a search over multiple turns', () => {
       { type: 'explore', criteria: { maxPrice: 2_200_000 } },
       { type: 'select', id: 'ash' },
       { type: 'save', id: 'ash' },
-      { type: 'compare' },
+      { type: 'compare', scope: 'saved' },
       { type: 'back' },
       { type: 'refine', criteria: { maxPrice: 2_000_000 } },
       { type: 'dismiss', id: 'ash' },
@@ -144,7 +144,7 @@ describe('Revising a search over multiple turns', () => {
       { type: 'saved' },
       { type: 'explore', criteria: { downstairs: true } },
       { type: 'back' },
-      { type: 'compare' },
+      { type: 'compare', scope: 'saved' },
     )
     expect(result.state).toMatchObject({
       revision: 20,
@@ -210,7 +210,7 @@ describe('Combining geography with other priorities', () => {
       { type: 'save', id: 'pine' },
       { type: 'save', id: 'oak' },
       { type: 'refine', criteria: { proximity } },
-      { type: 'compare' },
+      { type: 'compare', scope: 'saved' },
     )
     expect(result.comparison.find((row) => row.label.startsWith('tennis'))?.values[0]).toBe('Unknown')
     expect(result.comparison.find((row) => row.label.startsWith('supermarket'))?.values[1]).toContain(
@@ -444,11 +444,61 @@ describe('Testing one tradeoff at a time', () => {
   })
 })
 
+describe('Property tabs and comparisons', () => {
+  it('previews without opening, reuses open tabs and keeps saves independent of closing', () => {
+    const preview = run({ type: 'select', id: 'oak' })
+    expect(preview.state.selected).toBe('oak')
+    expect(preview.state.activeTab).toBeUndefined()
+    expect(preview.open).toEqual([])
+    const changed = run(
+      { type: 'open', id: 'oak' },
+      { type: 'save', id: 'oak' },
+      { type: 'open', id: 'elm' },
+      { type: 'open', id: 'oak' },
+      { type: 'refine', criteria: { maxPrice: 1_850_000 } },
+    )
+    expect(changed.state).toMatchObject({ activeTab: 'oak', selected: 'oak', open: ['oak', 'elm'] })
+    expect(changed.selected?.conflicts.length).toBeGreaterThan(0)
+    expect(ids(changed)).not.toContain('oak')
+    const closed = search(homes, changed.state, { type: 'close', id: 'oak' })
+    expect(closed.state.open).toEqual(['elm'])
+    expect(closed.state.saved).toEqual(['oak'])
+    expect(closed.state.activeTab).not.toBe('oak')
+  })
+
+  it('waits for a comparison choice, then compares only the requested homes in order', () => {
+    const choice = run(
+      { type: 'open', id: 'elm' },
+      { type: 'open', id: 'oak' },
+      { type: 'save', id: 'pine' },
+      { type: 'save', id: 'bay' },
+      { type: 'compare' },
+    )
+    expect(choice.compared).toEqual([])
+    expect(choice.comparison).toEqual([])
+    for (const [action, expected] of [
+      [{ type: 'compare', scope: 'open' }, ['elm', 'oak']],
+      [{ type: 'compare', scope: 'saved' }, ['pine', 'bay']],
+      [{ type: 'compare', scope: 'choose', ids: ['bay', 'elm', 'ash'] }, ['bay', 'elm', 'ash']],
+    ] as [Action, string[]][]) {
+      const result = search(homes, choice.state, action)
+      expect(result.compared.map((m) => m.home.id)).toEqual(expected)
+      expect(result.comparison.length).toBeGreaterThan(0)
+      expect(result.comparison.every((row) => row.values.length === expected.length)).toBe(true)
+      expect(result.state.saved).toEqual(['pine', 'bay'])
+    }
+  })
+})
+
 describe('Comparable sales require a current subject and a distinct address', () => {
-  it('hides stale comps when moving the search to a new area unless the home was saved', () => {
+  it('keeps the active home and its comps after changing areas, even when unsaved', () => {
     const selected = run({ type: 'select', id: 'oak' })
     const refine: Action = { type: 'refine', criteria: { cities: ['Mountain View'] } }
-    expect(search(homes, selected.state, refine).comps).toEqual([])
+    const updated = search(homes, selected.state, refine)
+    expect(ids(updated)).not.toContain('oak')
+    expect(updated.selected?.home.id).toBe('oak')
+    expect(updated.selected?.conflicts).toContain('Palo Alto')
+    expect(updated.comps?.length).toBe(2)
     const saved = search(homes, selected.state, { type: 'save', id: 'oak' })
     expect(search(homes, saved.state, refine).comps?.length).toBe(2)
   })
@@ -480,7 +530,7 @@ it('shows both required and preferred places in side-by-side comparisons', () =>
       criteria: { proximity: [{ near: 'tennis' }] },
       preferences: { proximity: [{ near: 'supermarket' }] },
     },
-    { type: 'compare' },
+    { type: 'compare', scope: 'saved' },
   )
   const rows = result.comparison.map((row) => row.label)
   expect(rows).toContain('tennis (straight line)')
