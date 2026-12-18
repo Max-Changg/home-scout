@@ -12,11 +12,11 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { MapPin, Minimize2, SlidersHorizontal, X } from 'lucide-react'
+import { MapPin, Minimize2, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
 import HomeMap from './HomeMap'
-import { conditionLabels } from './guided/Conditions'
+import { BuyerProfile, labels } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
 import { AreaOverview, Tradeoffs } from './guided/Decisions'
@@ -26,33 +26,6 @@ type Send = Props['send']
 
 function money(n: number) {
   return '$' + n.toLocaleString('en-US')
-}
-
-function labels(c: Criteria) {
-  return {
-    ...conditionLabels(c),
-    bounds: c.bounds && 'Map area',
-    similarTo: c.similarTo && 'Similar homes',
-    proximity: c.proximity
-      ?.map((p) => p.near + (p.maxMiles != null ? ' within ' + p.maxMiles + ' mi' : ''))
-      .join(' · '),
-    cities: c.cities?.join(', '),
-    states: c.states?.join(', '),
-    priceType: c.priceType,
-    maxPrice: c.maxPrice && 'Up to ' + money(c.maxPrice),
-    minBeds: c.minBeds && c.minBeds + '+ beds',
-    minBaths: c.minBaths && c.minBaths + '+ baths',
-    minYear: c.minYear && 'Built from ' + c.minYear,
-    maxYear: c.maxYear && 'Built through ' + c.maxYear,
-    minSqft: c.minSqft && c.minSqft.toLocaleString('en-US') + '+ ft²',
-    near: c.near && 'Near ' + c.near,
-    anchor: c.anchor?.name,
-    maxMiles: c.maxMiles && 'Within ' + c.maxMiles + ' mi',
-    minFreewayMiles: c.minFreewayMiles && c.minFreewayMiles + '+ mi from freeway',
-    downstairs:
-      c.downstairs === undefined ? undefined : c.downstairs ? 'Downstairs bedroom' : 'No downstairs bedroom',
-    keywords: c.keywords?.join(', '),
-  }
 }
 
 function nearby(home: Home) {
@@ -293,7 +266,8 @@ function Comparison({ result }: { result: Result }) {
 export default function App({ result, send, fullscreen, expand }: Props) {
   const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
-  const [editing, setEditing] = useState(false)
+  const [editor, setEditor] = useState<keyof Criteria | 'all'>()
+  const editing = !!editor
   const isSaved = state.mode === 'saved'
   const compare = state.mode === 'compare'
   const rows = isSaved ? saved : matches
@@ -309,11 +283,6 @@ export default function App({ result, send, fullscreen, expand }: Props) {
         ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
         : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
   const select = (id: string) => send({ type: 'select', id })
-  const chips = (values: Criteria, preferred: boolean) =>
-    Object.entries(labels(values)).flatMap(([key, label]) =>
-      label ? [{ key: key as keyof Criteria, label, preferred }] : [],
-    )
-  const filters = [...chips(criteria, false), ...(state.temporary ? [] : chips(state.preferences, true))]
   const page = isSaved ? saved : rows.slice(0, 12)
   const visible = fullscreen ? page : page.slice(0, limit)
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
@@ -330,7 +299,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
               variant={editing ? 'soft' : 'ghost'}
               aria-label="Edit filters"
               aria-pressed={editing}
-              onClick={() => setEditing(!editing)}
+              onClick={() => setEditor(editing ? undefined : 'all')}
             >
               <SlidersHorizontal />
             </Button>
@@ -392,35 +361,13 @@ export default function App({ result, send, fullscreen, expand }: Props) {
           </Button>
         </div>
       )}
-      {!compare && filters.length > 0 && (
-        <div className="filters">
-          {filters.map(({ key, label, preferred }) => (
-            <Button
-              color="primary"
-              variant="soft"
-              size="sm"
-              key={(preferred ? 'preferred-' : 'required-') + key}
-              aria-label={'Remove ' + (preferred && key in criteria ? 'preference ' : '') + label}
-              onClick={() =>
-                send({
-                  type: state.temporary ? 'explore' : 'refine',
-                  skip: state.temporary ? undefined : key,
-                  remove: [key],
-                  ...(preferred && key in criteria ? { criteria: state.base } : {}),
-                  ...(!preferred && !state.temporary && key in state.preferences
-                    ? { preferences: state.preferences }
-                    : {}),
-                })
-              }
-            >
-              <span className="chip-label">
-                {preferred && 'Prefer · '}
-                {label}
-              </span>
-              <X />
-            </Button>
-          ))}
-        </div>
+      {!compare && (
+        <BuyerProfile
+          result={result}
+          send={send}
+          editing={canGuide && editing}
+          edit={canGuide ? setEditor : undefined}
+        />
       )}
       {canGuide && editing && (
         <details className="memory">
@@ -429,40 +376,6 @@ export default function App({ result, send, fullscreen, expand }: Props) {
             This search only · {state.viewed.length} viewed · {state.dismissed.length} hidden ·{' '}
             {state.saved.length} saved
           </p>
-          <h3>Preferences</h3>
-          {Object.entries(labels(state.preferences))
-            .filter(([, v]) => v)
-            .map(([key, label]) => (
-              <div key={key} className="between">
-                <span>{label}</span>
-                <Button
-                  color="primary"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    send({ type: 'refine', remove: [key as keyof Criteria], criteria: state.base })
-                  }
-                >
-                  Forget
-                </Button>
-              </div>
-            ))}
-          {!Object.keys(state.preferences).length && (
-            <p className="muted">No preferences yet. Choose a filter below to add one.</p>
-          )}
-          {!!state.inferred.length && (
-            <div className="between">
-              <span>Unconfirmed · {state.inferred.join(' · ')}</span>
-              <Button
-                color="primary"
-                variant="ghost"
-                size="sm"
-                onClick={() => send({ type: 'refine', inferred: [] })}
-              >
-                Clear
-              </Button>
-            </div>
-          )}
           {!!state.history?.length && <h3>Previous searches</h3>}
           {state.history?.map((h) => {
             const title = [
@@ -479,7 +392,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    setEditing(false)
+                    setEditor(undefined)
                     send({ type: 'recall', historyRevision: h.revision })
                   }}
                 >
@@ -490,7 +403,16 @@ export default function App({ result, send, fullscreen, expand }: Props) {
           })}
         </details>
       )}
-      {canGuide && editing && <Guidance edit result={result} send={send} close={() => setEditing(false)} />}
+      {canGuide && editor && (
+        <Guidance
+          key={editor}
+          initialField={editor === 'all' ? undefined : editor}
+          edit
+          result={result}
+          send={send}
+          close={() => setEditor(undefined)}
+        />
+      )}
       {compare ? (
         <Comparison result={result} />
       ) : (
@@ -518,7 +440,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
               <>
                 {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
                 {canGuide && !editing && verified > 0 && offset === 0 && (
-                  <Guidance edit={false} result={result} send={send} close={() => setEditing(false)} />
+                  <Guidance edit={false} result={result} send={send} close={() => setEditor(undefined)} />
                 )}
                 {!rows.length && (
                   <div className="placeholder">

@@ -1,0 +1,46 @@
+{
+  "policy": {
+    "individualUse": "Palo Alto city courts are first-come, first-served for individuals outside reservations.",
+    "source": "https://www.paloalto.gov/Departments/Community-Services/Facility-Rentals/Field-and-Tennis-Court-Reservations",
+    "checkedAt": "2026-12-18T04:40:08.748Z"
+  },
+  "parks": [
+    {
+      "name": "Rinconada Park",
+      "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Rinconada-Park",
+      "checkedAt": "2026-12-18T04:40:08.728Z",
+      "parkFeatures": [
+        "Drinking Fountains",
+        "Restrooms",
+        "Wheelchair Access"
+      ]
+    },
+    {
+      "name": "Mitchell Park",
+      "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Mitchell-Park",
+      "checkedAt": "2026-12-18T04:40:08.806Z",
+      "parkFeatures": [
+        "Drinking Fountains",
+        "Restrooms",
+        "Wheelchair Access"
+      ]
+    },
+    {
+      "name": "Peers Park",
+      "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Peers-Park",
+      "checkedAt": "2026-12-18T04:40:08.693Z",
+      "parkFeatures": [
+        "Restrooms"
+      ]
+    },
+    {
+      "name": "Hoover Park",
+      "source": "https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/Hoover-Park",
+      "checkedAt": "2026-12-18T04:40:08.772Z",
+      "parkFeatures": [
+        "Drinking Fountains",
+        "Restrooms"
+      ]
+    }
+  ]
+}

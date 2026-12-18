@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { handler } from '../server'
 const run = handler(
   Array.from({ length: 8 }, (_, i) => ({
@@ -53,4 +53,94 @@ it('keeps home and anchor coordinates in the widget and tells chat the map is al
   expect(JSON.stringify(response.structuredContent)).not.toMatch(/"(lat|lng)":/)
   expect(response._meta.packet.result.matches[0].home.lat).toBe(37)
   expect(response.content[0].text).toMatch(/already displays/i)
+})
+
+it('analyzes the whole confirmed search without changing the shortlist or accepting arbitrary SQL', async () => {
+  const call = (name: string, args: object) => rpc('tools/call', { name, arguments: args })
+  const { searchId, revision } = (
+    await call('home_search', {
+      type: 'refine',
+      criteria: { minBeds: 2 },
+      resumeSaved: ['test'],
+    })
+  ).structuredContent
+  const plan = { operation: 'median', metric: 'pricePerSqft', groupBy: 'city' }
+  const args = { searchId, revision, plan }
+  const saved = await call('analyze_homes', { ...args, scope: 'saved', plan: { operation: 'count' } })
+  expect(saved.structuredContent.rows).toEqual([{ group: null, value: 1 }])
+  const report = await call('analyze_homes', args)
+  expect(report.structuredContent?.rows).toEqual([{ group: 'Sunnyvale', value: 1050 }])
+  for (const invalid of [
+    { revision: revision + 1 },
+    { sql: 'SELECT 1' },
+    { plan: { operation: 'rank' } },
+    { criteria: { minBeds: 3 } },
+    { plan: { ...plan, metric: 'price DESC' } },
+  ]) {
+    expect((await call('analyze_homes', { ...args, ...invalid })).isError).toBe(true)
+  }
+  const synced = (await call('home_search', { type: 'sync', searchId, revision })).structuredContent
+  expect(synced.revision).toBe(revision)
+  expect(synced.saved.map((s: { id: string }) => s.id)).toEqual(['test'])
+})
+
+it('compares known parks in one call and rejects unknown locations', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-19'))
+  try {
+    const lookup = (parks: string[]) => rpc('tools/call', { name: 'research_tennis', arguments: { parks } })
+    const result = await lookup(['Rinconada Park', 'Peers Park', 'Peers Park'])
+    expect(result.structuredContent.facilities).toHaveLength(2)
+    expect(result.structuredContent.facilities[0].evidence.availability).toBe('unknown')
+    expect((await lookup(['Unknown court'])).isError).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('separates unknown constraints from missing measurements and non-sale records', async () => {
+  const evaluate = handler(
+    Array.from({ length: 16 }, (_, i) => ({
+      id: String(i),
+      address: 'Test St',
+      city: 'Sunnyvale',
+      state: 'CA',
+      lat: 37,
+      lng: -122,
+      date: '2026-01-03',
+      beds: i === 0 ? null : 2,
+      baths: 1,
+      priceType: i === 1 ? 'asking' : 'sold',
+      price: 10000,
+      sqft: i === 2 ? null : 100,
+      source: 'https://example.org',
+      places: [],
+    })),
+    '',
+  )
+  const response = await evaluate(
+    new Request('https://example.org/mcp', {
+      method: 'POST',
+      headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'analyze_homes',
+          arguments: {
+            criteria: { minBeds: 2 },
+            plan: { operation: 'mean', metric: 'pricePerSqft' },
+          },
+        },
+      }),
+    }),
+  )
+  expect((await response.json()).result.structuredContent).toMatchObject({
+    confirmedSales: 14,
+    excludedUnverifiedOrConflicting: 2,
+    measured: 13,
+    missingMeasurements: 1,
+    rows: [{ group: null, value: 100 }],
+  })
 })

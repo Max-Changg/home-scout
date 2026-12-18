@@ -11,6 +11,7 @@ type Props = {
   result: Result
   send: (action: Action) => void
   edit: boolean
+  initialField?: keyof Criteria
   close: () => void
 }
 
@@ -27,9 +28,12 @@ function initialValues(key: keyof Criteria, result: Result) {
 function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
   const multi = q.kind === 'multi'
   const [chosen, setChosen] = useState(() => initialValues(q.key, result))
-  const [prefer, setPrefer] = useState(
-    q.key in result.state.preferences || (!(q.key in result.criteria) && !!q.prefer),
+  const { preferences } = result.state
+  const weights: Partial<Record<keyof Criteria, number>> = preferences.weights ?? {}
+  const [priority, setPriority] = useState(
+    q.key in preferences ? (weights[q.key] ?? 1) : !(q.key in result.criteria) && q.prefer ? 1 : 0,
   )
+  const prefer = priority > 0
   const [custom, setCustom] = useState(false)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -39,6 +43,14 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
     if (!action) {
       setInvalid(true)
       return
+    }
+    if (
+      action.preferences &&
+      q.key !== 'weights' &&
+      q.key !== 'maxMiles' &&
+      (priority > 1 || weights[q.key])
+    ) {
+      action.preferences.weights = { ...weights, [q.key]: priority }
     }
     send(action)
     close()
@@ -157,11 +169,14 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
           <span>{prefer ? 'Preferred' : 'Required'} · Straight-line distance</span>
         ) : (
           <div role="group" aria-label="Priority">
-            <button type="button" aria-pressed={!prefer} onClick={() => setPrefer(false)}>
+            <button type="button" aria-pressed={!prefer} onClick={() => setPriority(0)}>
               Must-have
             </button>
-            <button type="button" aria-pressed={prefer} onClick={() => setPrefer(true)}>
+            <button type="button" aria-pressed={prefer && priority < 4} onClick={() => setPriority(1)}>
               Preference
+            </button>
+            <button type="button" aria-pressed={priority >= 4} onClick={() => setPriority(5)}>
+              High priority
             </button>
           </div>
         )}
@@ -173,7 +188,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
 
 export default function Guidance(props: Props) {
   const { result, send, edit, close } = props
-  const [field, setField] = useState<keyof Criteria>()
+  const [field, setField] = useState<keyof Criteria | undefined>(props.initialField)
   const available = questions(result)
   const q = edit ? available.find((item) => item.key === field) : nextPrompt(result)
   const suggestion = result.suggestions?.find((item) => !result.state.skipped?.includes(item.label))

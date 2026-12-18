@@ -1,0 +1,150 @@
+{
+  "version": "codex-cli 0.179.0",
+  "hash": "92b3c8322ee702b3901195f4a751b7285c47abb1ac7f90ef456b68de1b149bf3",
+  "model": "gpt-6.3-astra",
+  "answers": [
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "median",
+        "metric": "price",
+        "groupBy": "city",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "year",
+        "groupBy": "saleYear",
+        "direction": "desc",
+        "limit": 2,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "needs_clarification",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "percentile",
+        "metric": "price",
+        "groupBy": "saleYear",
+        "direction": null,
+        "limit": null,
+        "percentile": 50
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "median",
+        "metric": "pricePerSqft",
+        "groupBy": "city",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "price",
+        "groupBy": "saleYear",
+        "direction": "asc",
+        "limit": 1,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "pricePerSqft",
+        "groupBy": "type",
+        "direction": "desc",
+        "limit": 1,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "needs_clarification",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "max",
+        "metric": "baths",
+        "groupBy": "saleYear",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "min",
+        "metric": "price",
+        "groupBy": "city",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "year",
+        "groupBy": null,
+        "direction": "asc",
+        "limit": 1,
+        "percentile": null
+      }
+    }
+  ]
+}

@@ -149,7 +149,7 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       key: 'near',
       field: 'Destination',
       title: 'What should be close by?',
-      choices: ['Park', 'Tennis', 'Pickleball', 'Supermarket'],
+      choices: ['school', 'Park', 'Tennis', 'Pickleball', 'Supermarket'],
       kind: 'single',
       editOnly: true,
     },
@@ -173,6 +173,7 @@ export function nextPrompt(result: Result) {
 }
 
 export function label(key: keyof Criteria, value: string | number) {
+  if (key === 'near' && value === 'school') return 'School'
   if (key === 'weights') return priorityLabels[value] ?? String(value)
   if (key === 'maxPrice')
     return (
@@ -241,7 +242,10 @@ export function promptAction(
     }
   } else if (key === 'cities' || key === 'keywords') patch = { [key]: choices }
   else if (key === 'downstairs') patch = { downstairs: first === 'Yes' }
-  else patch = { near: first }
+  else {
+    const prior = result.criteria.near ? result.criteria : result.state.preferences
+    patch = { near: first, ...(prior.near && prior.maxMiles != null ? { maxMiles: prior.maxMiles } : {}) }
+  }
   return {
     type: 'refine',
     skip: key,

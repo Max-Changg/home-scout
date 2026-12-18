@@ -637,3 +637,55 @@ footer {
 .school-answers .between {
   margin-top: 10px;
 }
+
+.buyer-profile {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.profile-heading {
+  margin-bottom: 6px;
+}
+.profile-heading > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  min-height: 28px;
+}
+.filters > strong {
+  width: 100%;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.profile-chip,
+.profile-chip button {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 99px;
+}
+.profile-chip {
+  max-width: 100%;
+  background: var(--alpha-08);
+  font-size: 13px;
+  font-weight: 500;
+}
+.profile-chip[data-change='true'] {
+  background: light-dark(#eaf2ff, #182d4d);
+  color: light-dark(#154992, #b1d1ff);
+}
+.profile-chip button {
+  gap: 6px;
+  padding: 5px 10px;
+}
+.profile-chip button:hover {
+  background: var(--alpha-08);
+}
+.profile-chip button + button {
+  flex-shrink: 0;
+  padding: 7px;
+}
+.profile-chip svg {
+  flex-shrink: 0;
+}

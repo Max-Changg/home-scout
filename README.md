@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-[Open the widget](http://127.0.0.1:8787) to interact with the real data without a host. The browser preview has no chatbot. Map tiles require network access. No OpenAI API key, paid feed or database is needed.
+[Open the widget](http://127.0.0.1:8787) to interact with the real data without a host. The browser preview has no chatbot. Map tiles require network access. No API key, paid feed or database service is needed. Analytics uses Node’s built-in SQLite in memory. Node 22 may print an experimental warning.
 
 The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in ChatGPT, the running service needs an approved HTTPS deployment or a tunnel to this port. Connect the HTTPS URL ending in `/mcp` using [OpenAI's custom MCP setup](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). Access depends on the account and workspace. Test the connection, tile loading, selection context and fullscreen in the real host before relying on it for a live demo.
 
@@ -26,9 +26,23 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 4. Ask “Go back.” Both saves survive. Ask “Does either have a downstairs bedroom?” The sample has no verified floor plans. Treat this as unknown.
 5. Ask for the same three-bedroom search with an unrealistic price cap. Try a single relaxation and check that the resulting count matches the suggestion.
 
+## Try the buyer profile and analysis
+
+1. Ask “Show me Palo Alto sales with at least two bedrooms.” Then say “Being near a school is very important, but I can be flexible.” Expand **What matters to you**. Bedrooms should remain required and school proximity should be a high priority. Undo restores the previous filters and weights. Unconfirmed suggestions and skipped prompts are separate.
+2. Ask “Of those matches, which two sales had the lowest price per square foot for each home type?” ChatGPT can call `analyze_homes` with the current search ID, revision and this plan.
+
+   ```json
+   { "operation": "rank", "metric": "pricePerSqft", "direction": "asc", "groupBy": "type", "limit": 2 }
+   ```
+
+   The server checks the plan against a fixed schema and calculates over all confirmed matches before pagination. Only known operations generate SQL. Values are bound into a disposable, query-only SQLite connection. Use `scope: "saved"` to limit analysis to saved sales meeting the current requirements. The result reports how many observations were usable. It cannot establish current market value.
+3. Ask “Compare the tennis facilities at Rinconada Park and Peers Park. Can individuals use them?” The research tool compares [dated municipal evidence](ingestion/README.md) in parallel. It fetches missing or stale facts only for supported parks. Ordinary searches make no research requests. Run `npm run refresh:tennis` and restart the server to replace the shared snapshot.
+
+[Home Scout’s YAML guide](analytics/homes.yaml) describes the meaning of each field and when to ask a question. The [paired model evaluation](eval/README.md) scored 99/100 with the schema alone and 100/100 with the guide. Both scored 20/20 on a separate challenge. Replay the saved predictions offline with `npx tsx eval/pilot.ts --replay all`. These scores cover calculation plans over prefiltered synthetic sales. Live ChatGPT routing and natural-language filter accuracy require separate checks.
+
 ## Technical walkthrough
 
-- **Conversation.** [server.ts](server.ts) exposes one MCP tool, `home_search`, and a bundled MCP Apps resource. ChatGPT translates requests into explicit actions. The tool sends the model a ranked page of up to 12 matches, confirmed and unverified counts, selected home, saved homes and comparison. Coordinates stay in the widget metadata. The tool asks ChatGPT to explain a tradeoff and leave mapping to the widget.
+- **Conversation.** [server.ts](server.ts) exposes `home_search`, `analyze_homes` and `research_tennis` alongside a bundled MCP Apps resource. ChatGPT translates requests into explicit actions. The search tool sends the model a ranked page of up to 12 matches, confirmed and unverified counts, selected home, saved homes and comparison. Coordinates stay in the widget metadata. The tool asks ChatGPT to explain a tradeoff and leave mapping to the widget.
 - **Memory.** [session.ts](session.ts) validates input, issues opaque search IDs and checks revisions. [search/index.ts](search/index.ts) separates hard constraints, preferences, unconfirmed observations and temporary changes. Only explicit requirements can exclude homes. Saved IDs outlive reranking. Inferences are recorded only when provided and never silently become requirements.
 - **Data.** [ingestion/refresh.ts](ingestion/refresh.ts) parses sales and municipal pages, joins location evidence and calculates distances to road segments. A refresh reports changed IDs. A source failure preserves the previous sample. Named places are checked against the larger local catalog even when another amenity is closer.
 - **Interaction.** [widget/main.tsx](widget/main.tsx) connects the React widget through the MCP Apps bridge. Pin and card actions update the model context, including selected ID. [HomeMap](widget/HomeMap.tsx) renders MapLibre with OpenFreeMap tiles. Buttons and tokens use @openai/apps-sdk-ui.

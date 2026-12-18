@@ -1,0 +1,192 @@
+{
+  "version": "codex-cli 0.179.0",
+  "hash": "62b247ac04f2db3288a6139273417c66218a9297fccbddb069e982fe45147b6f",
+  "model": "gpt-6.3-astra",
+  "answers": [
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "count",
+        "metric": null,
+        "groupBy": "saleYear",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "median",
+        "metric": "price",
+        "groupBy": "type",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "mean",
+        "metric": "pricePerSqft",
+        "groupBy": null,
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "pricePerSqft",
+        "groupBy": "city",
+        "direction": "asc",
+        "limit": 1,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "sqft",
+        "groupBy": null,
+        "direction": "desc",
+        "limit": 2,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "percentile",
+        "metric": "price",
+        "groupBy": null,
+        "direction": null,
+        "limit": null,
+        "percentile": 25
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "max",
+        "metric": "year",
+        "groupBy": "city",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "sum",
+        "metric": "price",
+        "groupBy": "saleYear",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "min",
+        "metric": "freewayMiles",
+        "groupBy": "type",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "median",
+        "metric": "baths",
+        "groupBy": null,
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "sum",
+        "metric": "beds",
+        "groupBy": "city",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "mean",
+        "metric": "sqft",
+        "groupBy": "type",
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "rank",
+        "metric": "freewayMiles",
+        "groupBy": null,
+        "direction": "desc",
+        "limit": 1,
+        "percentile": null
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "percentile",
+        "metric": "pricePerSqft",
+        "groupBy": "city",
+        "direction": null,
+        "limit": null,
+        "percentile": 90
+      }
+    },
+    {
+      "status": "ok",
+      "plan": {
+        "operation": "count",
+        "metric": null,
+        "groupBy": null,
+        "direction": null,
+        "limit": null,
+        "percentile": null
+      }
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "unsupported",
+      "plan": null
+    },
+    {
+      "status": "needs_clarification",
+      "plan": null
+    },
+    {
+      "status": "needs_clarification",
+      "plan": null
+    }
+  ]
+}

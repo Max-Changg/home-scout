@@ -1,0 +1,24 @@
+dataset: Historical South Bay sales, January 2025 through June 3 2026
+row: One confirmed sale record. Count transactions, even when two share an address.
+metrics:
+  price: Sale price in USD. Never current value, asking price or buyer affordability.
+  pricePerSqft: Sale price divided by positive interior square feet on each sale, then aggregated. Each sale has equal weight.
+  sqft: Interior floor area in square feet. Lot size is unavailable.
+  year: Year built. For newest construction rank year descending.
+  beds: Bedrooms
+  baths: Bathrooms
+  freewayMiles: Straight-line distance in miles to the nearest sampled freeway segment. No traffic or noise measurements.
+groupBy:
+  city: Recorded city, not a neighborhood or ZIP.
+  type: Recorded home type.
+  saleYear: Calendar year of sale. Distinct from construction year.
+operations:
+  count: Count all eligible transactions. Omit metric.
+  median: Middle value or midpoint of the two middle values. Use for typical price.
+  mean: Arithmetic average of individual observations.
+  percentile: Nearest rank, percentile in 0 to 100. Use for a cutoff. For the median use median.
+  rank: Return actual sales. Use direction asc for cheapest or nearest, desc for largest or farthest. Limit is per group, default one. Use min or max for just the value.
+  sum: Total of observed values.
+missing: Exclude unknown measurements from the calculation. Never substitute zero.
+clarify: Ask which metric defines "best" or "value" when unclear. Ask which group or quantity if essential.
+unsupported: No availability, future prices, walking time, school assignment, condition, renovations, or write operations. Do not substitute a different metric.
