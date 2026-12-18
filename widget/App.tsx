@@ -1,3 +1,4 @@
+import { coverageNote, outsideCoverage } from '../coverage'
 import './styles.css'
 import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
@@ -90,6 +91,7 @@ function recommendationHint(result: Result, match: Match) {
   )
 }
 
+const saleMonth = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 function Facts({ home }: { home: Home }) {
   const { price, priceType, beds, baths, sqft } = home
   const facts = [
@@ -103,7 +105,15 @@ function Facts({ home }: { home: Home }) {
         {price !== null ? (
           <>
             <strong>{money(price)}</strong>
-            <span className="sale-type">{priceType}</span>
+            <span className="sale-type">
+              {priceType}
+              {priceType === 'sold' && Number.isFinite(Date.parse(home.date)) && (
+                <>
+                  {' '}
+                  <time dateTime={home.date}>{saleMonth.format(new Date(home.date))}</time>
+                </>
+              )}
+            </span>
           </>
         ) : (
           <strong>{home.address}</strong>
@@ -299,11 +309,14 @@ export default function App({ result, send, fullscreen, expand }: Props) {
         ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
         : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
   const select = (id: string) => send({ type: 'select', id })
-  const filters = Object.entries(
-    labels(state.temporary ? criteria : { ...state.preferences, ...criteria }),
-  ).filter(([, label]) => label)
+  const chips = (values: Criteria, preferred: boolean) =>
+    Object.entries(labels(values)).flatMap(([key, label]) =>
+      label ? [{ key: key as keyof Criteria, label, preferred }] : [],
+    )
+  const filters = [...chips(criteria, false), ...(state.temporary ? [] : chips(state.preferences, true))]
   const page = isSaved ? saved : rows.slice(0, 12)
   const visible = fullscreen ? page : page.slice(0, limit)
+  const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !compare && !selected && !state.temporary
   return (
     <main className={'scout' + (fullscreen ? ' fullscreen' : '')}>
@@ -356,6 +369,20 @@ export default function App({ result, send, fullscreen, expand }: Props) {
           </Button>
         </div>
       </header>
+      {!isSaved &&
+        !compare &&
+        !selected &&
+        (unsupported.length ? (
+          <p role="status" className="coverage">
+            Outside coverage · {unsupported.join(', ')}. {coverageNote}
+          </p>
+        ) : (
+          <details className="coverage">
+            <summary>South Bay, CA · Recorded sales only</summary>
+            {coverageNote} Current availability is unknown. Distances are straight-line estimates. Verify
+            access to amenities.
+          </details>
+        ))}
       {state.temporary && (
         <div className="between notice">
           Exploring changes
@@ -367,23 +394,27 @@ export default function App({ result, send, fullscreen, expand }: Props) {
       )}
       {!compare && filters.length > 0 && (
         <div className="filters">
-          {filters.map(([key, label]) => (
+          {filters.map(({ key, label, preferred }) => (
             <Button
               color="primary"
               variant="soft"
               size="sm"
-              key={key}
-              aria-label={'Remove ' + label}
+              key={(preferred ? 'preferred-' : 'required-') + key}
+              aria-label={'Remove ' + (preferred && key in criteria ? 'preference ' : '') + label}
               onClick={() =>
                 send({
                   type: state.temporary ? 'explore' : 'refine',
                   skip: state.temporary ? undefined : key,
-                  remove: [key as keyof Criteria],
+                  remove: [key],
+                  ...(preferred && key in criteria ? { criteria: state.base } : {}),
+                  ...(!preferred && !state.temporary && key in state.preferences
+                    ? { preferences: state.preferences }
+                    : {}),
                 })
               }
             >
               <span className="chip-label">
-                {!(key in criteria) && 'Prefer · '}
+                {preferred && 'Prefer · '}
                 {label}
               </span>
               <X />

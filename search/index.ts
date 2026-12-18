@@ -24,7 +24,7 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
   if (remove && next.weights) {
     next.weights = { ...next.weights }
     for (const key of remove)
-      if (!(patch && key in patch)) delete next.weights[key as keyof typeof next.weights]
+      if (key in criteria && !(patch && key in patch)) delete next.weights[key as keyof typeof next.weights]
     if (!Object.keys(next.weights).length) delete next.weights
   }
   Object.assign(next, patch)
@@ -51,7 +51,7 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
     if (!next.keywords.length) delete next.keywords
   }
   if (next.excludeTypes && next.keywords) {
-    const selectedTypes: (string|undefined)[] = next.keywords.map(propertyType)
+    const selectedTypes: (string | undefined)[] = next.keywords.map(propertyType)
     if (
       patch?.keywords &&
       !patch.excludeTypes &&
@@ -488,8 +488,8 @@ function relax(
     proximity: 'Drop distance limits',
     similarTo: 'Remove reference home',
     bounds: 'Search beyond this map',
-    cities: 'All cities',
-    states: 'All states',
+    cities: 'Search all six covered cities',
+    states: 'Search covered California cities',
     priceType: 'Any price type',
     maxPrice: 'Any price',
     minBeds: 'Any bedroom count',

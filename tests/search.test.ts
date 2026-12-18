@@ -242,3 +242,12 @@ it('excludes proven property type conflicts and preserves unverified details', (
   })
   expect(unknown.matches[0].unknown).toEqual(['condo'])
 })
+
+it('limits location alternatives to the actual coverage area', () => {
+  expect(run({ type: 'refine', criteria: { states: ['WA'] } }).alternatives[0].label).toBe(
+    'Search covered California cities',
+  )
+  expect(run({ type: 'refine', criteria: { cities: ['Austin'] } }).alternatives[0].label).toBe(
+    'Search all six covered cities',
+  )
+})

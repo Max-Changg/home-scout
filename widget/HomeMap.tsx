@@ -146,13 +146,36 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
     for (const place of places.values()) bounds.extend([place.lng, place.lat])
   }
   const boundsKey = bounds.toString()
+  const camera = useRef<
+    { key: string; fit: number; center: [number, number]; zoom: number; viewport?: Bounds } | undefined
+  >(undefined)
+  const viewportRef = useRef<Bounds | undefined>(undefined)
+  viewportRef.current = viewport
   useEffect(() => {
-    setViewport(undefined)
-    instance.current?.fitBounds(bounds, {
-      padding: { left: 44, top: 46, bottom: 35, right: 51 },
-      maxZoom: selected ? 15 : 14,
-      duration: 0,
-    })
+    const map = instance.current
+    if (!map) return
+    const previous = camera.current
+    if (!selected && previous?.key === boundsKey && previous.fit === fit) {
+      map.jumpTo({ center: previous.center, zoom: previous.zoom })
+      setViewport(previous.viewport)
+    } else {
+      setViewport(undefined)
+      map.fitBounds(bounds, {
+        padding: { left: 44, top: 46, bottom: 35, right: 51 },
+        maxZoom: selected ? 15 : 14,
+        duration: 0,
+      })
+    }
+    return () => {
+      if (!selected && instance.current === map)
+        camera.current = {
+          key: boundsKey,
+          fit,
+          center: map.getCenter().toArray(),
+          zoom: map.getZoom(),
+          viewport: viewportRef.current,
+        }
+    }
   }, [boundsKey, fit, state.selected])
 
   useEffect(() => {
@@ -223,7 +246,7 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
           (saved ? '♥ ' : '') +
           (point.price == null ? String(index + 1) : compact.format(point.price)) +
           (point.unknown ? ' ?' : '')
-        pin.title = point.address!
+        pin.title = point.address! + (saved ? ' · Saved' : viewed ? ' · Viewed' : '')
         pin.setAttribute('aria-label', 'View ' + point.address + ' on map')
         pin.setAttribute('aria-pressed', String(active))
         pin.onclick = () => select(id)

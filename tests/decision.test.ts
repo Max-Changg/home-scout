@@ -149,3 +149,10 @@ test('recommendations leave distance-ordered results in place', () => {
   const r = run({ type: 'refine', criteria: { near: 'tennis' } })
   expect(r.matches.map((m) => m.home.id)).toEqual(homes.map((h) => h.id))
 })
+test('a new cap preserves a standalone lower-price priority', () => {
+  const r = run(
+    { type: 'refine', preferences: { weights: { maxPrice: 3, minYear: 3 } } },
+    { type: 'refine', criteria: { maxPrice: 2e6 }, remove: ['maxPrice'] },
+  )
+  expect(r.state.preferences.weights).toEqual({ maxPrice: 3, minYear: 3 })
+})

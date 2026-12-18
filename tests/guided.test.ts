@@ -80,3 +80,34 @@ test('multiple destinations keep identical marker and link order by source', asy
     'park',
   ])
 })
+
+test('ranking choices keep existing weights when adding priorities', () => {
+  const search = { ...result, state: { ...result.state, preferences: { weights: { maxPrice: 5 } } } }
+  const q = questions(search).find((q) => q.key === 'weights')!
+  expect(promptAction(q, ['maxPrice', 'minSqft'], true, search)?.preferences).toEqual({
+    weights: { maxPrice: 5, minSqft: 3 },
+  })
+})
+test('a custom priority preserves existing preferred features', () => {
+  const search = { ...result, state: { ...result.state, preferences: { keywords: ['Deck'] } } }
+  const q = questions(search).find((q) => q.key === 'weights')!
+  expect(promptAction(q, ['minYear', 'Townhouse'], true, search)?.preferences).toEqual({
+    weights: { minYear: 3, keywords: 3 },
+    keywords: ['Deck', 'Townhouse'],
+  })
+})
+test('a custom priority leaves required features alone', () => {
+  const search = { ...result, criteria: { keywords: ['Deck'] } }
+  const q = questions(search).find((q) => q.key === 'weights')!
+  expect(promptAction(q, ['Townhouse'], true, search)?.remove).toEqual(['weights'])
+})
+
+test('offers priorities once after the user answers contextual questions', () => {
+  const search = {
+    ...result,
+    criteria: { maxPrice: 2000000, minBeds: 3, cities: ['San Jose'], proximity: [{ near: 'park' }] },
+    state: { ...result.state, preferences: { minFreewayMiles: 1 }, skipped: ['minFreewayMiles'] },
+  }
+  expect(nextPrompt(search)?.key).toBe('weights')
+  expect(nextPrompt({ ...search, state: { ...search.state, skipped: ['weights'] } })).toBeUndefined()
+})
