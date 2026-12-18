@@ -209,15 +209,15 @@ it('uses whole lifestyle phrases, preserves property types and leaves unrelated 
   const first = await open(['Condo', 'Quiet NEIGHBORHOOD!', 'pedestrian-friendly'])
   const { criteria, question, searchId, revision } = first.structuredContent
   expect(criteria.keywords).toEqual(['Condo'])
-  expect(question.kind).toBe('quiet')
+  expect(question.kind).toBe('lifestyle')
   expect(first.content[0].text).toContain('unconfirmed')
   const dismiss = await rpc('tools/call', {
     name: 'home_search',
     arguments: { type: 'refine', searchId, revision, skip: question.key },
   })
   expect(dismiss.structuredContent.criteria).toEqual(criteria)
-  expect(dismiss.structuredContent.question.kind).toBe('walkable')
-  expect(dismiss.structuredContent.inferred).toEqual(['pedestrian-friendly'])
+  expect(dismiss.structuredContent.question?.kind).not.toBe('lifestyle')
+  expect(dismiss.structuredContent.inferred).toEqual([])
   const unrelated = ['unwalkable', 'not quiet', 'quiet dishwasher']
   const other = await open(unrelated)
   expect(other.structuredContent.criteria.keywords).toEqual(unrelated)

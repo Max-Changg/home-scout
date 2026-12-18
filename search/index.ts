@@ -3,7 +3,7 @@ import { matchesDestination } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
 import { suggest } from './suggestions'
-import { miles } from './distance'
+import { miles, roadRangeFor } from './distance'
 import { areasFor, checklistFor, comparableSales, shortlist } from './insights'
 export { miles } from './distance'
 
@@ -30,6 +30,8 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
     if (!Object.keys(next.weights).length) delete next.weights
   }
   Object.assign(next, patch)
+  if (patch?.roadRange) delete next.minFreewayMiles
+  if (patch?.minFreewayMiles != null) delete next.roadRange
   if (patch?.budget) delete next.maxPrice
   if (patch?.maxPrice != null) delete next.budget
   if (patch?.anyProximity) {
@@ -137,6 +139,7 @@ export function update(previous: SearchState | undefined, action: Action): Searc
         const [prior, ...history] = state.history
         state.base = prior.base
         state.preferences = prior.preferences
+        if (prior.inferred) state.inferred = prior.inferred
         state.history = history
       }
       break
@@ -205,12 +208,13 @@ export function update(previous: SearchState | undefined, action: Action): Searc
       JSON.stringify(previous.preferences) !== JSON.stringify(state.preferences))
   ) {
     const { revision, base, preferences } = previous
-    state.history = [{ revision, base, preferences }, ...(previous.history ?? [])].slice(0, 8)
+    const inferred = action.inferred ? previous.inferred : undefined
+    state.history = [{ revision, base, preferences, inferred }, ...(previous.history ?? [])].slice(0, 8)
   }
   return state
 }
 
-function nearest(home: Home, near: string) {
+export function nearest(home: Home, near: string) {
   const key = norm(near)
   let closest: { name: string; distance: number } | undefined
   for (const place of home.places) {
@@ -288,7 +292,13 @@ function evaluate(
     minimum('minBeds', home.beds, 'beds')
     minimum('minBaths', home.baths, 'baths')
     minimum('minSqft', home.sqft, 'sq ft')
-    minimum('minFreewayMiles', home.freewayMiles, 'mi from freeway')
+    minimum('minFreewayMiles', home.freewayMiles, 'mi from a highway')
+    if (c.roadRange)
+      check(
+        'roadRange',
+        home.freewayMiles == null ? null : roadRangeFor(home.freewayMiles) === c.roadRange,
+        home.freewayMiles == null ? 'Distance to a highway' : home.freewayMiles + ' mi from a highway',
+      )
     if (c.minYear !== undefined || c.maxYear !== undefined) {
       const label = home.year == null ? 'Year built' : 'Built in ' + home.year
       if (c.minYear !== undefined)
@@ -524,8 +534,8 @@ export function compare(saved: Match[], criteria: Criteria, preferences: Criteri
     const anchor = c.anchor
     row(anchor.name + ' (straight line)', (h) => miles(h, anchor).toFixed(2) + ' mi')
   }
-  if (c.minFreewayMiles !== undefined)
-    row('Freeway', (h) => (h.freewayMiles == null ? null : h.freewayMiles + ' mi'))
+  if (c.minFreewayMiles !== undefined || c.roadRange)
+    row('Nearest highway', (h) => (h.freewayMiles == null ? null : h.freewayMiles + ' mi'))
   row('Beds', (h) => h.beds)
   row('Baths', (h) => h.baths)
   row('Square feet', (h) => h.sqft?.toLocaleString('en-US'))
@@ -564,7 +574,8 @@ function relax(
     maxYear: 'Include newer homes',
     downstairs: 'Any bedroom layout',
     near: 'Any nearby amenities',
-    minFreewayMiles: 'Any freeway distance',
+    minFreewayMiles: 'Any highway distance',
+    roadRange: 'Any highway distance',
     anchor: 'Remove location anchor',
     maxMiles: 'Any distance',
     keywords: 'Drop keywords',
@@ -584,7 +595,7 @@ function relax(
     minFreewayMiles: {
       value: (criteria.minFreewayMiles ?? 0) - 0.25,
       column: 'freewayMiles',
-      unit: 'mi from freeway',
+      unit: 'mi from a highway',
     },
   } as const
   const stepGains = new Map<Constraint, number>()

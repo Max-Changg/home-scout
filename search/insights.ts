@@ -40,9 +40,13 @@ export function checklistFor(selected: Match | undefined, criteria: Criteria, pr
     items.push('Check public access, opening hours and the actual route to your destinations.')
   if (
     home.freewayMiles != null &&
-    (home.freewayMiles <= 0.5 || criteria.minFreewayMiles != null || preferences.minFreewayMiles != null)
+    (home.freewayMiles <= 0.5 ||
+      criteria.roadRange ||
+      preferences.roadRange ||
+      criteria.minFreewayMiles != null ||
+      preferences.minFreewayMiles != null)
   )
-    items.push('Listen for traffic during rush hour. Freeway distance alone cannot establish noise.')
+    items.push('Listen for traffic during rush hour. Highway distance alone cannot establish noise.')
   if (home.type === 'Condo' || home.type === 'Townhouse')
     items.push('Ask for any HOA fees, reserve report and pending special assessments.')
   return items

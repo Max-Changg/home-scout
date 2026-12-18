@@ -254,7 +254,7 @@ describe('Reviewing recommendations and area trends', () => {
     const picks = result.recommendations!
     expect(picks.map((p) => p.id)).toEqual(ids(result).slice(0, 3))
     expect(new Set(picks.map((p) => p.id)).size).toBe(3)
-    expect(picks[0].reason).toMatch(/freeway/)
+    expect(picks[0].reason).toContain('1.3 mi from a highway')
     expect(picks.slice(1).some((p) => /less|more|larger|smaller|closer|farther/.test(p.reason))).toBe(true)
   })
   it('keeps nearest first when the buyer asks for tennis proximity', () => {

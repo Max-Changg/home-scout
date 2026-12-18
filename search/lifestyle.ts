@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { z } from 'zod'
-import type { Action, Result } from '../contract'
+import { roadRanges, type Action, type Result } from '../contract'
+import { roadLabel, roadRangeFor } from './distance'
+import { nearest } from './index'
 import type { ChatQuestion } from './questions'
 
 const topic = z.object({
@@ -10,7 +12,7 @@ const topic = z.object({
   detail: z.string(),
 })
 const guide = z
-  .object({ quiet: topic, walkable: topic })
+  .object({ quiet: topic, walkable: topic, combined: topic.omit({ keywords: true }) })
   .parse(parse(readFileSync(new URL('./lifestyle.yaml', import.meta.url), 'utf8')))
 
 function intent(phrase: string) {
@@ -40,8 +42,9 @@ export function clarifyLifestyle(action: Action, previous: string[] = []) {
     const kind = intent(term)
     if (
       kind &&
-      (action.skip === 'lifestyle:' + kind ||
-        (kind === 'quiet' && (action.skip === 'answered:quiet' || action.criteria?.minFreewayMiles != null)))
+      (action.skip === 'lifestyle:combined' ||
+        action.skip === 'lifestyle:' + kind ||
+        (kind === 'quiet' && (action.criteria?.roadRange || action.criteria?.minFreewayMiles != null)))
     )
       pending.delete(term)
   }
@@ -50,16 +53,63 @@ export function clarifyLifestyle(action: Action, previous: string[] = []) {
     action.inferred = [...pending]
 }
 
-export function lifestyleQuestion({ state, criteria }: Result): ChatQuestion | undefined {
+// Count intersections over all confirmed homes before pagination. Only send aggregate counts.
+function combinedQuestion({ matches, criteria }: Result): ChatQuestion {
+  const required = criteria.proximity ?? []
+  const destinations = ['supermarket', 'park'].filter(
+    (near) =>
+      !(criteria.near === near && (criteria.maxMiles ?? Infinity) <= 0.5) &&
+      !required.some((p) => p.near === near && (p.maxMiles ?? Infinity) <= 0.5),
+  )
+  const groups: string[][] = [[], ...destinations.map((p) => [p])]
+  if (destinations.length === 2 && required.length <= 6) groups.push(destinations)
+  const homes = matches.filter((m) => !m.unknown.length).map((m) => m.home)
+  const previews = groups.flatMap((places) => {
+    const nearby = homes.filter((home) =>
+      places.every((place) => (nearest(home, place)?.distance ?? Infinity) <= 0.5),
+    )
+    return [
+      ...(places.length ? [{ places, count: nearby.length }] : []),
+      ...roadRanges.map((roadRange) => ({
+        places,
+        roadRange,
+        count: nearby.filter((home) => roadRangeFor(home.freewayMiles) === roadRange).length,
+      })),
+    ]
+  })
+  return {
+    kind: 'lifestyle',
+    key: 'lifestyle:combined',
+    ...guide.combined,
+    distanceTitle: guide.quiet.title,
+    distanceDetail: guide.quiet.detail,
+    multiple: true,
+    options: [
+      { label: 'Away from highways' },
+      ...destinations.map((near) => ({
+        label: near === 'supermarket' ? 'Groceries nearby' : 'A park nearby',
+        near,
+      })),
+    ],
+    previews,
+  }
+}
+
+export function lifestyleQuestion(result: Result): ChatQuestion | undefined {
+  const { state, criteria } = result
   if (state.temporary) return
-  for (const term of state.inferred) {
-    const kind = intent(term)
-    if (!kind) continue
-    if (kind === 'quiet' && (criteria.minFreewayMiles ?? state.preferences.minFreewayMiles) != null) continue
-    if (kind === 'walkable' && (criteria.proximity?.length ?? 0) >= 8) continue
+  const topics = state.inferred.map(intent)
+  const quiet =
+    topics.includes('quiet') &&
+    !criteria.roadRange &&
+    !state.preferences.roadRange &&
+    (criteria.minFreewayMiles ?? state.preferences.minFreewayMiles) == null
+  const walkable = topics.includes('walkable') && (criteria.proximity?.length ?? 0) < 8
+  if (quiet && walkable) return combinedQuestion(result)
+  if (quiet || walkable) {
+    const kind = quiet ? 'quiet' : 'walkable'
     const { title, detail } = guide[kind]
-    const labels =
-      kind === 'quiet' ? ['0.5+ mi', '1+ mi', '2+ mi', 'Don’t care'] : ['Grocery store', 'Park', 'School']
+    const labels = kind === 'quiet' ? roadRanges.map(roadLabel) : ['Grocery store', 'Park', 'School']
     return {
       kind,
       key: 'lifestyle:' + kind,

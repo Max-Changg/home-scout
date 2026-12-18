@@ -40,6 +40,9 @@ export const weightedFields = [
   'relativeTo',
   'budget',
 ] as const
+export const roadRanges = ['0-1', '1-2', '2-5'] as const
+export type RoadRange = (typeof roadRanges)[number]
+
 export type Criteria = {
   budget?: { target: number; ceiling: number; minBeds?: number }
   excludeTypes?: string[]
@@ -62,12 +65,19 @@ export type Criteria = {
   near?: string
   maxMiles?: number
   minFreewayMiles?: number
+  roadRange?: RoadRange
   anchor?: { name: string; lat: number; lng: number }
   keywords?: string[]
 }
 export type ComparisonScope = 'open' | 'saved' | 'choose'
 export type SearchState = {
-  history?: { revision: number; base: Criteria; preferences: Criteria; offset?: number }[]
+  history?: {
+    revision: number
+    base: Criteria
+    preferences: Criteria
+    inferred?: string[]
+    offset?: number
+  }[]
   base: Criteria
   temporary?: Criteria
   preferences: Criteria

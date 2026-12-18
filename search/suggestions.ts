@@ -6,6 +6,7 @@ export function suggest(state: SearchState, saved: Match[], homes: Map<string, H
   const occupied = new Set(Object.keys({ ...state.base, ...state.temporary, ...state.preferences }))
   if (occupied.has('budget')) occupied.add('maxPrice')
   for (const key of state.skipped ?? []) occupied.add(key)
+  if (occupied.has('roadRange')) occupied.add('minFreewayMiles')
   const excluded = [state.base, state.preferences, state.temporary].flatMap((c) => c?.excludeTypes ?? [])
   function offer(label: string, preferences: Criteria) {
     const keys = Object.keys(preferences)
@@ -26,9 +27,9 @@ export function suggest(state: SearchState, saved: Match[], homes: Map<string, H
       const minSqft = (Math.floor(home.sqft / 100) + 1) * 100
       offer('Prefer at least ' + minSqft.toLocaleString('en-US') + ' sq ft?', { minSqft })
     }
-    if (/^too close to (the )?(freeway|highway)\b/.test(reason) && home.freewayMiles != null) {
+    if (/^too close to ((the|a) )?(freeway|highway|major road)\b/.test(reason) && home.freewayMiles != null) {
       const minFreewayMiles = (Math.floor(home.freewayMiles * 4) + 1) / 4
-      offer('Prefer at least ' + minFreewayMiles + ' mi from freeways?', { minFreewayMiles })
+      offer('Prefer at least ' + minFreewayMiles + ' mi from highways?', { minFreewayMiles })
     }
   }
 

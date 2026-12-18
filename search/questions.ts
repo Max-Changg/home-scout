@@ -1,13 +1,17 @@
-import type { Action, Criteria, Result } from '../contract'
+import { roadRanges, type Action, type Criteria, type Result, type RoadRange } from '../contract'
+import { roadLabel } from './distance'
 import { propertyType } from './propertyType'
 
 export type ChatQuestion = {
   key: string
-  kind: 'condo' | 'types' | 'year' | 'beds' | 'budget' | 'distance' | 'quiet' | 'walkable'
+  kind: 'lifestyle' | 'condo' | 'types' | 'year' | 'beds' | 'budget' | 'distance' | 'quiet' | 'walkable'
   title: string
   detail: string
   multiple: boolean
-  options: { label: string; count?: number }[]
+  options: { label: string; count?: number; near?: string }[]
+  distanceTitle?: string
+  distanceDetail?: string
+  previews?: { places: string[]; roadRange?: RoadRange; count: number }[]
 }
 
 type Kind = ChatQuestion['kind']
@@ -173,14 +177,36 @@ export function numericAnswer(key: keyof Criteria, value: string) {
   return n
 }
 
+export function lifestylePreview(question: ChatQuestion, choices: string[]) {
+  return question.previews?.find(
+    ({ places, roadRange }) =>
+      places.length + Number(!!roadRange) === choices.length &&
+      places.every((place) => choices.includes(place)) &&
+      (!roadRange || choices.includes(roadLabel(roadRange))),
+  )
+}
+
 // The native picker and the inline card submit the same labels or a custom answer.
 export function answerQuestion(result: Result, question: ChatQuestion, values: string[]): Action | undefined {
   const { kind } = question
   const choices = values.map((v) => v.trim()).filter(Boolean)
   const first = choices[0]
   if (!first || (!question.multiple && choices.length !== 1) || choices.some((v) => v.length > 150)) return
+  if (kind === 'lifestyle') {
+    const preview = lifestylePreview(question, choices)
+    if (!preview) return
+    const criteria: Criteria = {}
+    if (preview.roadRange) criteria.roadRange = preview.roadRange
+    if (preview.places.length)
+      criteria.proximity = [
+        ...(result.criteria.proximity ?? []),
+        ...preview.places.map((near) => ({ near, maxMiles: 0.5 })),
+      ]
+    return { type: 'refine', criteria, skip: question.key }
+  }
   if (kind === 'quiet') {
-    if (/^don[’']t care$/i.test(first)) return { type: 'refine', skip: 'answered:quiet' }
+    const roadRange = roadRanges.find((range) => roadLabel(range) === first)
+    if (roadRange) return { type: 'refine', criteria: { roadRange }, skip: question.key }
     const miles = first.replace(/\s*(mi|miles?)$/i, '').replace(/\s*\+$/, '')
     const minFreewayMiles = numericAnswer('minFreewayMiles', miles)
     if (!minFreewayMiles) return

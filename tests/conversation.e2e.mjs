@@ -191,35 +191,42 @@ async function lifestyle(width) {
   assert.equal(start.confirmed, 43)
   assert.deepEqual(start.criteria, criteria)
   const card = await mount(width, 'home_question', { searchId: start.searchId })
-  await card.button('1+ mi').click()
-  await card.page.waitForFunction(() => window.context?.confirmed === 15)
-  await card.button('Grocery store').click()
+  await card.button('Away from highways').waitFor()
+  assert.equal(await card.button('1–2 mi').count(), 0)
+  await card.button('Groceries nearby').click()
+  await card.button('Show 20 homes').waitFor()
+  await card.button('Away from highways').click()
+  await card.button('0–1 mi').click()
+  await card.button('Show 11 homes').waitFor()
+  await card.button('1–2 mi').click()
+  await card.button('Show 9 homes').waitFor()
+  await card.button('2–5 mi').click()
+  await card.frame.getByText(/No matches/).waitFor()
+  assert.equal(await card.button('Don’t care').count(), 0)
+  await card.button('Away from highways').click()
+  await card.button('Show 20 homes').waitFor()
+  await card.button('Away from highways').click()
+  await card.button('1–2 mi').click()
+  await card.button('Show 9 homes').click()
   await card.page.waitForFunction(() => window.context?.confirmed === 9)
   const final = await card.context()
   assert.deepEqual(final.criteria, {
     ...criteria,
-    minFreewayMiles: 1,
+    roadRange: '1-2',
     proximity: [{ near: 'supermarket', maxMiles: 0.5 }],
   })
   assert.deepEqual(final.inferred, [])
   await card.button('Go back').click()
-  await card.page.waitForFunction(() => window.context?.confirmed === 15)
-  assert.deepEqual((await card.context()).criteria, { ...criteria, minFreewayMiles: 1 })
+  await card.button('Away from highways').waitFor()
+  const restored = await card.context()
+  assert.equal(restored.confirmed, 43)
+  assert.deepEqual(restored.criteria, criteria)
+  await card.button('Other').click()
+  await card.frame.getByRole('textbox', { name: 'Custom answer' }).fill('more space between homes')
+  await card.button('Send to chat').click()
+  await card.page.waitForFunction(() => window.chatMessage?.includes('more space between homes'))
+  assert.deepEqual((await card.context()).criteria, criteria)
   await card.close()
-
-  const fresh = await search(
-    {},
-    { type: 'refine', criteria: { ...criteria, keywords: ['quiet', 'walkable'] } },
-  )
-  const flexible = await mount(width, 'home_question', { searchId: fresh.searchId })
-  await flexible.button('Don’t care').click()
-  await flexible.frame.getByText('No minimum freeway distance', { exact: true }).waitFor()
-  await flexible.button('Grocery store').waitFor()
-  const unchanged = await flexible.context()
-  assert.equal(unchanged.confirmed, 43)
-  assert.deepEqual(unchanged.criteria, criteria)
-  assert.deepEqual(unchanged.inferred, ['walkable'])
-  await flexible.close()
 }
 
 async function questions(width) {
@@ -360,7 +367,7 @@ try {
   await unseenEdit()
   for (const width of [390, 1080]) {
     await lifestyle(width)
-    console.log('Pass', width, 'lifestyle cards, two successive filters, undo')
+    console.log('Pass', width, 'lifestyle previews, combined filters, undo and custom chat')
     await individualPin(width)
     await markers(width)
     console.log('Pass', width, 'stable map targets, exact property preview and unavailable imagery')

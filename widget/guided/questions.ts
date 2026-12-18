@@ -1,5 +1,6 @@
 import { numericAnswer } from '../../search/questions'
-import type { Action, Criteria, Result } from '../../contract'
+import { roadRanges, type Action, type Criteria, type Result } from '../../contract'
+import { roadLabel } from '../../search/distance'
 
 export type Question = {
   key: keyof Criteria
@@ -14,7 +15,7 @@ const priorityLabels: Record<string, string> = {
   maxPrice: 'Lower price',
   minSqft: 'More space',
   minYear: 'Newer homes',
-  minFreewayMiles: 'Farther from freeways',
+  minFreewayMiles: 'Farther from highways',
   minBeds: 'Bedrooms',
   minBaths: 'Bathrooms',
   cities: 'Preferred cities',
@@ -74,11 +75,14 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       kind: 'multi',
     },
     {
-      key: 'minFreewayMiles',
-      field: 'Freeway distance',
-      title: 'How far should homes be from a freeway?',
-      choices: [0.25, 0.5, 1, 2],
-      kind: 'number',
+      key:
+        criteria.minFreewayMiles != null || state.preferences.minFreewayMiles != null
+          ? 'minFreewayMiles'
+          : 'roadRange',
+      field: 'Highway distance',
+      title: 'How far do you want to live from the nearest highway?',
+      choices: [...roadRanges],
+      kind: 'single',
     },
     {
       key: 'weights',
@@ -90,7 +94,9 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       ),
       kind: 'multi',
       editOnly:
-        !!state.skipped?.includes('minFreewayMiles') &&
+        !!state.skipped?.some((key) => key === 'minFreewayMiles' || key === 'roadRange') &&
+        !criteria.roadRange &&
+        !state.preferences.roadRange &&
         !('minFreewayMiles' in state.preferences || 'minFreewayMiles' in criteria),
     },
     {
@@ -181,7 +187,11 @@ export function label(key: keyof Criteria, value: string | number) {
     )
   if (key === 'minSqft') return Number(value).toLocaleString('en-US') + '+ ft²'
   if (key === 'minBeds' || key === 'minBaths') return value + '+'
-  if (key === 'maxMiles' || key === 'minFreewayMiles') return value + ' mi'
+  if (key === 'roadRange' || key === 'minFreewayMiles') {
+    const range = roadRanges.find((r) => r === value)
+    return range ? roadLabel(range) : value + '+ mi'
+  }
+  if (key === 'maxMiles') return value + ' mi'
   if (key === 'proximity')
     return value === 'supermarket'
       ? 'Groceries'
@@ -206,7 +216,12 @@ export function promptAction(
     return
   const { key } = q
   let patch: Criteria
-  if (key === 'weights') {
+  if (key === 'roadRange' || key === 'minFreewayMiles') {
+    const roadRange = roadRanges.find((r) => r === first)
+    const minimum = numericAnswer('minFreewayMiles', first)
+    if (!roadRange && !minimum) return
+    patch = roadRange ? { roadRange } : { minFreewayMiles: minimum }
+  } else if (key === 'weights') {
     const previous = result.state.preferences
     const custom = choices.filter((choice) => !Object.hasOwn(priorityLabels, choice))
     const keywords = [...new Set([...(previous.keywords ?? []), ...custom])]

@@ -2,30 +2,48 @@ import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
 import { Check, Plus, Undo2, X } from 'lucide-react'
-import type { Action, Result } from '../../contract'
-import { answerQuestion, type ChatQuestion } from '../../search/questions'
+import { roadRanges, type Action, type Result, type RoadRange } from '../../contract'
+import { roadLabel } from '../../search/distance'
+import { answerQuestion, lifestylePreview, type ChatQuestion } from '../../search/questions'
 import { labels } from './BuyerProfile'
 import './question-card.css'
 
-type Props = { result: Result; question?: ChatQuestion; send: (action: Action) => void }
+type Props = {
+  result: Result
+  question?: ChatQuestion
+  send: (action: Action) => void
+  promptChat: (text: string) => void
+}
 const examples = {
+  lifestyle: 'e.g. More space between homes',
   condo: 'Enter a home type',
   types: 'Enter another type or feature',
   year: 'Earliest year, e.g. 1975',
   beds: 'Minimum bedrooms',
   budget: 'e.g. $1.8M',
   distance: 'Distance in miles',
-  quiet: 'Minimum miles from a freeway',
+  quiet: 'Minimum miles from a highway',
   walkable: 'Nearby place, e.g. tennis court',
 }
 
-function Choices({ result, question: q, send }: Props & { question: ChatQuestion }) {
+function Choices({ result, question: q, send, promptChat }: Props & { question: ChatQuestion }) {
   const [chosen, setChosen] = useState<string[]>([])
   const [custom, setCustom] = useState(false)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
+  const [range, setRange] = useState<RoadRange>()
+  const lifestyle = q.kind === 'lifestyle'
+  const freeway = chosen.includes('freeway')
   const other = custom && text.trim()
-  const values = other ? [...chosen, other] : chosen
+  const destinations = chosen.filter((v) => v !== 'freeway')
+  const placesFull = (result.criteria.proximity?.length ?? 0) + destinations.length >= 8
+  const values = lifestyle
+    ? chosen.map((v) => (v === 'freeway' && range ? roadLabel(range) : v))
+    : other
+      ? [...chosen, other]
+      : chosen
+  const preview = lifestylePreview(q, values)
+  const nearby = destinations.map((p) => (p === 'park' ? 'a park' : 'groceries')).join(' and ')
   const count =
     chosen.length && !other && q.options.every((o) => o.count != null)
       ? q.options.reduce((sum, option) => sum + (chosen.includes(option.label) ? option.count! : 0), 0)
@@ -40,7 +58,14 @@ function Choices({ result, question: q, send }: Props & { question: ChatQuestion
       className="answer"
       onSubmit={(e) => {
         e.preventDefault()
-        apply(values)
+        if (lifestyle && custom) {
+          const details = [
+            freeway && (range ? roadLabel(range) + ' from the nearest highway' : 'away from highways'),
+            nearby && 'within 0.5 mi of ' + nearby,
+            other,
+          ].filter(Boolean)
+          if (other) promptChat('By “quiet and walkable” I mean ' + details.join(', '))
+        } else apply(values)
       }}
     >
       <div className="between">
@@ -58,7 +83,28 @@ function Choices({ result, question: q, send }: Props & { question: ChatQuestion
       </div>
       <p className="muted">{q.detail}</p>
       <div className="choices">
-        {q.multiple ? (
+        {lifestyle ? (
+          q.options.map(({ label, near }) => {
+            const key = near ?? 'freeway'
+            const selected = chosen.includes(key)
+            return (
+              <Button
+                key={key}
+                size="md"
+                color="primary"
+                variant={selected ? 'solid' : 'outline'}
+                aria-pressed={selected}
+                disabled={!selected && !!near && placesFull}
+                onClick={() => {
+                  if (!near) setRange(undefined)
+                  setChosen(selected ? chosen.filter((v) => v !== key) : [...chosen, key])
+                }}
+              >
+                {label}
+              </Button>
+            )
+          })
+        ) : q.multiple ? (
           <>
             <select
               className="type-picker"
@@ -100,6 +146,7 @@ function Choices({ result, question: q, send }: Props & { question: ChatQuestion
           color="primary"
           variant="outline"
           aria-expanded={custom}
+          selected={custom}
           onClick={() => {
             setCustom(!custom)
             setInvalid(false)
@@ -109,7 +156,45 @@ function Choices({ result, question: q, send }: Props & { question: ChatQuestion
           Other
         </Button>
       </div>
-      {(custom || q.multiple) && (
+      {lifestyle && freeway && (
+        <div className="freeway-choice">
+          <strong>{q.distanceTitle}</strong>
+          <span className="muted">{q.distanceDetail}</span>
+          <div className="choices">
+            {roadRanges.map((option) => (
+              <Button
+                key={option}
+                size="md"
+                color="primary"
+                variant={range === option ? 'solid' : 'outline'}
+                aria-pressed={range === option}
+                onClick={() => setRange(option)}
+              >
+                {roadLabel(option)}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {preview && !custom && (
+        <div className="lifestyle-preview">
+          {nearby && (
+            <span className="muted">
+              Within 0.5 mi of {nearby} in a straight line. Walking routes are unverified.
+            </span>
+          )}
+          <div aria-live="polite">
+            {preview.count ? (
+              <Button type="submit" color="primary" size="md">
+                Show {preview.count} {preview.count === 1 ? 'home' : 'homes'}
+              </Button>
+            ) : (
+              <strong>No matches. Try another distance or remove a choice.</strong>
+            )}
+          </div>
+        </div>
+      )}
+      {(custom || (q.multiple && !lifestyle)) && (
         <div className="custom-answer">
           {custom && (
             <Input
@@ -126,8 +211,9 @@ function Choices({ result, question: q, send }: Props & { question: ChatQuestion
               }}
             />
           )}
-          <Button type="submit" color="primary" size="md" disabled={!values.length}>
-            Apply{count != null && ' · ' + count + (count === 1 ? ' match' : ' matches')}
+          <Button type="submit" color="primary" size="md" disabled={lifestyle ? !other : !values.length}>
+            {lifestyle ? 'Send to chat' : 'Apply'}
+            {count != null && ' · ' + count + (count === 1 ? ' match' : ' matches')}
           </Button>
         </div>
       )}
@@ -136,7 +222,7 @@ function Choices({ result, question: q, send }: Props & { question: ChatQuestion
   )
 }
 
-export function QuestionCard({ result, question, send }: Props) {
+export function QuestionCard({ result, question, send, promptChat }: Props) {
   const { state, criteria, confirmed } = result
   const prior = state.history?.[0]
   const [reply, setReply] = useState<{ revision: number; skip: string }>()
@@ -151,7 +237,6 @@ export function QuestionCard({ result, question, send }: Props) {
   const replies: Record<string, string> = {
     'answered:condo': 'Yes, include condos',
     'answered:year': 'Yes, include older homes',
-    'answered:quiet': 'No minimum freeway distance',
   }
   const summary = acknowledged
     ? (replies[reply.skip] ?? 'Dismissed · Edit anytime in Profile')
@@ -188,6 +273,7 @@ export function QuestionCard({ result, question, send }: Props) {
           key={state.revision}
           result={result}
           question={question}
+          promptChat={promptChat}
           send={(action) => {
             if (action.skip && !action.criteria) setReply({ revision: state.revision, skip: action.skip })
             send(action)
