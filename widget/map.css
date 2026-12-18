@@ -18,3 +18,40 @@
   z-index: 6;
   padding: 0 14px;
 }
+.home-choices {
+  padding: 12px;
+  background: var(--gray-0);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.home-choices button:first-child {
+  float: right;
+  text-decoration: underline;
+}
+.home-choices button[data-home-id] {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 8px 4px;
+  border-radius: 8px;
+}
+.home-choices button:is(:hover, :focus-visible) {
+  background: var(--soft);
+}
+@media (min-width: 800px) {
+  /* Keep the desktop map at its current size while the picker is open. */
+  .dash-content > .map-shell,
+  .dash-content > .home-choices {
+    grid-area: 1 / 1;
+  }
+  .dash-content > .home-choices {
+    align-self: end;
+    margin: 8px;
+    z-index: 1;
+  }
+}

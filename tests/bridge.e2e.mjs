@@ -35,7 +35,7 @@ try {
   assert.deepEqual(await p.evaluate(() => window.context.criteria), original)
   assert.equal(await p.evaluate(() => window.context.saved[0].id), id)
   await frame.getByRole('button', { name: 'Dashboard', exact: true }).click()
-  await frame.getByRole('navigation', { name: 'Dashboard' }).waitFor()
+  await frame.getByRole('button', { name: 'Saved 1', exact: true }).waitFor()
   // Hold a deselection until a newer chat edit has reached the widget.
   await p.evaluate(() => {
     window.delayAction = true

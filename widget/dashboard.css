@@ -9,15 +9,10 @@
   --wash: #14362f;
 }
 .dashboard .dash-top,
-.dash-brand,
-.dash-brand span,
-.dash-top nav,
-.dash-top nav button,
 .dash-tools,
-.dash-heading,
+.dash-pill,
 .dash-chips,
 .dash-chips button,
-.market,
 .text-link,
 .profile-next h3,
 .dashboard .restore {
@@ -26,105 +21,50 @@
 }
 .dashboard .dash-top {
   justify-content: space-between;
-  gap: 14px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 0;
-}
-.dash-brand {
-  font-size: 18px;
-  font-weight: 650;
-  gap: 9px;
-  letter-spacing: -0.04em;
-}
-.dash-brand span {
-  background: #116754;
-  color: white;
-  border-radius: 10px;
-  justify-content: center;
-  width: 31px;
-  height: 31px;
-}
-.dash-top nav {
-  gap: clamp(15px, 2.3vw, 32px);
-}
-.dash-top nav button {
-  position: relative;
-  height: 65px;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.dash-top nav button:hover,
-.dash-top nav button[aria-current] {
-  color: var(--pine);
-}
-.dash-top nav button[aria-current]::after {
-  content: '';
-  background: currentColor;
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  border-radius: 2px;
-}
-.dash-top nav b {
-  font-size: 11px;
-  border-radius: 12px;
-  padding: 1px 6px;
-  background: var(--wash);
-  color: var(--pine);
-}
-.dash-tools {
   gap: 8px;
-}
-.dash-heading {
-  justify-content: space-between;
-  gap: 12px;
-  margin: 22px 0 16px;
+  padding: 14px 0;
   flex-wrap: wrap;
 }
-.dashboard .dash-heading h2,
+.dash-tools {
+  gap: 6px;
+}
+.dashboard .dash-top h2,
 .dashboard .profile-layout h2,
 .dashboard .compare-page h2 {
   font-size: clamp(23px, 2.6vw, 30px);
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
-.dash-heading h2 span {
+.dash-top h2 span {
   color: var(--muted);
   font-weight: 450;
 }
-.dashboard .subtle,
-.market small {
+.dashboard .subtle {
   font-size: 13px;
   color: var(--muted);
   margin-top: 5px;
   line-height: 1.5;
 }
-.market {
-  gap: 22px;
+.dash-pill {
+  border-radius: 20px;
+  background: var(--soft);
 }
-.market > div + div {
-  border-left: 1px solid var(--line);
-  padding-left: 22px;
+.dashboard .dash-pill button {
+  background: transparent;
+  padding-right: 3px;
 }
-.market small,
-.market strong {
-  display: block;
-  margin: 0;
+.dashboard .dash-pill button + button {
+  padding: 8px 9px 8px 3px;
+  color: var(--muted);
 }
-.market strong {
-  font-size: 18px;
-  letter-spacing: -0.03em;
-  font-weight: 570;
-  margin-top: 1px;
+.dashboard .dash-pill button:hover {
+  color: var(--pine);
+  background: var(--soft);
 }
 .dash-chips {
   gap: 7px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .dash-chips button,
 .text-link {
@@ -344,19 +284,8 @@
   }
 }
 @media (max-width: 799px) {
-  .dashboard .dash-top {
-    padding-top: 12px;
-    gap: 3px;
-  }
-  .dash-top nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-around;
-    gap: 4px;
-  }
-  .dash-top nav button {
-    height: 45px;
-    font-size: 13px;
+  .dashboard .dash-top h2 {
+    font-size: 21px;
   }
   .dash-content,
   .dashboard .profile-layout {
@@ -373,21 +302,6 @@
   }
   .dashboard .profile-next {
     margin-top: 26px;
-  }
-  .dash-heading {
-    margin: 17px 0 12px;
-  }
-  .market {
-    gap: 14px;
-  }
-  .market > div + div {
-    padding-left: 14px;
-  }
-  .market small {
-    font-size: 12px;
-  }
-  .market strong {
-    font-size: 15px;
   }
   .dash-chips {
     gap: 5px;
@@ -406,37 +320,12 @@
   }
 }
 @media (max-width: 515px) {
-  .dash-top nav button svg {
-    display: none;
-  }
-  .dashboard .dash-heading {
-    align-items: flex-start;
-  }
-  .market {
-    width: 100%;
-    gap: 0;
-    flex-wrap: wrap;
-  }
-  .market > div {
-    display: flex;
-    gap: 5px;
-    align-items: baseline;
-  }
-  .market > div + div {
-    margin-left: 10px;
-    padding-left: 10px;
-  }
-  .market strong {
-    font-size: 13px;
-  }
-  .dashboard .dash-brand {
-    font-size: 17px;
-  }
   .dash-chips {
     flex-wrap: nowrap;
     overflow: auto;
     scrollbar-width: none;
   }
+  .dash-pill,
   .dash-chips button {
     flex-shrink: 0;
     white-space: nowrap;

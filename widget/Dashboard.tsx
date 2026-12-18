@@ -1,11 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import {
-  MapPinned,
   Heart,
-  Columns2,
-  UserRound,
-  House,
+  MapPinned,
   SlidersHorizontal,
   Undo2,
   Minimize2,
@@ -45,12 +42,6 @@ type Props = {
 }
 type Field = keyof Criteria | 'all'
 type Edit = (field: Field) => void
-const tabs = [
-  ['results', 'Explore', MapPinned],
-  ['profile', 'Profile', UserRound],
-  ['saved', 'Saved', Heart],
-  ['compare', 'Compare', Columns2],
-] as const
 const slots = [
   ['cities', 'Location', MapPin],
   ['maxPrice', 'Budget', Wallet],
@@ -59,13 +50,6 @@ const slots = [
   ['minSqft', 'Floor area', Ruler],
   ['near', 'Nearby', School],
 ] as const
-
-const money = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 2,
-})
 
 function Profile({ result, send, edit }: Pick<Props, 'result' | 'send'> & { edit: Edit }) {
   const { state, criteria } = result
@@ -182,8 +166,14 @@ function FilterDialog({
   send,
   field,
   close,
+  openProfile,
   edit,
-}: Pick<Props, 'result' | 'send'> & { field: Field; close: () => void; edit: Edit }) {
+}: Pick<Props, 'result' | 'send'> & {
+  field: Field
+  close: () => void
+  openProfile: () => void
+  edit: Edit
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
@@ -198,7 +188,12 @@ function FilterDialog({
       }}
     >
       <div>
-        <h2>Search filters</h2>
+        <div className="between">
+          <h2>Search filters</h2>
+          <button className="text-link" onClick={openProfile}>
+            Profile
+          </button>
+        </div>
         <Guidance
           key={field}
           initialField={field === 'all' ? undefined : field}
@@ -256,7 +251,7 @@ export default function Dashboard({
   undoHide,
   footer,
 }: Props) {
-  const { state, criteria, saved, areas } = result
+  const { state, criteria, saved } = result
   const [profile, setProfile] = useState(false)
   const [field, setField] = useState<Field>()
   // Chat can navigate away from Profile without a click in the dashboard.
@@ -267,12 +262,12 @@ export default function Dashboard({
     profile && state.mode === 'results' && !state.temporary && !state.selected ? 'profile' : state.mode
   const savedMode = tab === 'saved'
   const count = result.confirmed ?? 0
-  const city = areas?.length === 1 ? areas[0] : undefined
   const changes = count < 5 && !state.temporary ? flexibleChanges(result) : []
   const unsupported = [...outsideCoverage(criteria), ...outsideCoverage(state.preferences)]
   const prev = state.history?.[0]
-  const active = Object.entries(labels(criteria)).filter(([k, v]) => v && k !== 'weights')
-  const sales = savedMode ? saved.length : count
+  const active = Object.entries(labels(criteria)).filter(
+    ([k, v]) => v && k !== 'weights' && k !== 'cities' && v !== 'sold',
+  )
   const canEdit = !state.temporary
   const results = useRef<HTMLDivElement>(null)
   const position = useRef(0)
@@ -308,7 +303,7 @@ export default function Dashboard({
     target.addEventListener('scroll', save)
     return () => target.removeEventListener('scroll', save)
   }, [tab, storageKey, state.selected, state.activeTab])
-  function navigate(key: (typeof tabs)[number][0]) {
+  function navigate(key: 'profile' | 'results' | 'saved' | 'compare') {
     setProfile(key === 'profile')
     setField(undefined)
     const mode = key === 'profile' ? 'results' : key
@@ -317,31 +312,38 @@ export default function Dashboard({
   return (
     <main className="scout dashboard">
       <header className="dash-top">
-        <div className="dash-brand">
-          <span>
-            <House size={18} />
-          </span>
-          Home Scout
-        </div>
-        <nav aria-label="Dashboard">
-          {tabs.map(([key, name, Icon]) => (
-            <button
-              key={key}
-              disabled={key === 'profile' && !!state.temporary}
-              aria-current={tab === key ? 'page' : undefined}
-              onClick={() => navigate(key)}
-            >
-              <Icon size={16} />
-              {name}
-              {key === 'saved' && saved.length > 0 && <b>{saved.length}</b>}
-            </button>
-          ))}
-        </nav>
+        {tab === 'results' ? (
+          <h2>
+            {criteria.cities?.join(', ') || 'South Bay'}
+            <span>, CA</span>
+          </h2>
+        ) : (
+          <Button color="primary" variant="ghost" onClick={() => navigate('results')}>
+            <ArrowLeft /> Explore
+          </Button>
+        )}
         <div className="dash-tools">
           {canEdit && (
             <Button color="primary" variant="outline" size="md" onClick={() => setField('all')}>
               <SlidersHorizontal />
               Filters
+            </Button>
+          )}
+          {!savedMode && (
+            <Button color="primary" variant="outline" size="md" onClick={() => navigate('saved')}>
+              <Heart /> Saved {saved.length}
+            </Button>
+          )}
+          {savedMode && (
+            <Button
+              color="primary"
+              variant="outline"
+              size="md"
+              onClick={() =>
+                saved.length > 1 ? send({ type: 'compare', scope: 'saved' }) : navigate('compare')
+              }
+            >
+              Compare
             </Button>
           )}
           {exit && (
@@ -384,67 +386,37 @@ export default function Dashboard({
         </div>
       ) : (
         <>
-          {!state.activeTab && (
-            <div className="dash-heading">
-              <div>
-                <h2>
-                  {savedMode ? 'Saved homes' : criteria.cities?.join(', ') || 'South Bay'}
-                  {!savedMode && <span>, CA</span>}
-                </h2>
-                <p className="subtle" aria-live="polite">
-                  {sales.toLocaleString()} {savedMode ? 'saved' : 'matching'} {sales === 1 ? 'sale' : 'sales'}
-                  {!savedMode && (result.total ?? 0) > count
-                    ? ' · ' + ((result.total ?? 0) - count) + ' unverified'
-                    : ''}{' '}
-                  · Historical sales only
-                </p>
-              </div>
-              {!savedMode && city?.medianPrice != null && (
-                <div className="market">
-                  <div>
-                    <small>Median sale</small>
-                    <strong>{money.format(city.medianPrice)}</strong>
-                  </div>
-                  {city.middleHalf && (
-                    <div>
-                      <small>Middle 50%</small>
-                      <strong>{city.middleHalf.map((v) => money.format(v)).join(' – ')}</strong>
-                    </div>
-                  )}
-                </div>
-              )}
-              {savedMode && saved.length > 1 && (
-                <Button color="primary" onClick={() => send({ type: 'compare', scope: 'saved' })}>
-                  Compare {saved.length} homes
-                  <ArrowRight />
-                </Button>
-              )}
-            </div>
-          )}
           {!savedMode && canEdit && (
             <div className="dash-chips active-filters" aria-label="Active filters">
               {active.map(([key, value]) => {
                 const field = key as keyof Criteria
                 return (
-                  <button
+                  <div
+                    className="dash-pill"
                     key={key}
-                    aria-label={'Remove ' + value}
-                    onClick={() =>
-                      send({
-                        type: 'refine',
-                        remove: [field],
-                        skip: field,
-                        ...(field in state.preferences ? { preferences: state.preferences } : {}),
-                      })
-                    }
                     data-changed={
                       !!prev &&
                       state.revision === prev.revision + 1 &&
                       JSON.stringify(prev.base[field]) !== JSON.stringify(criteria[field])
                     }
                   >
-                    {value} <X size={14} aria-hidden />
-                  </button>
+                    <button aria-label={'Edit ' + value} onClick={() => setField(field)}>
+                      {value}
+                    </button>
+                    <button
+                      aria-label={'Remove ' + value}
+                      onClick={() =>
+                        send({
+                          type: 'refine',
+                          remove: [field],
+                          skip: field,
+                          ...(field in state.preferences ? { preferences: state.preferences } : {}),
+                        })
+                      }
+                    >
+                      <X size={14} aria-hidden />
+                    </button>
+                  </div>
                 )
               })}
               <button className="add-filter" onClick={() => setField('all')}>
@@ -464,14 +436,15 @@ export default function Dashboard({
               >
                 {details || (
                   <>
-                    <h3>
+                    <h3 aria-live="polite">
                       {savedMode
-                        ? 'Your shortlist'
+                        ? 'Saved homes · ' + saved.length
                         : !result.total
                           ? 'No matching sales'
-                          : result.offset
-                            ? 'More homes'
-                            : 'Matching homes'}
+                          : count.toLocaleString() + (count === 1 ? ' matching sale' : ' matching sales')}
+                      {!savedMode &&
+                        (result.total ?? 0) > count &&
+                        ' · ' + ((result.total ?? 0) - count) + ' unverified'}
                     </h3>
                     {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
                     {!result.total && !savedMode && (
@@ -495,6 +468,7 @@ export default function Dashboard({
           send={send}
           edit={setField}
           field={field}
+          openProfile={() => navigate('profile')}
           close={() => setField(undefined)}
         />
       )}
