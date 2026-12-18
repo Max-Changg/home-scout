@@ -186,3 +186,19 @@ it('opens an isolated thread dashboard or follows a specific search and its revi
     (await call('dashboard_status', { searchId: crypto.randomUUID() })).structuredContent.revision,
   ).toBeNull()
 })
+
+it('explains unsupported asking prices without erasing the current sales search', async () => {
+  const call = (name: string, args: object) => rpc('tools/call', { name, arguments: args })
+  const { searchId, revision } = (await call('home_dashboard', { criteria: { minBeds: 2 } }))
+    .structuredContent
+  const result = await call('home_search', {
+    type: 'refine',
+    searchId,
+    revision,
+    criteria: { priceType: 'asking' },
+  })
+  expect(result.isError).toBe(true)
+  expect(result.content[0].text).toMatch(/active listings/i)
+  const current = await call('home_dashboard', { searchId })
+  expect(current.structuredContent).toMatchObject({ revision, confirmed: 8, criteria: { minBeds: 2 } })
+})

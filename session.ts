@@ -212,6 +212,10 @@ function evaluate(homes: Home[], command: Command) {
     ? available.map((h) => ({ ...h, places: [...h.places, ...named] }))
     : available
   for (const filter of [action.criteria, action.preferences]) {
+    if (filter?.priceType === 'asking' && !homes.some((home) => home.priceType === 'asking'))
+      throw Error(
+        'Home Scout has historical sales only. Active listings and asking prices are unavailable. No filters were changed. Offer to search recorded sales instead.',
+      )
     if (filter?.budget && filter.maxPrice != null) throw Error('Use budget or maxPrice, not both.')
     if (filter?.similarTo && !homes.some((h) => h.id === filter.similarTo))
       throw Error('Select a home from this inventory to find similar sales.')
@@ -246,5 +250,5 @@ export function act(homes: Home[], command: Command) {
   }
   if (!last && sessions.size >= 500) sessions.delete(sessions.keys().next().value!)
   sessions.set(key, { state: result.state, offset: result.offset ?? 0, expires: now + 2 * 60 * 60 * 1000 })
-  return { searchId: key, result }
+  return { searchId: key, result, ...(stale && command.type === 'results' ? { resynced: true } : {}) }
 }

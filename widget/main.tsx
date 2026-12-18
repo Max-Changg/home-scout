@@ -2,9 +2,10 @@ import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
 import type { Action, Result } from '../contract'
 import App from './App'
+import { update, compare } from '../search/index'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { QuestionCard } from './guided/QuestionCard'
-type Packet = { searchId: string; result: Result }
+type Packet = { searchId: string; result: Result; resynced?: boolean }
 const root = createRoot(document.getElementById('root')!)
 const bridge = window.parent === window ? undefined : new Bridge({ name: 'Home Scout', version: '1.0.0' }, {})
 let packet: Packet | undefined
@@ -14,6 +15,8 @@ let card = false
 let inlineDashboard = false
 let error = ''
 let notice = ''
+const pending: Action[] = []
+let sendingPrompt = false
 const theme = matchMedia('(prefers-color-scheme: dark)')
 function appearance() {
   const ctx = bridge?.getHostContext()
@@ -27,7 +30,10 @@ function appearance() {
 // Suggested prompts are only sent after a click. Refresh this card’s context
 // first, since the dashboard may have moved on to another home or revision.
 async function promptChat(text: string) {
-  if (!bridge || !packet) return
+  if (!bridge || !packet || sendingPrompt || pending.length) return
+  sendingPrompt = true
+  notice = ''
+  render()
   try {
     const response = await bridge.callServerTool({
       name: 'home_search',
@@ -40,6 +46,9 @@ async function promptChat(text: string) {
     if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) return
   } catch {
     // Some hosts don't accept follow-up messages from an app.
+  } finally {
+    sendingPrompt = false
+    render()
   }
   notice = 'Ask in chat instead — “' + text + '”'
   render()
@@ -58,11 +67,25 @@ function ChatCard({ result }: { result: Result }) {
   else if (result.saved.length > 1) prompts.push(['Compare saved homes', 'Compare my saved homes.'])
   return (
     <div className="scout chat-card">
-      <QuestionCard result={result} question={result.question} send={send} />
+      {pending.length || sendingPrompt ? (
+        <div role="status" className="quick-progress">
+          {sendingPrompt
+            ? 'Sending to chat…'
+            : pending[0].skip && !pending[0].criteria
+              ? 'Updating your answers…'
+              : pending[0].criteria?.excludeTypes?.includes('Condo')
+                ? 'Excluding condos…'
+                : 'Updating matches…'}
+        </div>
+      ) : null}
+      <div hidden={!!pending.length || sendingPrompt}>
+        <QuestionCard result={result} question={result.question} send={send} />
+      </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
         {prompts.map(([label, text]) => (
           <Button
             key={label}
+            disabled={!!pending.length || sendingPrompt}
             color="secondary"
             variant="outline"
             size="sm"
@@ -75,9 +98,54 @@ function ChatCard({ result }: { result: Result }) {
     </div>
   )
 }
+// Use the same transitions as the server for facts already in this page.
+function preview(current: Result, action: Action): Result {
+  if (action.type === 'refine' && action.remove?.length) {
+    const state = update(current.state, action)
+    return { ...current, state, criteria: state.base }
+  }
+  if (!['saved', 'compare', 'results', 'select', 'open', 'close', 'save', 'unsave'].includes(action.type))
+    return current
+  const byId = new Map(
+    [
+      ...(current.pins ?? []).flatMap((pin) => pin.preview ?? []),
+      ...current.matches,
+      ...current.saved,
+      ...current.open,
+      ...current.compared,
+    ].map((m) => [m.home.id, m]),
+  )
+  if (current.selected) byId.set(current.selected.home.id, current.selected)
+  if (action.id && !byId.has(action.id)) return current
+  if (action.type === 'close' && !current.state.open.includes(action.id!)) return current
+  if (action.id && current.state.dismissed.includes(action.id)) return current
+  const state = update(current.state, action)
+  const resolve = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
+  const open = resolve(state.open)
+  const saved = resolve(state.saved)
+  const compared = state.scope === 'saved' ? saved : state.scope === 'open' ? open : resolve(state.ids ?? [])
+  const selected = state.selected ? byId.get(state.selected) : undefined
+  return {
+    ...current,
+    state,
+    open,
+    saved,
+    selected,
+    compared,
+    comparison: compare(compared, current.criteria, state.preferences),
+    ...(state.selected !== current.state.selected ? { comps: undefined, checklist: undefined } : {}),
+  }
+}
+
 function render() {
+  const visible = packet && !card ? pending.reduce(preview, packet.result) : packet?.result
   root.render(
     <>
+      {!!pending.length && !card && (
+        <div role="status" className="scout-progress">
+          {pending.at(-1)?.type === 'refine' ? 'Updating matches…' : 'Syncing…'}
+        </div>
+      )}
       {notice && (
         <div role="status" style={{ padding: 10, font: '14px system-ui' }}>
           {notice}
@@ -109,7 +177,7 @@ function render() {
         <App
           key={packet.searchId}
           searchId={packet.searchId}
-          result={packet.result}
+          result={visible!}
           send={send}
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
@@ -149,8 +217,6 @@ function receive(data: unknown) {
   return true
 }
 function feedback(action: Action) {
-  if (action.type === 'sync')
-    notice = 'Showing the latest search. Please repeat your change if it still applies.'
   if (action.resumeSaved) {
     const missing = action.resumeSaved.length - (packet?.result.saved.length ?? 0)
     notice = missing
@@ -160,50 +226,102 @@ function feedback(action: Action) {
   if (notice) render()
 }
 let queue = Promise.resolve()
+async function request(action: Action, current?: Packet, revision = current?.result.state.revision) {
+  const args = {
+    ...action,
+    ...(current && !action.resumeSaved ? { searchId: current.searchId, revision } : {}),
+  }
+  if (bridge) {
+    const response = await bridge.callServerTool({ name: 'home_search', arguments: args })
+    if (response.isError)
+      throw Error(
+        response.content[0]?.type === 'text' ? response.content[0].text : 'Could not update search.',
+      )
+    return { data: response._meta?.packet as Packet, context: response.structuredContent }
+  }
+  const response = await fetch('/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  })
+  const data = await response.json()
+  if (!response.ok) throw Error(data.error)
+  return { data: data as Packet, context: undefined }
+}
 function send(action: Action, automatic = false) {
-  // A queued edit must not inherit a newer revision that the user never saw.
   const source = packet
+  const edit = !!source && action.type !== 'sync'
+  // Reserve revisions only for local edits. A concurrent external change must
+  // never silently replace the filters the buyer actually saw.
+  const revision = source && source.result.state.revision + pending.length
+  if (edit) {
+    pending.push(action)
+    notice = ''
+    render()
+  }
+  function finish() {
+    const index = pending.indexOf(action)
+    if (index >= 0) pending.splice(index, 1)
+  }
   queue = queue
     .then(async () => {
-      notice = ''
-      const current = action.type === 'sync' ? packet : source
-      if (source && source.searchId !== packet?.searchId) return
-      const args = {
-        ...action,
-        ...(current && !action.resumeSaved
-          ? { searchId: current.searchId, revision: current.result.state.revision }
-          : {}),
+      if (source && source.searchId !== packet?.searchId) {
+        finish()
+        return render()
       }
-      if (bridge) {
-        const response = await bridge.callServerTool({ name: 'home_search', arguments: args })
-        if (response.isError)
-          throw Error(
-            response.content[0]?.type === 'text' ? response.content[0].text : 'Could not update search.',
-          )
-        if (!receive(response._meta?.packet)) return
-        if (!automatic) feedback(action)
+      if (edit && !pending.includes(action)) return
+      let reply
+      try {
+        reply = await request(action, source, revision)
+      } catch (err) {
+        if (!(err instanceof Error && err.message.includes('Search changed') && source && edit)) throw err
+        const latest = await request({ type: 'sync' }, source)
+        const before = source.result
+        const now = latest.data.result
+        // A tab switch or save doesn't invalidate an answer. Never replay it over
+        // an edited filter or a question about a different property.
+        if (
+          card &&
+          action.type === 'refine' &&
+          before.question &&
+          before.question.key === now.question?.key &&
+          before.question.detail === now.question.detail &&
+          JSON.stringify(before.criteria) === JSON.stringify(now.criteria) &&
+          JSON.stringify(before.state.preferences) === JSON.stringify(now.state.preferences)
+        ) {
+          reply = await request(action, latest.data)
+        } else {
+          pending.length = 0
+          reply = latest
+          notice = card
+            ? 'This question no longer applies. Your filters are unchanged.'
+            : 'That edit wasn’t applied. Your current filters are shown.'
+        }
+      }
+      finish()
+      if (source && source.searchId !== packet?.searchId) return render()
+      // A refreshed result may have the revision we predicted without applying
+      // the navigation. Later queued actions then refer to unseen filters.
+      if (
+        edit &&
+        pending.length &&
+        (reply.data.resynced || reply.data.result.state.revision !== revision! + 1)
+      ) {
+        pending.length = 0
+        notice = 'Kept your latest filters. Pending changes were not applied.'
+      }
+      if (!receive(reply.data)) return render()
+      if (!automatic) feedback(action)
+      if (bridge && reply.context)
         await bridge
-          .updateModelContext({ structuredContent: response.structuredContent as Record<string, unknown> })
+          .updateModelContext({ structuredContent: reply.context as Record<string, unknown> })
           .catch(() => {
             error = 'Chat context unavailable. Refer to the home by address.'
             render()
           })
-      } else {
-        const response = await fetch('/action', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(args),
-        })
-        const data = await response.json()
-        if (!response.ok) throw Error(data.error)
-        if (receive(data)) feedback(action)
-      }
     })
     .catch((err) => {
-      if (err.message?.includes('Search changed') && action.type !== 'sync') {
-        send({ type: 'sync' })
-        return
-      }
+      pending.length = 0
       error = err.message?.includes('expired')
         ? 'This search expired.'
         : 'Couldn’t update your search. Check the connection and try again.'
@@ -215,6 +333,8 @@ appearance()
 if (bridge) {
   bridge.ontoolresult = (response) => {
     try {
+      const next = response._meta?.packet as Packet | undefined
+      if (packet && next && packet.searchId !== next.searchId) pending.length = 0
       if (response._meta?.dashboard) panel = true
       if (response._meta?.question) card = true
       if (receive(response._meta?.packet) && panel && response.structuredContent) {
@@ -240,6 +360,7 @@ if (bridge) {
       card ||
       (!panel && !expanded && !inlineDashboard) ||
       document.hidden ||
+      pending.length > 0 ||
       checking ||
       error ||
       !current

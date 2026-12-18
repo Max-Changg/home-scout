@@ -61,6 +61,118 @@ async function mount(width, tool, initial) {
   return { page, frame, button, context, close }
 }
 
+// Hold the MCP response to distinguish local feedback from a fast backend.
+async function immediate(width) {
+  const panel = await mount(width, 'home_dashboard', { criteria })
+  const { page, button, frame, context } = panel
+  await frame.locator('.summary').first().waitFor()
+  const { searchId } = await context()
+  const card = await mount(width, 'home_question', { searchId })
+  await card.button('No').waitFor()
+  const hold = async (p) =>
+    p.evaluate(() => {
+      window.delayAction = true
+      delete window.releaseAction
+    })
+  const release = async (p) => {
+    await p.waitForFunction(() => !!window.releaseAction)
+    await p.evaluate(() => window.releaseAction())
+  }
+  await hold(page)
+  await button('Saved').click()
+  await frame.getByText('Start your shortlist').waitFor({ timeout: 450 })
+  await button('Compare').click()
+  await button('Choose homes').waitFor({ timeout: 450 })
+  await button('Explore').click()
+  await frame.locator('.summary').first().waitFor({ timeout: 450 })
+  await release(page)
+  await page.waitForFunction(() => window.context.mode === 'results' && window.context.revision === 4)
+  // The card is now three revisions behind, but the question is identical.
+  await hold(card.page)
+  await card.button('No').click()
+  await card.frame.getByText('Excluding condos…').waitFor({ timeout: 450 })
+  await release(card.page)
+  await card.page.waitForFunction(() => window.context?.confirmed === 19)
+  assert.doesNotMatch(await card.frame.locator('body').innerText(), /repeat your change|no longer applies/i)
+  await frame.getByText(/19 matching sales/).waitFor()
+  await card.close()
+  assert.equal(await button('View profile').count(), 0)
+  await button('Remove Near school').click()
+  await page.waitForFunction(() => !window.context.criteria.near)
+  assert.equal((await context()).criteria.maxMiles, undefined)
+  assert.equal((await context()).criteria.maxPrice, 2e6)
+  await button('Add filter').click()
+  await frame.getByRole('dialog').waitFor()
+  await panel.close()
+}
+
+async function markers(width) {
+  const { page, button, frame, context, close } = await mount(width, 'home_dashboard', { criteria })
+  const group = frame.locator('.scout-cluster').first()
+  await group.waitFor()
+  const baseline = await context()
+  const count = await group.textContent()
+  const size = async () => group.evaluate((el) => [el.offsetWidth, el.offsetHeight])
+  const original = await size()
+  assert.deepEqual(original, [34, 34])
+  await group.click()
+  await frame.getByRole('heading', { name: count + ' homes here' }).waitFor({ timeout: 450 })
+  assert.equal((await context()).revision, baseline.revision)
+  await frame.locator('button[aria-label^="Save "]').first().click()
+  await page.waitForFunction(() => window.context?.saved.length === 1)
+  await frame.getByRole('heading', { name: count + ' homes here' }).waitFor({ timeout: 650 })
+  const first = frame.locator('.summary').first()
+  const address = await first.locator('.address').textContent()
+  await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
+  await page.evaluate(() => (window.delayAction = true))
+  await first.click()
+  await button('Open home').waitFor({ timeout: 450 })
+  assert.equal(await frame.locator('.detail .address').textContent(), address)
+  await page.waitForFunction(() => !!window.releaseAction)
+  await page.evaluate(() => window.releaseAction())
+  await frame.locator('.property-photo').waitFor({ state: 'detached' })
+  await frame.getByText('Street View nearby').waitFor()
+  await button('Back to homes').click()
+  await group.waitFor()
+  await frame.locator('.maplibregl-ctrl-zoom-in').click()
+  await button('Search this area').waitFor()
+  assert.deepEqual(await size(), original)
+  assert.deepEqual((await context()).criteria, criteria)
+  await close()
+}
+async function individualPrice(width) {
+  const { page, frame, button, close } = await mount(width, 'home_dashboard', {
+    criteria: { cities: ['Cupertino'], maxPrice: 450000 },
+  })
+  const pin = frame.locator('.home-pin:not(.crowded)').first()
+  await pin.waitFor()
+  const address = await pin.getAttribute('title')
+  assert.ok((await pin.evaluate((el) => el.offsetHeight)) < 44)
+  await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
+  await page.evaluate(() => (window.delayAction = true))
+  await pin.click()
+  await button('Open home').waitFor({ timeout: 450 })
+  assert.ok((await frame.locator('.detail .address').textContent()).startsWith(address))
+  await page.waitForFunction(() => !!window.releaseAction)
+  await page.evaluate(() => window.releaseAction())
+  await close()
+}
+
+async function unseenEdit() {
+  const { page, frame, context, button, close } = await mount(1080, 'home_dashboard', { criteria })
+  await button('Saved').click()
+  await page.waitForFunction(() => window.context?.mode === 'saved')
+  const changed = await search(await context(), { type: 'refine', criteria: { maxPrice: 1.5e6 } })
+  await page.evaluate(() => (window.delayAction = true))
+  await button('Explore').click()
+  await button('Remove Up to $2,000,000').click()
+  await page.waitForFunction(() => !!window.releaseAction)
+  await page.evaluate(() => window.releaseAction())
+  await frame.locator('.scout-progress').waitFor({ state: 'detached' })
+  const actual = await search(changed, { type: 'sync' })
+  assert.equal(actual.criteria.maxPrice, 1.5e6)
+  await close()
+}
 async function questions(width) {
   const initial = await search()
   const { searchId } = initial
@@ -154,7 +266,7 @@ async function properties(width) {
   assert.equal(cheaper.temporary, undefined)
   assert.equal(cheaper.activeTab, first.id)
   await frame.getByText('Outside your current filters').waitFor()
-  assert.equal(await button('Up to $1,500,000').getAttribute('data-changed'), 'true')
+  assert.equal(await button('Remove Up to $1,500,000').getAttribute('data-changed'), 'true')
   await frame.getByText(cheaper.selected.conflicts[0], { exact: true }).first().waitFor()
   await page.waitForFunction(() => window.context.confirmed === 17)
   await panel.close()
@@ -196,7 +308,13 @@ async function properties(width) {
 }
 
 try {
+  await unseenEdit()
   for (const width of [390, 1080]) {
+    await individualPrice(width)
+    await markers(width)
+    console.log('Pass', width, 'stable map targets, exact property preview and unavailable imagery')
+    await immediate(width)
+    console.log('Pass', width, 'immediate navigation, pending answer and safe stale-card recovery')
     await questions(width)
     console.log('Pass', width, 'chat card, profile sync, multiple types, undo, dismiss and custom answer')
     await properties(width)

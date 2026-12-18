@@ -41,13 +41,16 @@ function groupPins(matches: Match[], bounds: Bounds): Pin[] {
   return regions.map(({ items: group, box }) => {
     const { home, unknown } = group[0]
     const { id, price, address, lat, lng } = home
-    if (group.length === 1) return { lat, lng, id, price, address, count: 1, unknown: !!unknown.length }
+    if (group.length === 1)
+      return { lat, lng, id, price, address, preview: group, count: 1, unknown: !!unknown.length }
 
     return {
       lat: (box.south + box.north) / 2,
       lng: (box.east + box.west) / 2,
       count: group.length,
       bounds: box,
+      // Only send a few nearby rows per group, even on a region-wide search.
+      preview: group.slice(0, 4),
     }
   })
 }

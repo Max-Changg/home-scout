@@ -125,6 +125,33 @@ function Save({ home, saved, send }: { home: Home; saved: boolean; send: Send })
   )
 }
 
+function PropertyPhoto({ home }: { home: Home }) {
+  const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
+  if (failed) return null
+  const { lat, lng } = home
+  const box = [lng - 0.00065, lat - 0.00029, lng + 0.00065, lat + 0.00029].map((n) => n.toFixed(6)).join(',')
+  const src =
+    home.image ??
+    'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=' +
+      box +
+      '&bboxSR=4326&imageSR=3857&format=jpg&size=480,270&f=image'
+  return (
+    <figure className="property-photo">
+      <img
+        src={src}
+        referrerPolicy="no-referrer"
+        alt={home.image ? home.address : 'Aerial view of the area near ' + home.address}
+        onError={() => setFailed(true)}
+        onLoad={() => setReady(true)}
+      />
+      <figcaption>
+        {ready ? (home.image ? 'Property photo' : 'Aerial view nearby · USDA / USGS') : 'Loading image…'}
+      </figcaption>
+    </figure>
+  )
+}
+
 function Details({
   result,
   match,
@@ -162,7 +189,11 @@ function Details({
           </Button>
           <Save home={home} saved={saved} send={send} />
         </div>
-        {home.image && <img src={home.image} alt={home.address} />}
+        {dashboard ? (
+          <PropertyPhoto home={home} />
+        ) : (
+          home.image && <img src={home.image} alt={home.address} />
+        )}
         <Facts home={home} />
         <div className="muted">
           {[home.type, home.year && 'Built in ' + home.year, home.date].filter(Boolean).join(' · ')}
@@ -378,9 +409,17 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
       : verified < total
         ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
         : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
-  const select = (id: string) => send({ type: 'select', id })
+  const [picked, setPicked] = useState<string>()
+  const group =
+    fullscreen && state.mode === 'results' && !selected && picked
+      ? result.pins?.find((pin) => JSON.stringify(pin.bounds) === picked)
+      : undefined
+  const select = (id: string) => {
+    setPicked(undefined)
+    send({ type: 'select', id })
+  }
   const page = isSaved ? saved : rows.slice(0, 12)
-  const visible = fullscreen ? page : page.slice(0, limit)
+  const visible = group?.preview ?? (fullscreen ? page : page.slice(0, limit))
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !compare && !selected && !state.temporary
   const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
@@ -409,6 +448,10 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
       state={state}
       criteria={criteria}
       select={select}
+      group={group}
+      showGroup={
+        fullscreen ? (pin) => setPicked(group === pin ? undefined : JSON.stringify(pin.bounds)) : undefined
+      }
     />
   )
   const details = selected && (
@@ -428,7 +471,7 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
         const { home } = match
         return (
           <div key={home.id}>
-            {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
+            {!group && !isSaved && offset + i === verified && <h3>Needs verification</h3>}
             <article className="row">
               <button className="summary" onClick={() => select(home.id)}>
                 {home.image && <img src={home.image} alt="" />}
@@ -445,41 +488,57 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
           </div>
         )
       })}
-      {visible.length < page.length && (
+      {!group && visible.length < page.length && (
         <Button color="primary" variant="outline" size="lg" block onClick={() => setLimit(limit + 6)}>
           Show more homes
         </Button>
       )}
-      {!isSaved && (offset > 0 || offset + page.length < total) && visible.length === page.length && (
-        <div className="between pagination">
-          <Button
-            color="primary"
-            variant="outline"
-            disabled={!offset}
-            onClick={() => {
-              setLimit(3)
-              send({ type: 'results', offset: Math.max(0, offset - 12) })
-            }}
-          >
-            Previous
-          </Button>
-          <span>
-            {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
-            {total.toLocaleString()}
-          </span>
-          <Button
-            color="primary"
-            variant="outline"
-            disabled={offset + page.length >= total}
-            onClick={() => {
-              setLimit(3)
-              send({ type: 'results', offset: offset + 12 })
-            }}
-          >
-            Next
-          </Button>
-        </div>
+      {group && group.count > visible.length && (
+        <Button
+          block
+          color="primary"
+          variant="outline"
+          onClick={() => {
+            send({ type: 'refine', criteria: { bounds: group.bounds }, offset: 0 })
+            setPicked(undefined)
+          }}
+        >
+          Search this area · {group.count.toLocaleString('en-US')} homes
+        </Button>
       )}
+      {!group &&
+        !isSaved &&
+        (offset > 0 || offset + page.length < total) &&
+        visible.length === page.length && (
+          <div className="between pagination">
+            <Button
+              color="primary"
+              variant="outline"
+              disabled={!offset}
+              onClick={() => {
+                setLimit(3)
+                send({ type: 'results', offset: Math.max(0, offset - 12) })
+              }}
+            >
+              Previous
+            </Button>
+            <span>
+              {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
+              {total.toLocaleString()}
+            </span>
+            <Button
+              color="primary"
+              variant="outline"
+              disabled={offset + page.length >= total}
+              onClick={() => {
+                setLimit(3)
+                send({ type: 'results', offset: offset + 12 })
+              }}
+            >
+              Next
+            </Button>
+          </div>
+        )}
     </>
   )
   const undoHide = (
@@ -506,6 +565,8 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
         map={selected || rows.length ? map : null}
         details={details}
         list={list}
+        group={group}
+        closeGroup={() => setPicked(undefined)}
         undoHide={undoHide}
         comparison={<Comparison result={result} send={send} />}
         footer={footer}

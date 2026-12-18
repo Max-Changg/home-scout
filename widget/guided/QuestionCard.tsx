@@ -138,7 +138,7 @@ export function QuestionCard({ result, question, send }: Props) {
   const { state, criteria, confirmed } = result
   const prior = state.history?.[0]
   const [reply, setReply] = useState<{ revision: number; skip: string }>()
-  const acknowledged = reply && state.revision === reply.revision + 1 && state.skipped?.includes(reply.skip)
+  const acknowledged = reply && state.revision > reply.revision && state.skipped?.includes(reply.skip)
   const before = labels(prior?.base ?? {})
   const changed = Object.entries(labels(criteria)).flatMap(([field, label]) => {
     if (!prior || prior.revision + 1 !== state.revision || before[field as keyof typeof before] === label)
