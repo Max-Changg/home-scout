@@ -22,6 +22,28 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
   const next = { ...criteria }
   for (const key of remove ?? []) delete next[key]
   Object.assign(next, patch)
+  if (patch?.budget) delete next.maxPrice
+  if (patch?.maxPrice != null) delete next.budget
+  if (patch?.anyProximity) {
+    const options = patch.anyProximity.map((place) => ({ ...place, near: amenity(place.near) }))
+    next.anyProximity = options.filter(
+      (place, i) =>
+        options.findIndex((p) => norm(p.near) === norm(place.near) && p.maxMiles === place.maxMiles) === i,
+    )
+  }
+  if (patch?.excludeTypes)
+    next.excludeTypes = [...new Set(patch.excludeTypes.map((value) => propertyType(value) ?? value))]
+  if (patch?.keywords) {
+    const excluded: string[] = []
+    next.keywords = patch.keywords.filter((keyword) => {
+      const negative = keyword.trim().match(/^(?:no|exclude|without)\s+(.+)$/i)
+      const type = negative && propertyType(negative[1])
+      if (type) excluded.push(type)
+      return !type
+    })
+    if (excluded.length) next.excludeTypes = [...new Set([...(next.excludeTypes ?? []), ...excluded])]
+    if (!next.keywords.length) delete next.keywords
+  }
   if (patch?.states) next.states = patch.states.map((name) => (norm(name) === 'california' ? 'CA' : name))
   if (patch?.near) next.near = amenity(patch.near)
   if (patch?.proximity)
@@ -141,7 +163,13 @@ function propertyType(value: string) {
 // A number refers to a specific proximity constraint in criteria.proximity.
 type Constraint = keyof Criteria | number
 
-function evaluate(home: Home, criteria: Criteria, preferences: Criteria, reference?: Home) {
+function evaluate(
+  home: Home,
+  criteria: Criteria,
+  preferences: Criteria,
+  byId: Map<string, Home>,
+  reference?: Home,
+) {
   const match: Match = { home, reasons: [], unknown: [], conflicts: [] }
   let score = 0
   // One failed condition can be relaxed. Two distinct failures cannot be fixed by one edit.
@@ -151,10 +179,14 @@ function evaluate(home: Home, criteria: Criteria, preferences: Criteria, referen
     else if (blocker !== key) blocker = null
   }
   function assess(c: Criteria, required: boolean) {
+    function weight(key: Constraint) {
+      const weights: Record<string, number | undefined> | undefined = c.weights
+      return required ? 1 : (weights?.[typeof key === 'number' ? 'proximity' : key] ?? 1)
+    }
     function check(key: Constraint, passes: boolean | null, label: string) {
       if (passes) {
         if (!match.reasons.includes(label)) match.reasons.push(label)
-        if (!required) score++
+        if (!required) score += weight(key)
       } else if (required) {
         failed(key)
         if (passes === null) {
@@ -207,6 +239,73 @@ function evaluate(home: Home, criteria: Criteria, preferences: Criteria, referen
         check('keywords', exact ? true : null, keyword)
       }
     }
+    if (c.excludeTypes?.length) {
+      const actual = home.type && propertyType(home.type)
+      for (const excluded of c.excludeTypes) {
+        const type = propertyType(excluded)
+        check(
+          'excludeTypes',
+          actual && type ? type !== actual : null,
+          type && actual ? actual : 'Exclude ' + excluded,
+        )
+      }
+    }
+    if (c.budget) {
+      const { target, ceiling, minBeds } = c.budget
+      const price = home.priceType === 'unknown' ? null : home.price
+      if (price == null) check('budget', null, 'Price')
+      else if (price <= target) {
+        check('budget', true, 'Within target of $' + numbers.format(target))
+        score += weight('budget')
+      } else if (price > ceiling) check('budget', false, 'Over $' + numbers.format(ceiling) + ' ceiling')
+      else if (minBeds != null && home.beds == null) check('budget', null, 'Bedrooms above target')
+      else {
+        const allowed = minBeds == null || home.beds! >= minBeds
+        check(
+          'budget',
+          allowed,
+          allowed
+            ? '$' +
+                numbers.format(price - target) +
+                ' above target' +
+                (minBeds ? ' · ' + home.beds + ' beds' : '')
+            : 'Need ' + minBeds + '+ beds above target',
+        )
+      }
+    }
+    if (c.relativeTo) {
+      const { id, minSavings, minExtraSqft } = c.relativeTo
+      const ref = byId.get(id)!
+      if (home.id === id) check('relativeTo', false, 'Reference home')
+      else {
+        if (minSavings != null) {
+          const delta =
+            ref.price != null &&
+            home.price != null &&
+            home.priceType !== 'unknown' &&
+            home.priceType === ref.priceType
+              ? ref.price - home.price
+              : null
+          check(
+            'relativeTo',
+            delta === null ? null : delta >= minSavings,
+            delta === null
+              ? 'Comparable price'
+              : '$' + numbers.format(Math.abs(delta)) + (delta < 0 ? ' above ' : ' below ') + ref.address,
+          )
+        }
+        if (minExtraSqft != null) {
+          const delta = ref.sqft != null && home.sqft != null ? home.sqft - ref.sqft : null
+          check(
+            'relativeTo',
+            delta === null ? null : delta >= minExtraSqft,
+            delta === null
+              ? 'Comparable size'
+              : Math.abs(delta) + ' sq ft ' + (delta < 0 ? 'smaller' : 'larger') + ' than ' + ref.address,
+          )
+        }
+      }
+    }
     if (c.priceType)
       check(
         'priceType',
@@ -227,11 +326,17 @@ function evaluate(home: Home, criteria: Criteria, preferences: Criteria, referen
         home.downstairs == null ? null : home.downstairs === c.downstairs,
         home.downstairs === false ? 'No downstairs bedroom' : 'Downstairs bedroom',
       )
-    function proximity(key: Constraint, name: string, distance: number, limit?: number) {
+    function proximity(
+      key: Constraint,
+      name: string,
+      distance: number,
+      limit?: number,
+      priority: Constraint = key,
+    ) {
       const passes = limit === undefined || distance <= limit
       const label = distance.toFixed(2) + ' mi to ' + name + ' (straight line)'
       if (passes) {
-        score += 1 / (1 + distance)
+        score += weight(priority) / (1 + distance)
         if (!match.reasons.includes(label)) match.reasons.unshift(label)
       } else if (required) {
         failed(key)
@@ -240,17 +345,49 @@ function evaluate(home: Home, criteria: Criteria, preferences: Criteria, referen
     }
     function nearby(near: string, limit?: number, index?: number) {
       const place = nearest(home, near)
-      if (place) proximity(index ?? 'maxMiles', place.name, place.distance, limit)
+      if (place) proximity(index ?? 'maxMiles', place.name, place.distance, limit, index ?? 'near')
       else check(index ?? 'near', null, 'Distance to ' + near)
+    }
+    if (c.anyProximity?.length) {
+      let best: ReturnType<typeof nearest>
+      let missing = false
+      for (const option of c.anyProximity) {
+        const place = nearest(home, option.near)
+        if (!place) missing = true
+        else if (
+          (option.maxMiles == null || place.distance <= option.maxMiles) &&
+          (!best || place.distance < best.distance)
+        )
+          best = place
+      }
+      if (best) proximity('anyProximity', best.name, best.distance)
+      else
+        check(
+          'anyProximity',
+          missing ? null : false,
+          'Distance to ' + c.anyProximity.map((p) => p.near).join(' or '),
+        )
     }
     if (c.near) nearby(c.near, c.maxMiles)
     c.proximity?.forEach((p, index) => nearby(p.near, p.maxMiles, index))
     if (c.maxMiles !== undefined && !c.near && !c.anchor)
       check('maxMiles', null, 'Distance requires a destination')
-    if (c.anchor) proximity('maxMiles', c.anchor.name, miles(home, c.anchor), c.maxMiles)
+    if (c.anchor) proximity('maxMiles', c.anchor.name, miles(home, c.anchor), c.maxMiles, 'anchor')
   }
   assess(criteria, true)
   assess(preferences, false)
+  // Bounded scores let directional priorities work without turning them into cutoffs.
+  const w = preferences.weights
+  if (w) {
+    if (w.maxPrice && preferences.maxPrice == null && home.price != null && home.priceType !== 'unknown')
+      score += w.maxPrice / (1 + home.price / 1500000)
+    if (w.minSqft && preferences.minSqft == null && home.sqft)
+      score += (w.minSqft * home.sqft) / (home.sqft + 1500)
+    if (w.minYear && preferences.minYear == null && home.year)
+      score += w.minYear * Math.max(0, (home.year - 1800) / 250)
+    if (w.minFreewayMiles && preferences.minFreewayMiles == null && home.freewayMiles != null)
+      score += (w.minFreewayMiles * home.freewayMiles) / (1 + home.freewayMiles)
+  }
   if (reference && (criteria.similarTo || home.id !== reference.id)) {
     if (home.id === reference.id) {
       match.conflicts.push('Reference home')
@@ -290,6 +427,7 @@ function compare(saved: Match[], criteria: Criteria, preferences: Criteria): Res
   for (const filters of [criteria, preferences]) {
     if (filters.near) destinations.add(filters.near)
     for (const { near } of filters.proximity ?? []) destinations.add(near)
+    for (const { near } of filters.anyProximity ?? []) destinations.add(near)
   }
   for (const near of destinations) {
     row(near + ' (straight line)', (h) => {
@@ -322,6 +460,11 @@ function relax(
   dismissed: Set<string>,
 ): Result['alternatives'] {
   const labels: Record<keyof Criteria, string> = {
+    budget: 'Any budget',
+    anyProximity: 'Drop nearby alternatives',
+    excludeTypes: 'Include excluded home types',
+    relativeTo: 'Remove reference comparison',
+    weights: 'Remove ranking weights',
     proximity: 'Drop distance limits',
     similarTo: 'Remove reference home',
     bounds: 'Search beyond this map',
@@ -383,7 +526,10 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
   const referenceId = criteria.similarTo ?? state.preferences.similarTo
   const reference = referenceId ? byId.get(referenceId) : undefined
   if (referenceId && !reference) throw new Error('Unknown reference home ID')
-  const ranked = homes.map((home) => evaluate(home, criteria, state.preferences, reference))
+  for (const c of [criteria, state.preferences]) {
+    if (c.relativeTo && !byId.has(c.relativeTo.id)) throw Error('Unknown reference home ID')
+  }
+  const ranked = homes.map((home) => evaluate(home, criteria, state.preferences, byId, reference))
   const dismissed = new Set(state.dismissed)
   const ordered = ranked
     .filter(({ match }) => !match.conflicts.length && !dismissed.has(match.home.id))

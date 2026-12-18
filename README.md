@@ -61,3 +61,7 @@ Historical sales © [RealEstateDataset.com](https://realestatedataset.com), filt
 ### Returning to a search
 
 Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. An outdated edit, removal or save of a newly hidden home refreshes the widget and asks you to repeat the change. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
+
+### Flexible searches
+
+“Three bedrooms, up to $2M, or $2.3M for four bedrooms” combines `minBeds: 3` with `budget: {target: 2000000, ceiling: 2300000, minBeds: 4}`. A budget without the bedroom condition favors sales below target, with the ceiling as the limit. Use `excludeTypes` for unwanted property types, `proximity` for all requested places and `anyProximity` for alternatives. Use `relativeTo` with a home ID and a minimum saving or extra floor area. Preference weights run from 1 to 5. Open Edit filters to change conditions.

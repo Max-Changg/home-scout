@@ -21,7 +21,31 @@ export type Home = {
   freewayMiles?: number | null
 }
 export type Bounds = { west: number; east: number; south: number; north: number }
+export const weightedFields = [
+  'maxPrice',
+  'minSqft',
+  'minYear',
+  'minFreewayMiles',
+  'minBeds',
+  'minBaths',
+  'maxYear',
+  'cities',
+  'keywords',
+  'downstairs',
+  'near',
+  'anchor',
+  'proximity',
+  'anyProximity',
+  'excludeTypes',
+  'relativeTo',
+  'budget',
+] as const
 export type Criteria = {
+  budget?: { target: number; ceiling: number; minBeds?: number }
+  excludeTypes?: string[]
+  anyProximity?: { near: string; maxMiles?: number }[]
+  relativeTo?: { id: string; minExtraSqft?: number; minSavings?: number }
+  weights?: Partial<Record<(typeof weightedFields)[number], number>>
   proximity?: { near: string; maxMiles?: number }[]
   similarTo?: string
   bounds?: Bounds
