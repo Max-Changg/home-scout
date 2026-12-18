@@ -8,12 +8,13 @@ import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
 const uri = 'ui://home-scout/map-v10.html'
 const dashboardUri = 'ui://home-scout/dashboard-v3.html'
-const questionUri = 'ui://home-scout/question-v2.html'
+const questionUri = 'ui://home-scout/question-v3.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const resources = [...domains, 'https://imagery.nationalmap.gov', 'blob:']
 const guidance =
   'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
+  'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not guess distance limits, noise or walking access. Use home_question for clarification. ' +
   coverageNote +
   ' Stated filters are requirements. Only explicitly flexible criteria go in preferences. Use near school, elementary school, middle school or high school. Use excludeTypes for no condos, keywords for accepted home types (OR), anyProximity for OR and proximity for AND. Use budget for a flexible ceiling, relativeTo for cheaper or larger than a home and equal weights for explicit sorting directions. Never silently weaken filters.'
 const answer =
@@ -173,8 +174,12 @@ export function handler(homes: Home[], html: string) {
               : question
                 ? 'Call home_question once with this searchId to offer the next useful choice. Do not repeat it in prose.'
                 : 'When useful, offer a concrete tradeoff from alternatives or a next step.'
+        const clarification =
+          question?.kind === 'quiet' || question?.kind === 'walkable'
+            ? 'The lifestyle request is unconfirmed. Do not claim these homes are quiet or walkable. '
+            : ''
         return {
-          content: [{ type: 'text' as const, text: answer + next }],
+          content: [{ type: 'text' as const, text: answer + clarification + next }],
           structuredContent:
             view === 'question'
               ? {

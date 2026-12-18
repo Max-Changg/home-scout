@@ -173,6 +173,34 @@ async function unseenEdit() {
   assert.equal(actual.criteria.maxPrice, 1.5e6)
   await close()
 }
+async function lifestyle(width) {
+  const start = await search(
+    {},
+    {
+      type: 'refine',
+      criteria: { ...criteria, keywords: ['quiet neighborhood', 'walkable lifestyle'] },
+    },
+  )
+  assert.equal(start.confirmed, 43)
+  assert.deepEqual(start.criteria, criteria)
+  const card = await mount(width, 'home_question', { searchId: start.searchId })
+  await card.button('1 mi').click()
+  await card.page.waitForFunction(() => window.context?.confirmed === 15)
+  await card.button('Grocery store').click()
+  await card.page.waitForFunction(() => window.context?.confirmed === 9)
+  const final = await card.context()
+  assert.deepEqual(final.criteria, {
+    ...criteria,
+    minFreewayMiles: 1,
+    proximity: [{ near: 'supermarket', maxMiles: 0.5 }],
+  })
+  assert.deepEqual(final.inferred, [])
+  await card.button('Go back').click()
+  await card.page.waitForFunction(() => window.context?.confirmed === 15)
+  assert.deepEqual((await card.context()).criteria, { ...criteria, minFreewayMiles: 1 })
+  await card.close()
+}
+
 async function questions(width) {
   const initial = await search()
   const { searchId } = initial
@@ -310,6 +338,8 @@ async function properties(width) {
 try {
   await unseenEdit()
   for (const width of [390, 1080]) {
+    await lifestyle(width)
+    console.log('Pass', width, 'lifestyle cards, two successive filters, undo')
     await individualPrice(width)
     await markers(width)
     console.log('Pass', width, 'stable map targets, exact property preview and unavailable imagery')

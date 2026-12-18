@@ -4,6 +4,7 @@ import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
 import { weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
+import { clarifyLifestyle, lifestyleQuestion } from './search/lifestyle'
 import { nextQuestion } from './search/questions'
 import { search } from './search/index'
 
@@ -181,6 +182,7 @@ function evaluate(homes: Home[], command: Command) {
     const ids = new Set(homes.map((h) => h.id))
     action.resumeSaved = [...new Set(action.resumeSaved)].filter((id) => ids.has(id))
   }
+  clarifyLifestyle(action, last?.state.inferred)
   const key = searchId ?? crypto.randomUUID()
   // Place exports only include each home's closest amenity of a kind.
   // An explicit name can point to a different park or supermarket.
@@ -234,13 +236,15 @@ export function analysisScope(homes: Home[], scope: Pick<Command, 'searchId' | '
   if (!scope.searchId && scope.revision != null) throw Error('A revision requires a search ID.')
   const { result, stale } = evaluate(homes, { ...scope, type: scope.searchId ? 'sync' : 'refine' })
   if (stale) throw Error('Search changed. Sync before analyzing the latest results.')
+  if (!scope.searchId && lifestyleQuestion(result))
+    throw Error('Clarify the lifestyle request with home_dashboard before analyzing sales.')
   return result
 }
 
 export function act(homes: Home[], command: Command) {
   const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command)
   const result = pageResult(full, requested)
-  result.question = nextQuestion(full)
+  result.question = lifestyleQuestion(full) ?? nextQuestion(full)
   const prior = result.state.history?.[0]
   if (last && prior?.revision === last.state.revision) prior.offset = last.offset
   if (stale && action.type === 'select') {

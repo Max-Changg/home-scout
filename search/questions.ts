@@ -3,7 +3,7 @@ import { propertyType } from './propertyType'
 
 export type ChatQuestion = {
   key: string
-  kind: 'condo' | 'types' | 'year' | 'beds' | 'budget' | 'distance'
+  kind: 'condo' | 'types' | 'year' | 'beds' | 'budget' | 'distance' | 'quiet' | 'walkable'
   title: string
   detail: string
   multiple: boolean
@@ -179,6 +179,20 @@ export function answerQuestion(result: Result, question: ChatQuestion, values: s
   const choices = values.map((v) => v.trim()).filter(Boolean)
   const first = choices[0]
   if (!first || (!question.multiple && choices.length !== 1) || choices.some((v) => v.length > 150)) return
+  if (kind === 'quiet') {
+    const minFreewayMiles = numericAnswer('minFreewayMiles', first.replace(/\s*(mi|miles?)$/i, ''))
+    if (!minFreewayMiles) return
+    return { type: 'refine', criteria: { minFreewayMiles }, skip: question.key }
+  }
+  if (kind === 'walkable') {
+    const proximity = result.criteria.proximity ?? []
+    if (proximity.length >= 8) return
+    return {
+      type: 'refine',
+      criteria: { proximity: [...proximity, { near: first.toLowerCase(), maxMiles: 0.5 }] },
+      skip: question.key,
+    }
+  }
   if (kind === 'condo' || kind === 'year') {
     if (/^yes$/i.test(first)) return { type: 'refine', skip: 'answered:' + kind }
     if (/^no$/i.test(first))

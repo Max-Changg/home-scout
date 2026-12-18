@@ -215,3 +215,21 @@ it('prohibits weights in hard criteria and conflicting budget instructions', () 
   expect(() => act(sample, { type: 'refine', criteria: { weights: { minBeds: 3 } } })).toThrow()
   expect(() => act(sample, { type: 'refine', criteria: { budget, maxPrice: 2e6 } })).toThrow()
 })
+
+it('applies custom lifestyle answers only on confirmation and preserves existing places', () => {
+  const criteria = { maxPrice: 2e6, proximity: [{ near: 'school', maxMiles: 1 }] }
+  const { result, searchId } = act(sample, {
+    type: 'refine',
+    criteria: { ...criteria, keywords: ['low-noise', 'walkable'] },
+  })
+  expect(result.criteria).toEqual(criteria)
+  expect(answerQuestion(result, result.question!, ['-1'])).toBeUndefined()
+  const custom = answerQuestion(result, result.question!, ['0.75 miles'])!
+  const next = act(sample, { ...custom, searchId, revision: result.state.revision }).result
+  expect(next.criteria).toEqual({ ...criteria, minFreewayMiles: 0.75 })
+  expect(next.question?.kind).toBe('walkable')
+  const park = answerQuestion(next, next.question!, ['Tennis court'])!
+  const last = act(sample, { ...park, searchId, revision: next.state.revision }).result
+  expect(last.criteria.proximity).toEqual([...criteria.proximity, { near: 'tennis', maxMiles: 0.5 }])
+  expect(last.state.inferred).toEqual([])
+})

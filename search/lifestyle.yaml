@@ -1,0 +1,8 @@
+quiet:
+  keywords: [quiet, quiet neighborhood, quiet neighbourhood, quiet area, quiet street, peaceful, peaceful neighborhood, low noise, less traffic noise]
+  title: How far from a freeway would you like to be?
+  detail: We can check straight-line distance to a freeway. We don’t have noise measurements.
+walkable:
+  keywords: [walkable, walkability, walkable lifestyle, walkable neighborhood, walkable neighbourhood, pedestrian friendly, car free, walk to errands]
+  title: What would you like within half a mile?
+  detail: We measure straight-line distance. Walking routes and sidewalks are unverified.

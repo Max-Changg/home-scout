@@ -15,6 +15,8 @@ const examples = {
   beds: 'Minimum bedrooms',
   budget: 'e.g. $1.8M',
   distance: 'Distance in miles',
+  quiet: 'Minimum miles from a freeway',
+  walkable: 'Nearby place, e.g. tennis court',
 }
 
 function Choices({ result, question: q, send }: Props & { question: ChatQuestion }) {
