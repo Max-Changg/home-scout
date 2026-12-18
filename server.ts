@@ -1,3 +1,4 @@
+import { streetView } from './streetView'
 import { z } from 'zod'
 import { researchTennis, tennisParks, tennisEvidence } from './ingestion/evidence'
 import { registerAnalytics } from './analytics/tool'
@@ -6,8 +7,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v12.html'
-const dashboardUri = 'ui://home-scout/dashboard-v5.html'
+const uri = 'ui://home-scout/map-v13.html'
+const dashboardUri = 'ui://home-scout/dashboard-v6.html'
 const questionUri = 'ui://home-scout/question-v6.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
@@ -46,7 +47,11 @@ function summary({ home, reasons, unknown, conflicts, number }: Match) {
     places: places.map((p) => ({ name: p.name, kind: p.kind, source: p.source, tennis: tennisEvidence(p) })),
   }
 }
-export function handler(homes: Home[], html: string) {
+export function handler(homes: Home[], html: string, panoramaIds: Record<string, string> = {}) {
+  const viewFor = (id: string) => {
+    const home = homes.find((item) => item.id === id)
+    return home ? streetView(home, panoramaIds[id]) : { error: 'Unknown home' }
+  }
   return async (request: Request) => {
     const url = new URL(request.url)
     if (url.pathname === '/')
@@ -59,6 +64,10 @@ export function handler(homes: Home[], html: string) {
       !['https://chatgpt.com', 'https://chat.openai.com'].includes(request.headers.get('origin')!)
     )
       return new Response('Invalid origin', { status: 403 })
+    if (url.pathname === '/street-view' && request.method === 'POST')
+      return Response.json(await viewFor(url.searchParams.get('id') || ''), {
+        headers: { 'Cache-Control': 'no-store' },
+      })
     if (url.pathname === '/action' && request.method === 'POST') {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return new Response(null, { status: 415 })
@@ -70,6 +79,7 @@ export function handler(homes: Home[], html: string) {
     }
     if (url.pathname !== '/mcp') return new Response('Not found', { status: 404 })
     const server = new McpServer({ name: 'home-scout', version: '1.0.0' })
+    const frames = ['https://www.google.com']
     // The chat card and dashboard share the same bundle and search session.
     for (const [name, resourceUri, preferredDisplayMode] of [
       ['home-map', uri, 'inline'],
@@ -89,9 +99,17 @@ export function handler(homes: Home[], html: string) {
               },
               ui: {
                 prefersBorder: true,
-                csp: { connectDomains: domains, resourceDomains: resources },
+                csp: {
+                  connectDomains: domains,
+                  resourceDomains: resources,
+                  frameDomains: resourceUri === questionUri ? [] : frames,
+                },
               },
-              'openai/widgetCSP': { connect_domains: domains, resource_domains: resources },
+              'openai/widgetCSP': {
+                connect_domains: domains,
+                resource_domains: resources,
+                frame_domains: resourceUri === questionUri ? [] : frames,
+              },
               'openai/widgetDescription':
                 resourceUri === questionUri
                   ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'
@@ -282,6 +300,16 @@ export function handler(homes: Home[], html: string) {
         content: [],
         structuredContent: { revision: currentRevision(searchId) ?? null },
       }),
+    )
+    server.registerTool(
+      'home_street_view',
+      {
+        title: 'Find a nearby outdoor panorama',
+        inputSchema: z.object({ id: z.string() }).strict(),
+        annotations: { ...annotations, readOnlyHint: true, openWorldHint: true, idempotentHint: true },
+        _meta: { ui: { visibility: ['app'] } },
+      },
+      async ({ id }) => ({ content: [], _meta: { view: await viewFor(id) } }),
     )
     registerAnalytics(server, homes)
     server.registerTool(

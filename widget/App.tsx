@@ -2,6 +2,7 @@ import { coverageNote, outsideCoverage } from '../coverage'
 import './styles.css'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
+import { StreetView, type LoadView } from './StreetView'
 import {
   ArrowLeft,
   ArrowRotateCcw,
@@ -28,6 +29,7 @@ type Props = {
   send: (action: Action) => void
   fullscreen: boolean
   panel: boolean
+  loadView: LoadView
   expand: () => void
 }
 type Send = Props['send']
@@ -163,12 +165,14 @@ function Details({
   saved,
   send,
   dashboard,
+  loadView,
   map,
 }: {
   result: Result
   match: Match
   saved: boolean
   send: Send
+  loadView: LoadView
   dashboard: boolean
   map: ReactNode
 }) {
@@ -211,11 +215,14 @@ function Details({
             ))}
           </div>
         )}
-        {preview && (
-          <Button color="primary" size="lg" block onClick={() => send({ type: 'open', id: home.id })}>
-            <Expand /> Open home
-          </Button>
-        )}
+        <div className="home-view-actions">
+          {preview && (
+            <Button color="primary" onClick={() => send({ type: 'open', id: home.id })}>
+              <Expand /> Open home
+            </Button>
+          )}
+          <StreetView home={home} load={loadView} />
+        </div>
         {recommendation && (
           <p className="why">
             <strong>{recommendation.label}</strong> {recommendation.reason}
@@ -270,15 +277,6 @@ function Details({
           <div className="choices">
             <a href={home.source} target="_blank" rel="noreferrer">
               Property source <ExternalLink />
-            </a>
-            <a
-              href={
-                'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + home.lat + ',' + home.lng
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              Street View nearby <ExternalLink />
             </a>
           </div>
           <div className="choices">
@@ -395,7 +393,7 @@ function Comparison({ result, send }: { result: Result; send: Send }) {
   )
 }
 
-export default function App({ searchId, result, send, fullscreen, panel, expand }: Props) {
+export default function App({ searchId, result, send, fullscreen, panel, expand, loadView }: Props) {
   const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
   const [editor, setEditor] = useState<keyof Criteria | 'all'>()
@@ -457,6 +455,7 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
       match={selected}
       saved={state.saved.includes(selected.home.id)}
       send={send}
+      loadView={loadView}
       dashboard={fullscreen}
       map={map}
     />

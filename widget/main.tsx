@@ -18,6 +18,15 @@ let notice = ''
 const pending: Action[] = []
 let sendingPrompt = false
 const theme = matchMedia('(prefers-color-scheme: dark)')
+async function loadView(id: string) {
+  if (!bridge) {
+    const response = await fetch('/street-view?id=' + encodeURIComponent(id), { method: 'POST' })
+    return response.json()
+  }
+  const response = await bridge.callServerTool({ name: 'home_street_view', arguments: { id } })
+  return response._meta?.view
+}
+
 function appearance() {
   const ctx = bridge?.getHostContext()
   const currentTheme = ctx?.theme ?? (theme.matches ? 'dark' : 'light')
@@ -181,6 +190,7 @@ function render() {
           send={send}
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
+          loadView={loadView}
           expand={expand}
         />
       ) : (

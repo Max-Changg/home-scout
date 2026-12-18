@@ -149,6 +149,7 @@ it('opens an isolated thread dashboard or follows a specific search and its revi
   const { tools } = await rpc('tools/list')
   const meta = (name: string) => tools.find((t: { name: string }) => t.name === name)._meta
   expect(meta('home_dashboard')['openai/ui'].entrypoints).toEqual([{ type: 'thread' }])
+  expect(meta('home_street_view').ui.visibility).toEqual(['app'])
   expect(meta('dashboard_status').ui.visibility).toEqual(['app'])
   for (const [name, mode] of [
     ['home_question', 'inline'],

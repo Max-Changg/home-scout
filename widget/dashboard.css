@@ -525,7 +525,7 @@
   font-size: 17px;
   font-weight: 550;
 }
-.dashboard .detail .muted + button,
+.dashboard .detail .home-view-actions,
 .dashboard .detail .why {
   margin-block: 14px;
 }
