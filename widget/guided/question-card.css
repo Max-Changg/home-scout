@@ -59,3 +59,12 @@
     display: none;
   }
 }
+.chat-question .freeway-choice,
+.chat-question .lifestyle-preview {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.chat-question .lifestyle-preview .muted {
+  font-size: 13px;
+}

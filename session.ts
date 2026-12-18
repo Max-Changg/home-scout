@@ -2,7 +2,7 @@ import { withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
-import { weightedFields, type Home, type SearchState, type Action } from './contract'
+import { roadRanges, weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
 import { clarifyLifestyle, lifestyleQuestion } from './search/lifestyle'
 import { nextQuestion } from './search/questions'
@@ -50,7 +50,12 @@ const criteria = z
     downstairs: z.boolean(),
     near: text,
     maxMiles: range,
-    minFreewayMiles: range,
+    minFreewayMiles: range.describe('Explicit minimum distance to a mapped highway in miles.'),
+    roadRange: z
+      .enum(roadRanges)
+      .describe(
+        'Straight-line miles to the nearest mapped highway. Exactly 1 and 2 go in the farther range. Replaces minFreewayMiles.',
+      ),
     keywords: z.array(text).max(20),
     anchor: z.object({ name: text, lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
   })
@@ -218,6 +223,8 @@ function evaluate(homes: Home[], command: Command) {
       throw Error(
         'Home Scout has historical sales only. Active listings and asking prices are unavailable. No filters were changed. Offer to search recorded sales instead.',
       )
+    if (filter?.roadRange && filter.minFreewayMiles != null)
+      throw Error('Choose a highway distance range or a minimum, not both.')
     if (filter?.budget && filter.maxPrice != null) throw Error('Use budget or maxPrice, not both.')
     if (filter?.similarTo && !homes.some((h) => h.id === filter.similarTo))
       throw Error('Select a home from this inventory to find similar sales.')

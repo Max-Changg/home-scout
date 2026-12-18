@@ -31,7 +31,7 @@ test('skips completed, skipped and already preferred topics while respecting cha
   }
   expect(nextPrompt(search)?.key).toBe('maxMiles')
   expect(nextPrompt({ ...search, state: { ...search.state, skipped: ['cities', 'maxMiles'] } })?.key).toBe(
-    'minFreewayMiles',
+    'roadRange',
   )
 })
 

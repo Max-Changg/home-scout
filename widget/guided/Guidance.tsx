@@ -27,6 +27,7 @@ function initialValues(key: keyof Criteria, result: Result) {
 
 function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
   const multi = q.kind === 'multi'
+  const road = q.key === 'roadRange' || q.key === 'minFreewayMiles'
   const [chosen, setChosen] = useState(() => initialValues(q.key, result))
   const { preferences } = result.state
   const prefer =
@@ -126,16 +127,18 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
             autoFocus
             aria-label={q.key === 'weights' ? 'Custom sort preference' : 'Custom ' + q.field.toLowerCase()}
             value={text}
-            inputMode={q.kind === 'number' ? 'decimal' : 'text'}
+            inputMode={road || q.kind === 'number' ? 'decimal' : 'text'}
             maxLength={150}
             placeholder={
               q.key === 'maxPrice'
                 ? 'e.g. 1,850,000'
-                : q.kind === 'number'
-                  ? 'Enter a number'
-                  : q.key === 'weights'
-                    ? 'Home feature, e.g. townhouse'
-                    : 'Enter a place or feature'
+                : road
+                  ? 'Minimum distance in miles'
+                  : q.kind === 'number'
+                    ? 'Enter a number'
+                    : q.key === 'weights'
+                      ? 'Home feature, e.g. townhouse'
+                      : 'Enter a place or feature'
             }
             onChange={(e) => {
               setText(e.currentTarget.value)
@@ -154,7 +157,9 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
         </div>
       )}
       {invalid && (
-        <p role="alert">{q.kind === 'number' ? 'Enter a positive number.' : 'Choose fewer options.'}</p>
+        <p role="alert">
+          {road || q.kind === 'number' ? 'Enter a positive number.' : 'Choose fewer options.'}
+        </p>
       )}
       <div className="strength">
         {q.key === 'weights' ? (

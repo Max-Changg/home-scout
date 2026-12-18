@@ -1,6 +1,7 @@
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Check, ChevronDown, ChevronUp, Undo2, X } from 'lucide-react'
 import type { Action, Criteria, Result } from '../../contract'
+import { roadLabel } from '../../search/distance'
 import { conditionFields, conditionLabels } from './Conditions'
 import { propertyType } from '../../search/propertyType'
 import { label, questions } from './questions'
@@ -27,7 +28,8 @@ export function labels(c: Criteria) {
     near: c.near && 'Near ' + c.near,
     anchor: c.anchor?.name,
     maxMiles: c.maxMiles && 'Within ' + c.maxMiles + ' mi',
-    minFreewayMiles: c.minFreewayMiles && c.minFreewayMiles + '+ mi from freeway',
+    minFreewayMiles: c.minFreewayMiles && c.minFreewayMiles + '+ mi from a highway',
+    roadRange: c.roadRange && roadLabel(c.roadRange) + ' from a highway',
     downstairs:
       c.downstairs === undefined ? undefined : c.downstairs ? 'Downstairs bedroom' : 'No downstairs bedroom',
     keywords: [types.join(' or '), ...features].filter(Boolean).join(' · '),
