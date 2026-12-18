@@ -7,7 +7,7 @@
     "build": "vite build && tsc --noEmit",
     "start": "tsx local.ts",
     "refresh": "tsx ingestion/refresh.ts",
-    "test:ui": "node tests/bridge.e2e.mjs && node tests/continuity.e2e.mjs && node tests/widget.e2e.mjs && node tests/guided.e2e.mjs && node tests/conditions.e2e.mjs && node tests/decision.e2e.mjs && node tests/polish.e2e.mjs && node tests/school.e2e.mjs && node tests/profile.e2e.mjs",
+    "test:ui": "node tests/bridge.e2e.mjs && node tests/conversation.e2e.mjs && node tests/continuity.e2e.mjs && node tests/widget.e2e.mjs && node tests/guided.e2e.mjs && node tests/conditions.e2e.mjs && node tests/decision.e2e.mjs && node tests/polish.e2e.mjs && node tests/school.e2e.mjs && node tests/profile.e2e.mjs",
     "refresh:tennis": "tsx ingestion/evidence.ts"
   },
   "keywords": [],

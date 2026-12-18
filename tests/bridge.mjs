@@ -12,17 +12,23 @@ async function rpc(method, params = {}) {
   return result
 }
 async function boot() {
-  const { tools } = await rpc('tools/list')
-  const { contents } = await rpc('resources/read', { uri: tools[0]._meta.ui.resourceUri })
+  const name = window.tool ?? 'home_search'
+  // The compact fallback is still a resource, but data-only chat edits don't request a view.
+  const uri =
+    name === 'home_search'
+      ? (await rpc('resources/list')).resources.find((resource) => resource.name === 'home-map')?.uri
+      : (await rpc('tools/list')).tools.find((tool) => tool.name === name)?._meta?.ui?.resourceUri
+  if (!uri) throw Error('Missing app resource for ' + name)
+  const { contents } = await rpc('resources/read', { uri })
   const frame = document.querySelector('iframe')
   const host = new AppBridge(
     null,
     { name: 'Test host', version: '1.0' },
-    { serverTools: {}, updateModelContext: {}, openLinks: {} },
+    { serverTools: {}, updateModelContext: {}, openLinks: {}, message: { text: {} } },
   )
   host.oncalltool = async (params) => {
     const result = await rpc('tools/call', params)
-    if (window.delayAction) {
+    if (window.delayAction && params.name === 'home_search') {
       window.delayAction = false
       window.context = result.structuredContent
       await new Promise((resolve) => {
@@ -36,19 +42,27 @@ async function boot() {
     window.context = params.structuredContent
     return {}
   }
+  host.onmessage = ({ content }) => {
+    window.chatMessage = content[0].text
+    return {}
+  }
   host.onrequestdisplaymode = ({ mode }) => {
     host.setHostContext({ displayMode: mode })
     return { mode }
   }
   host.oninitialized = async () => {
-    window.runSearch = async (action) => {
-      const { searchId, revision } = window.context || {}
-      const args = { searchId, revision, ...action }
-      const result = await rpc('tools/call', { name: 'home_search', arguments: args })
+    async function render(args) {
+      const result = await rpc('tools/call', { name, arguments: args })
       if (result.isError) throw Error(result.content[0].text)
-      window.context = result.structuredContent
+      // For the dashboard and questions, observe only context sent back by the app.
+      if (name === 'home_search') window.context = result.structuredContent
       await host.sendToolInput({ arguments: args })
       await host.sendToolResult(result)
+    }
+    if (name !== 'home_search') return render(window.initial)
+    window.runSearch = (action) => {
+      const { searchId, revision } = window.context || {}
+      return render({ searchId, revision, ...action })
     }
     await window.runSearch(
       window.initial ?? { type: 'refine', criteria: { minBeds: 3 }, preferences: { near: 'tennis' } },

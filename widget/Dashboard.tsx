@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import {
   MapPinned,
@@ -22,6 +22,7 @@ import {
   Ruler,
   History,
   Check,
+  X,
 } from 'lucide-react'
 import type { Action, Criteria, Result } from '../contract'
 import { coverageNote, outsideCoverage } from '../coverage'
@@ -31,6 +32,7 @@ import Guidance from './guided/Guidance'
 import './dashboard.css'
 
 type Props = {
+  searchId?: string
   result: Result
   send: (action: Action) => void
   exit?: () => void
@@ -118,7 +120,16 @@ function Profile({ result, send, edit }: Pick<Props, 'result' | 'send'> & { edit
         {remaining.length > 0 && (
           <div className="dash-chips">
             {remaining.map(([key, v]) => (
-              <button key={key} onClick={() => edit(key as Field)}>
+              <button
+                key={key}
+                onClick={() => edit(key as Field)}
+                data-changed={
+                  !!previous &&
+                  state.revision === previous.revision + 1 &&
+                  JSON.stringify(previous.base[key as keyof Criteria]) !==
+                    JSON.stringify(criteria[key as keyof Criteria])
+                }
+              >
                 {v}
               </button>
             ))}
@@ -126,19 +137,14 @@ function Profile({ result, send, edit }: Pick<Props, 'result' | 'send'> & { edit
         )}
         {preferences.length > 0 && <p className="subtle">Preferences · {preferences.join(' · ')}</p>}
         {previous && (
-          <button
-            className="text-link"
-            aria-label="Undo last change"
-            onClick={() => send({ type: 'recall', historyRevision: previous.revision })}
-          >
+          <button className="text-link" onClick={() => send({ type: 'back' })}>
             <Undo2 size={15} />
-            Undo last change
+            Go back
           </button>
         )}
       </section>
       <section className="profile-next">
         <h3>Refine your search</h3>
-        <Guidance result={result} send={send} edit={false} close={() => {}} />
         <button className="text-link" onClick={() => edit('all')}>
           <Plus size={16} />
           Add a filter
@@ -207,7 +213,39 @@ function FilterDialog({
   )
 }
 
+function PropertyTabs({ result, send }: Pick<Props, 'result' | 'send'>) {
+  const { activeTab } = result.state
+  const row = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const active = row.current?.querySelector('[aria-selected=true]')
+    const group = active?.closest('[role=presentation]') ?? active
+    group?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeTab])
+  return (
+    <div ref={row} className="property-tabs" role="tablist" aria-label="Open properties">
+      <button role="tab" aria-selected={!activeTab} onClick={() => send({ type: 'results' })}>
+        <MapPinned size={15} /> Matching homes
+      </button>
+      {result.open.map(({ home }) => (
+        <div key={home.id} role="presentation">
+          <button
+            role="tab"
+            aria-selected={activeTab === home.id}
+            onClick={() => send({ type: 'open', id: home.id })}
+          >
+            {home.address}
+          </button>
+          <button aria-label={'Close ' + home.address} onClick={() => send({ type: 'close', id: home.id })}>
+            <X size={15} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Dashboard({
+  searchId,
   result,
   send,
   exit,
@@ -221,6 +259,10 @@ export default function Dashboard({
   const { state, criteria, saved, areas } = result
   const [profile, setProfile] = useState(false)
   const [field, setField] = useState<Field>()
+  // Chat can navigate away from Profile without a click in the dashboard.
+  useEffect(() => {
+    if (state.selected || state.mode !== 'results') setProfile(false)
+  }, [state.selected, state.mode])
   const tab =
     profile && state.mode === 'results' && !state.temporary && !state.selected ? 'profile' : state.mode
   const savedMode = tab === 'saved'
@@ -232,6 +274,35 @@ export default function Dashboard({
   const active = Object.entries(labels(criteria)).filter(([k, v]) => v && k !== 'weights')
   const sales = savedMode ? saved.length : count
   const canEdit = !state.temporary
+  const results = useRef<HTMLDivElement>(null)
+  const position = useRef(0)
+  const storageKey = 'scout-scroll-' + searchId + '-' + result.offset
+  useLayoutEffect(() => {
+    const pane = results.current
+    if (!pane || tab !== 'results' || state.selected) {
+      window.scrollTo(0, 0)
+      return
+    }
+    try {
+      position.current = Number(sessionStorage.getItem(storageKey) || 0)
+    } catch {
+      /* Some hosts block session storage. */
+    }
+    const mobile = matchMedia('(max-width: 799px)').matches
+    if (mobile) window.scrollTo(0, position.current)
+    else pane.scrollTop = position.current
+    const save = () => {
+      position.current = mobile ? window.scrollY : pane.scrollTop
+      try {
+        sessionStorage.setItem(storageKey, String(position.current))
+      } catch {
+        /* Retain in memory. */
+      }
+    }
+    const target = mobile ? window : pane
+    target.addEventListener('scroll', save)
+    return () => target.removeEventListener('scroll', save)
+  }, [tab, storageKey, state.selected, state.activeTab])
   function navigate(key: (typeof tabs)[number][0]) {
     setProfile(key === 'profile')
     setField(undefined)
@@ -280,7 +351,7 @@ export default function Dashboard({
           Previewing a change
           <Button color="primary" variant="ghost" onClick={() => send({ type: 'back' })}>
             <ArrowLeft />
-            Original search
+            Go back
           </Button>
         </div>
       )}
@@ -289,18 +360,18 @@ export default function Dashboard({
           Outside coverage · {unsupported.join(', ')}. {coverageNote}
         </p>
       )}
+      {tab === 'results' && result.open.length > 0 && <PropertyTabs result={result} send={send} />}
       {tab === 'profile' ? (
         <Profile result={result} send={send} edit={setField} />
-      ) : tab === 'compare' && saved.length >= 2 ? (
+      ) : tab === 'compare' ? (
         <section className="compare-page">
-          <h2>Compare saved homes</h2>
-          <p className="subtle">Recorded sales · {saved.length} homes · Distances are straight lines</p>
+          <h2>Compare homes</h2>
           {comparison}
         </section>
-      ) : tab === 'compare' || (savedMode && !saved.length) ? (
+      ) : savedMode && !saved.length && !details ? (
         <div className="dash-empty">
           <Heart size={28} />
-          <h2>{!saved.length ? 'Start your shortlist' : 'Save one more home'}</h2>
+          <h2>Start your shortlist</h2>
           <p>Tap the heart on a home to save it. Compare prices, space and distance once you have two.</p>
           <Button color="primary" onClick={() => navigate('results')}>
             Explore homes <ArrowRight />
@@ -308,41 +379,43 @@ export default function Dashboard({
         </div>
       ) : (
         <>
-          <div className="dash-heading">
-            <div>
-              <h2>
-                {savedMode ? 'Saved homes' : criteria.cities?.join(', ') || 'South Bay'}
-                {!savedMode && <span>, CA</span>}
-              </h2>
-              <p className="subtle" aria-live="polite">
-                {sales.toLocaleString()} {savedMode ? 'saved' : 'matching'} {sales === 1 ? 'sale' : 'sales'}
-                {!savedMode && (result.total ?? 0) > count
-                  ? ' · ' + ((result.total ?? 0) - count) + ' unverified'
-                  : ''}{' '}
-                · Historical sales only
-              </p>
-            </div>
-            {!savedMode && city?.medianPrice != null && (
-              <div className="market">
-                <div>
-                  <small>Median sale</small>
-                  <strong>{money.format(city.medianPrice)}</strong>
-                </div>
-                {city.middleHalf && (
-                  <div>
-                    <small>Middle 50%</small>
-                    <strong>{city.middleHalf.map((v) => money.format(v)).join(' – ')}</strong>
-                  </div>
-                )}
+          {!state.activeTab && (
+            <div className="dash-heading">
+              <div>
+                <h2>
+                  {savedMode ? 'Saved homes' : criteria.cities?.join(', ') || 'South Bay'}
+                  {!savedMode && <span>, CA</span>}
+                </h2>
+                <p className="subtle" aria-live="polite">
+                  {sales.toLocaleString()} {savedMode ? 'saved' : 'matching'} {sales === 1 ? 'sale' : 'sales'}
+                  {!savedMode && (result.total ?? 0) > count
+                    ? ' · ' + ((result.total ?? 0) - count) + ' unverified'
+                    : ''}{' '}
+                  · Historical sales only
+                </p>
               </div>
-            )}
-            {savedMode && saved.length > 1 && (
-              <Button color="primary" onClick={() => navigate('compare')}>
-                Compare {saved.length} homes
-                <ArrowRight />
-              </Button>
-            )}
-          </div>
+              {!savedMode && city?.medianPrice != null && (
+                <div className="market">
+                  <div>
+                    <small>Median sale</small>
+                    <strong>{money.format(city.medianPrice)}</strong>
+                  </div>
+                  {city.middleHalf && (
+                    <div>
+                      <small>Middle 50%</small>
+                      <strong>{city.middleHalf.map((v) => money.format(v)).join(' – ')}</strong>
+                    </div>
+                  )}
+                </div>
+              )}
+              {savedMode && saved.length > 1 && (
+                <Button color="primary" onClick={() => send({ type: 'compare', scope: 'saved' })}>
+                  Compare {saved.length} homes
+                  <ArrowRight />
+                </Button>
+              )}
+            </div>
+          )}
           {!savedMode && canEdit && (
             <div className="dash-chips">
               {active.map(([key, value]) => (
@@ -370,46 +443,47 @@ export default function Dashboard({
                 View profile <ArrowRight size={14} />
               </button>
               {prev && (
-                <button
-                  className="text-link"
-                  aria-label="Undo last change"
-                  onClick={() => send({ type: 'recall', historyRevision: prev.revision })}
-                >
+                <button className="text-link go-back" onClick={() => send({ type: 'back' })}>
                   <Undo2 size={14} />
-                  Undo
+                  Go back
                 </button>
               )}
             </div>
           )}
-          <section className={'dash-content' + (!map ? ' no-map' : '')}>
-            {map}
-            <div className="dash-results" key={tab + String(result.offset) + String(state.selected)}>
-              {details || (
-                <>
-                  <h3>
-                    {savedMode
-                      ? 'Your shortlist'
-                      : !result.total
-                        ? 'No matching sales'
-                        : result.offset
-                          ? 'More homes'
-                          : 'Matching homes'}
-                  </h3>
-                  {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
-                  {!savedMode && !active.length && canEdit && (
-                    <Guidance result={result} send={send} edit={false} close={() => {}} />
-                  )}
-                  {!result.total && !savedMode && (
-                    <p className="subtle">Try another filter or widen the search area.</p>
-                  )}
-                  {list}
-                  {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
-                  {!savedMode && <AreaOverview result={result} send={send} />}
-                  {undoHide}
-                </>
-              )}
-            </div>
-          </section>
+          {state.activeTab ? (
+            details
+          ) : (
+            <section className={'dash-content' + (!map ? ' no-map' : '')}>
+              {map}
+              <div
+                ref={results}
+                className="dash-results"
+                key={tab + String(result.offset) + String(state.selected)}
+              >
+                {details || (
+                  <>
+                    <h3>
+                      {savedMode
+                        ? 'Your shortlist'
+                        : !result.total
+                          ? 'No matching sales'
+                          : result.offset
+                            ? 'More homes'
+                            : 'Matching homes'}
+                    </h3>
+                    {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
+                    {!result.total && !savedMode && (
+                      <p className="subtle">Try another filter or widen the search area.</p>
+                    )}
+                    {list}
+                    {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
+                    {!savedMode && <AreaOverview result={result} send={send} />}
+                    {undoHide}
+                  </>
+                )}
+              </div>
+            </section>
+          )}
         </>
       )}
       {footer}

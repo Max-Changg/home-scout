@@ -1,3 +1,4 @@
+import { propertyType } from './propertyType'
 import { matchesDestination } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
@@ -84,21 +85,33 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
           preferences: {},
           inferred: [],
           viewed: [],
+          open: [],
           saved: previous || action.type === 'reset' ? [] : (action.resumeSaved ?? []),
           dismissed: [],
           mode: 'results',
           revision,
         }
-  const { type, id } = action
+  const { type } = action
+  const id = type === 'comps' ? (action.id ?? state.selected) : action.id
   const include = (ids: string[]) => (id && !ids.includes(id) ? [...ids, id] : ids)
   const exclude = (ids: string[]) => ids.filter((item) => item !== id)
+  function focus(homeId?: string, tab = false) {
+    delete state.focusComps
+    delete state.activeTab
+    if (!homeId) {
+      delete state.selected
+      return
+    }
+    if (state.dismissed.includes(homeId)) throw Error('Restore this hidden home before opening it.')
+    state.selected = homeId
+    state.viewed = [...state.viewed.filter((item) => item !== homeId), homeId]
+    if (tab) state.activeTab = homeId
+  }
   switch (type) {
     case 'recall':
       state.base = action.criteria ?? {}
       state.preferences = action.preferences ?? {}
       delete state.temporary
-      delete state.selected
-      state.mode = 'results'
       break
     case 'refine':
       if (action.skip) {
@@ -109,20 +122,40 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
       state.preferences = change(state.preferences, action.preferences, action.remove)
       state.inferred = action.inferred ?? state.inferred
       delete state.temporary
-      state.mode = 'results'
+      if (action.criteria?.similarTo) {
+        focus()
+        state.mode = 'results'
+      }
       break
     case 'explore':
       state.temporary = change(state.temporary ?? state.base, action.criteria, action.remove)
       state.mode = 'results'
       break
     case 'back':
-      delete state.temporary
-      state.mode = 'results'
+      if (state.temporary) delete state.temporary
+      else if (state.history?.length) {
+        const [prior, ...history] = state.history
+        state.base = prior.base
+        state.preferences = prior.preferences
+        state.history = history
+      }
       break
     case 'select':
-      if (id) state.selected = id
-      else delete state.selected
-      if (id) state.viewed = [...exclude(state.viewed), id]
+      focus(id)
+      if (state.mode === 'compare') state.mode = 'results'
+      break
+    case 'open':
+    case 'comps':
+      if (!id) throw Error('Choose a home to open.')
+      state.mode = 'results'
+      state.open = include(state.open)
+      focus(id, true)
+      if (type === 'comps') state.focusComps = true
+      break
+    case 'close':
+      if (!id || !state.open.includes(id)) throw Error('Choose an open home to close.')
+      state.open = exclude(state.open)
+      if (state.activeTab === id) focus(state.open.at(-1), true)
       break
     case 'save':
     case 'restore':
@@ -144,13 +177,26 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
       if (id && state.saved.includes(id)) state.dismissedSaved = include(state.dismissedSaved ?? [])
       state.dismissed = include(state.dismissed)
       state.saved = exclude(state.saved)
-      if (state.selected === id) delete state.selected
+      state.open = exclude(state.open)
+      if (state.ids) state.ids = exclude(state.ids)
+      if (state.selected === id) focus()
       break
     case 'compare':
+      if (action.ids && action.scope && action.scope !== 'choose')
+        throw Error('Use Choose homes to compare specific IDs.')
+      state.scope = action.scope ?? (action.ids ? 'choose' : undefined)
+      state.ids = action.ids && [...new Set(action.ids)]
+      focus()
+      state.mode = type
+      break
     case 'saved':
     case 'results':
-      delete state.selected
+      focus()
       state.mode = type
+  }
+  if (state.mode !== 'compare') {
+    delete state.scope
+    delete state.ids
   }
   if (
     previous &&
@@ -173,13 +219,6 @@ function nearest(home: Home, near: string) {
     if (!closest || distance < closest.distance) closest = { name: place.name, distance }
   }
   return closest
-}
-
-function propertyType(value: string) {
-  const name = norm(value).replace(/[-_]+/g, ' ')
-  if (/^single family( homes?| houses?| residences?)?$/.test(name)) return 'Single family'
-  if (/^condo(minium)?s?$/.test(name)) return 'Condo'
-  if (/^town ?(home|house)s?$/.test(name)) return 'Townhouse'
 }
 
 // A number refers to a specific proximity constraint in criteria.proximity.
@@ -240,7 +279,11 @@ function evaluate(
     ) {
       const limit = c[key]
       if (limit !== undefined)
-        check(key, actual == null ? null : actual >= limit, actual == null ? label : actual + ' ' + label)
+        check(
+          key,
+          actual == null ? null : actual >= limit,
+          actual == null ? label : actual + ' ' + label + (actual < limit ? ' · minimum ' + limit : ''),
+        )
     }
     minimum('minBeds', home.beds, 'beds')
     minimum('minBaths', home.baths, 'baths')
@@ -248,22 +291,37 @@ function evaluate(
     minimum('minFreewayMiles', home.freewayMiles, 'mi from freeway')
     if (c.minYear !== undefined || c.maxYear !== undefined) {
       const label = home.year == null ? 'Year built' : 'Built in ' + home.year
-      if (c.minYear !== undefined) check('minYear', home.year == null ? null : home.year >= c.minYear, label)
-      if (c.maxYear !== undefined) check('maxYear', home.year == null ? null : home.year <= c.maxYear, label)
+      if (c.minYear !== undefined)
+        check(
+          'minYear',
+          home.year == null ? null : home.year >= c.minYear,
+          home.year != null && home.year < c.minYear ? label + ' · earliest ' + c.minYear : label,
+        )
+      if (c.maxYear !== undefined)
+        check(
+          'maxYear',
+          home.year == null ? null : home.year <= c.maxYear,
+          home.year != null && home.year > c.maxYear ? label + ' · latest ' + c.maxYear : label,
+        )
     }
-    for (const keyword of c.keywords ?? []) {
-      const wanted = propertyType(keyword)
+    if (c.keywords?.length || c.excludeTypes?.length) {
       const actual = home.type && propertyType(home.type)
-      if (wanted && actual) check('keywords', wanted === actual, actual)
-      else {
-        // Unrelated attributes such as a balcony aren't ruled out by property type.
-        const exact = home.type?.split(/[,/]+/).some((type) => norm(type) === norm(keyword))
-        check('keywords', exact ? true : null, keyword)
+      const types: string[] = []
+      for (const keyword of c.keywords ?? []) {
+        if (propertyType(keyword)) types.push(keyword)
+        else {
+          // Unrelated attributes such as a balcony still need independent evidence.
+          const exact = home.type?.split(/[,/]+/).some((type) => norm(type) === norm(keyword))
+          check('keywords', exact ? true : null, keyword)
+        }
       }
-    }
-    if (c.excludeTypes?.length) {
-      const actual = home.type && propertyType(home.type)
-      for (const excluded of c.excludeTypes) {
+      if (types.length)
+        check(
+          'keywords',
+          actual ? types.some((t) => propertyType(t) === actual) : null,
+          actual || types.join(' or '),
+        )
+      for (const excluded of c.excludeTypes ?? []) {
         const type = propertyType(excluded)
         check(
           'excludeTypes',
@@ -339,7 +397,12 @@ function evaluate(
       check(
         'maxPrice',
         price === null ? null : price <= c.maxPrice,
-        price === null ? 'Price' : home.priceType + ' $' + numbers.format(price),
+        price === null
+          ? 'Price'
+          : home.priceType +
+              ' $' +
+              numbers.format(price) +
+              (price > c.maxPrice ? ' · over the $' + numbers.format(c.maxPrice) + ' limit' : ''),
       )
     }
     if (c.downstairs !== undefined)
@@ -362,7 +425,7 @@ function evaluate(
         if (!match.reasons.includes(label)) match.reasons.unshift(label)
       } else if (required) {
         failed(key)
-        match.conflicts.push(label)
+        match.conflicts.push(label + ' · limit ' + limit + ' mi')
       }
     }
     function nearby(near: string, limit?: number, index?: number) {
@@ -553,13 +616,13 @@ function relax(
     if (typeof key === 'number') {
       const proximity = criteria.proximity!.filter((_, i) => i !== key)
       const label = 'Remove ' + criteria.proximity![key].near + ' requirement'
-      alternatives.push({ label, count, action: { type: 'explore', criteria: { proximity } } })
+      alternatives.push({ label, count, action: { type: 'refine', criteria: { proximity } } })
     } else if (stepGains.has(key)) {
       const { value, unit } = steps[key as keyof typeof steps]
       alternatives.push({
         label: numbers.format(value) + '+ ' + unit,
         count: confirmed + stepGains.get(key)!,
-        action: { type: 'explore', criteria: { [key]: value } },
+        action: { type: 'refine', criteria: { [key]: value } },
       })
     } else if (key === 'cities' && criteria.cities && criteria.cities.length < 20 && samples) {
       // Approximate the search center from recorded sales. Offer the city containing
@@ -580,17 +643,17 @@ function relax(
       alternatives.push({
         label: 'Also include ' + city,
         count: confirmed + extra,
-        action: { type: 'explore', criteria: { cities: [...criteria.cities, city] } },
+        action: { type: 'refine', criteria: { cities: [...criteria.cities, city] } },
       })
     } else if (key === 'maxPrice' && prices.length) {
       const maxPrice = Math.ceil(prices.reduce((low, p) => Math.min(low, p)) / 50000) * 50000
       alternatives.push({
         label: 'Up to $' + maxPrice.toLocaleString('en-US'),
         count: confirmed + prices.filter((p) => p <= maxPrice).length,
-        action: { type: 'explore', criteria: { maxPrice } },
+        action: { type: 'refine', criteria: { maxPrice } },
       })
     } else if (key !== 'similarTo' && key !== 'priceType') {
-      alternatives.push({ label: labels[key], count, action: { type: 'explore', remove: [key] } })
+      alternatives.push({ label: labels[key], count, action: { type: 'refine', remove: [key] } })
     }
   }
   return alternatives.sort((a, b) => b.count - a.count)
@@ -614,19 +677,24 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
     .sort((a, b) => a.match.unknown.length - b.match.unknown.length || b.score - a.score)
   const recommendations = shortlist(ordered)
   const matches = ordered.map(({ match }) => match)
-  const savedIds = new Set(state.saved)
-  const savedById = new Map(
-    ranked.filter(({ match }) => savedIds.has(match.home.id)).map(({ match }) => [match.home.id, match]),
+  // Tab and shortlist membership survive filters, but fit always reflects the latest requirements.
+  const tracked = new Set([...state.saved, ...state.open, ...(state.ids ?? []), state.selected])
+  const trackedById = new Map(
+    ranked.filter(({ match }) => tracked.has(match.home.id)).map(({ match }) => [match.home.id, match]),
   )
-  const saved = state.saved.flatMap((id) => savedById.get(id) ?? [])
-  const selected =
-    state.selected && (savedById.get(state.selected) ?? matches.find((m) => m.home.id === state.selected))
-  const comps = comparableSales(homes, selected ? selected.home : undefined)
+  const resolve = (ids: string[]) => ids.flatMap((id) => trackedById.get(id) ?? [])
+  const saved = resolve(state.saved)
+  const open = resolve(state.open)
+  const selected = state.selected ? trackedById.get(state.selected) : undefined
+  const comps = comparableSales(homes, selected?.home)
   const suggestions = suggest(state, saved, byId)
   const areas = areasFor(matches, criteria, state.preferences, nearest)
-  const checklist = checklistFor(selected || undefined, criteria, state.preferences)
+  const checklist = checklistFor(selected, criteria, state.preferences)
 
-  const comparison = compare(saved, criteria, state.preferences)
+  if (state.ids?.some((id) => !byId.has(id) || dismissed.has(id)))
+    throw Error('Choose valid, visible home IDs to compare.')
+  const compared = state.scope === 'open' ? open : state.scope === 'saved' ? saved : resolve(state.ids ?? [])
+  const comparison = compare(compared, criteria, state.preferences)
   const confirmed = areas.reduce((sum, area) => sum + area.count, 0)
   const alternatives = relax(ranked, criteria, dismissed).map((option) => ({
     ...option,
@@ -650,7 +718,7 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
           [criteria.near, criteria.anchor?.name].filter(Boolean).join(' and '),
         gain,
         count: confirmed + gain,
-        action: { type: 'explore', criteria: { maxMiles: radius } },
+        action: { type: 'refine', criteria: { maxMiles: radius } },
       })
   }
   return {
@@ -658,6 +726,9 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
     criteria,
     matches,
     saved,
+    selected,
+    open,
+    compared,
     comparison,
     checklist,
     alternatives,

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { decodeSnapshot } from '../ingestion/snapshot'
 import type { Criteria, Home } from '../contract'
 import { search } from '../search/index'
+import { answerQuestion, nextQuestion } from '../search/questions'
 import { act } from '../session'
 import { nextPrompt } from '../widget/guided/questions'
 
@@ -62,6 +63,40 @@ it('combines exclusions with other criteria and preserves missing evidence', () 
   ])
   expect(ids(result)).toEqual(['b'])
   expect(result.matches.at(-1)?.unknown.length).toBe(1)
+})
+it('keeps a dismissal unanswered until the budget materially changes the matches', () => {
+  const inventory = [...sample, { ...base, id: 'd', type: 'Townhouse' }]
+  const initial = find({ maxPrice: 2.5e6 }, {}, inventory)
+  const question = nextQuestion(initial)!
+  expect(question.kind).toBe('condo')
+  const skipped = search(inventory, initial.state, { type: 'refine', skip: question.key })
+  expect(skipped.criteria).toEqual(initial.criteria)
+  expect(nextQuestion(skipped)?.kind).not.toBe('condo')
+  const saved = search(inventory, skipped.state, { type: 'save', id: 'a' })
+  expect(nextQuestion(saved)?.kind).not.toBe('condo')
+  const same = search(inventory, saved.state, { type: 'refine', criteria: { maxPrice: 2_500_001 } })
+  expect(ids(same)).toEqual(ids(saved))
+  expect(nextQuestion(same)?.kind).not.toBe('condo')
+  const cheaper = search(inventory, same.state, { type: 'refine', criteria: { maxPrice: 2e6 } })
+  expect(nextQuestion(cheaper)?.kind).toBe('condo')
+})
+it('excludes condos on No and keeps that exclusion when dismissing or combining alternatives', () => {
+  const inventory = [...sample, { ...base, id: 'd', type: 'Townhouse' }]
+  const initial = find({}, {}, inventory)
+  const no = answerQuestion(initial, nextQuestion(initial)!, ['No'])!
+  const excluded = search(inventory, initial.state, no)
+  expect(excluded.criteria.excludeTypes).toEqual(['Condo'])
+  expect(ids(excluded).sort()).toEqual(['b', 'd'])
+  const followUp = nextQuestion(excluded)!
+  expect(followUp.kind).toBe('types')
+  const skipped = search(inventory, excluded.state, { type: 'refine', skip: followUp.key })
+  expect(skipped.criteria).toEqual(excluded.criteria)
+  expect(nextQuestion(skipped)?.kind).not.toBe('types')
+  const both = answerQuestion(excluded, followUp, ['Single family', 'Townhouse'])!
+  const applied = search(inventory, excluded.state, both)
+  expect(ids(applied).sort()).toEqual(['b', 'd'])
+  expect(applied.criteria.excludeTypes).toEqual(['Condo'])
+  expect(search(inventory, applied.state, { type: 'back' }).criteria).toEqual(excluded.criteria)
 })
 it('accepts a lower price without knowing bedrooms and flags higher unverified ones', () => {
   const result = find(

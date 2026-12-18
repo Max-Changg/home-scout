@@ -4,6 +4,7 @@ import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
 import { weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
+import { nextQuestion } from './search/questions'
 import { search } from './search/index'
 
 const text = z.string().trim().min(1).max(150)
@@ -72,6 +73,9 @@ export const input = z
       'explore',
       'back',
       'select',
+      'open',
+      'close',
+      'comps',
       'save',
       'unsave',
       'dismiss',
@@ -98,6 +102,8 @@ export const input = z
       .describe('Only when restarting an expired search, carry over the explicitly saved home IDs.'),
     skip: text.optional().describe('Dismiss a guided question by its key'),
     id: text.optional().describe('Exact home ID. Use the latest selected ID for "this one".'),
+    scope: z.enum(['saved', 'open', 'choose']).optional().describe('For compare only. Omit if ambiguous.'),
+    ids: z.array(text).min(2).optional().describe('Specific distinct home IDs for compare, in order.'),
     criteria: criteria
       .optional()
       .describe(
@@ -144,19 +150,29 @@ function evaluate(homes: Home[], command: Command) {
       revision < last.state.revision &&
       action.id &&
       !last.state.dismissed.includes(action.id) &&
-      (action.type === 'save' || action.type === 'select')
+      (action.type === 'save' ||
+        (action.type === 'select' && last.state.mode !== 'compare' && !last.state.activeTab))
     )
   )
     throw Error('Search changed. Refresh to see the latest homes.')
-  if (action.type === 'recall') {
-    const prior = last?.state.history?.find((h) => h.revision === action.historyRevision)
+  if (
+    action.type === 'recall' ||
+    (action.type === 'back' && !last?.state.temporary && last?.state.history?.length)
+  ) {
+    const prior =
+      action.type === 'back'
+        ? last?.state.history?.[0]
+        : last?.state.history?.find((h) => h.revision === action.historyRevision)
     if (!prior) throw Error('That search is no longer in your history.')
     action.criteria = prior.base
     action.preferences = prior.preferences
+    action.offset = prior.offset
   }
+  if (action.type !== 'compare' && (action.scope || action.ids)) throw Error('Use compare to choose homes.')
+  if (action.ids && new Set(action.ids).size !== action.ids.length) throw Error('Choose distinct homes.')
   if (
     (action.type !== 'select' || action.id) &&
-    ['select', 'save', 'unsave', 'dismiss', 'restore'].includes(action.type) &&
+    ['select', 'open', 'close', 'save', 'unsave', 'dismiss', 'restore'].includes(action.type) &&
     !homes.some((h) => h.id === action.id)
   )
     throw Error('Choose a valid home ID from the current inventory.')
@@ -204,8 +220,7 @@ function evaluate(homes: Home[], command: Command) {
   const requested =
     action.type === 'sync'
       ? (last?.offset ?? 0)
-      : (action.offset ??
-        (['recall', 'refine', 'explore', 'back', 'reset'].includes(action.type) ? 0 : (last?.offset ?? 0)))
+      : (action.offset ?? (action.type === 'reset' || action.criteria?.similarTo ? 0 : (last?.offset ?? 0)))
   return { key, last, requested, stale, action, now, result: search(inventory, last?.state, action) }
 }
 
@@ -221,6 +236,9 @@ export function analysisScope(homes: Home[], scope: Pick<Command, 'searchId' | '
 export function act(homes: Home[], command: Command) {
   const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command)
   const result = pageResult(full, requested)
+  result.question = nextQuestion(full)
+  const prior = result.state.history?.[0]
+  if (last && prior?.revision === last.state.revision) prior.offset = last.offset
   if (stale && action.type === 'select') {
     const visible = result.state.mode === 'saved' ? result.saved : result.matches
     if (result.state.mode === 'compare' || !visible.some((m) => m.home.id === action.id))

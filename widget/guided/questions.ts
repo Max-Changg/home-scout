@@ -1,3 +1,4 @@
+import { numericAnswer } from '../../search/questions'
 import type { Action, Criteria, Result } from '../../contract'
 
 export type Question = {
@@ -113,7 +114,7 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       field: 'Home features',
       title: 'What features do you want?',
       choices: ['Single family', 'Townhouse', 'Condo'],
-      kind: 'single',
+      kind: 'multi',
       editOnly: true,
     },
     {
@@ -214,17 +215,8 @@ export function promptAction(
     const weights = Object.fromEntries(names.map((name) => [name, 1]))
     patch = { weights, ...(custom.length ? { keywords } : {}) }
   } else if (q.kind === 'number') {
-    if (key === 'maxPrice' && first.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(first)) return
-    const numeric = key === 'maxPrice' ? first.replace(/^\$/, '').replace(/,/g, '').toLowerCase() : first
-    const match = numeric.match(/^(\d*\.?\d+)\s*([mk]?)$/)
-    if (!match || (key !== 'maxPrice' && match[2])) return
-    const n = Number(match[1]) * (match[2] === 'm' ? 1e6 : match[2] === 'k' ? 1e3 : 1)
-    if (
-      !(n > 0) ||
-      !Number.isFinite(n) ||
-      (['minYear', 'maxYear', 'minBeds'].includes(key) && !Number.isInteger(n))
-    )
-      return
+    const n = numericAnswer(key, first)
+    if (n == null) return
     patch = { [key]: n }
   } else if (key === 'proximity') {
     const previous = result.criteria.proximity ?? result.state.preferences.proximity

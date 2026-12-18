@@ -7,6 +7,7 @@ import './map.css'
 import type { Action, Bounds, Criteria, Match, Result, SearchState, Pin } from '../contract'
 
 type MapProps = {
+  searchId?: string
   result?: Result
   send?: (action: Action) => void
   rows: Match[]
@@ -73,14 +74,14 @@ function applyRoadStyle(map: MapLibre) {
   })
 }
 
-export default function HomeMap({ rows, state, criteria, select, result, send }: MapProps) {
+export default function HomeMap({ searchId, rows, state, criteria, select, result, send }: MapProps) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<MapLibre | null>(null)
   const [failed, setFailed] = useState(false)
   const [fit, setFit] = useState(0)
   const [placeToggle, setPlaceToggle] = useState<{ layer: string; show: boolean }>()
   const [viewport, setViewport] = useState<Bounds>()
-  const selected = rows.find((row) => row.home.id === state.selected)
+  const selected = result?.selected ?? rows.find((row) => row.home.id === state.selected)
   const around = selected ? [selected] : rows
   const destinations = destinationsFor(criteria, state.preferences)
   const near = destinations.join(' · ')
@@ -107,16 +108,6 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
       setFailed(true)
       return
     }
-    map.on('moveend', (event) => {
-      if (!event.originalEvent) return
-      const area = map.getBounds()
-      setViewport({
-        west: area.getWest(),
-        east: area.getEast(),
-        south: area.getSouth(),
-        north: area.getNorth(),
-      })
-    })
     applyRoadStyle(map)
     instance.current = map
     map.addControl(new NavigationControl({ showCompass: false }))
@@ -146,42 +137,64 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
     for (const place of places.values()) bounds.extend([place.lng, place.lat])
   }
   const boundsKey = bounds.toString()
-  const camera = useRef<
-    { key: string; fit: number; center: [number, number]; zoom: number; viewport?: Bounds } | undefined
-  >(undefined)
-  const viewportRef = useRef<Bounds | undefined>(undefined)
-  viewportRef.current = viewport
+  type Camera = { key: string; center: [number, number]; zoom: number; viewport?: Bounds }
+  const camera = useRef<Camera | undefined>(undefined)
+  const storageKey = 'scout-camera-' + searchId + '-' + state.mode
   useEffect(() => {
     const map = instance.current
     if (!map) return
-    const previous = camera.current
-    if (!selected && previous?.key === boundsKey && previous.fit === fit) {
+    let previous = camera.current
+    if (!selected) {
+      try {
+        previous = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
+      } catch {
+        /* Sandbox. */
+      }
+    }
+    if (!selected && previous?.key === boundsKey) {
       map.jumpTo({ center: previous.center, zoom: previous.zoom })
       setViewport(previous.viewport)
     } else {
       setViewport(undefined)
       map.fitBounds(bounds, {
-        padding: { left: 44, top: 46, bottom: 35, right: 51 },
+        padding: { left: 44, top: selected ? 64 : 46, bottom: selected ? 55 : 35, right: 51 },
         maxZoom: selected ? 15 : 14,
         duration: 0,
       })
     }
-    return () => {
-      if (!selected && instance.current === map)
-        camera.current = {
-          key: boundsKey,
-          fit,
-          center: map.getCenter().toArray(),
-          zoom: map.getZoom(),
-          viewport: viewportRef.current,
-        }
+    if (selected) return
+    const remember = (event: { originalEvent?: unknown }) => {
+      if (!event.originalEvent) return
+      const area = map.getBounds()
+      camera.current = {
+        key: boundsKey,
+        center: map.getCenter().toArray(),
+        zoom: map.getZoom(),
+        viewport: {
+          west: area.getWest(),
+          east: area.getEast(),
+          north: area.getNorth(),
+          south: area.getSouth(),
+        },
+      }
+      setViewport(camera.current.viewport)
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(camera.current))
+      } catch {
+        /* Retain in memory. */
+      }
     }
-  }, [boundsKey, fit, state.selected])
+    map.on('moveend', remember)
+    return () => {
+      map.off('moveend', remember)
+    }
+  }, [boundsKey, fit, state.selected, storageKey])
 
   useEffect(() => {
     const map = instance.current
     if (!map) return
     const markers: Marker[] = []
+    const numbered: Marker[] = []
     function add(element: HTMLElement, point: { lng: number; lat: number }) {
       markers.push(
         new Marker({ element, offset: element.dataset.status === 'selected' ? [0, -21] : [0, 0] })
@@ -202,6 +215,7 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
         if (!selected) pin.classList.add('dot')
         pin.setAttribute('aria-label', place.name)
         add(pin, place)
+        if (selected) numbered.push(markers.at(-1)!)
       }
     }
     if (anchor) {
@@ -232,7 +246,7 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
           if (point.count === result?.total) {
             pin.setAttribute('aria-label', 'View sales at this location')
             pin.onclick = () => document.querySelector<HTMLElement>('.row .summary')?.focus()
-          } else pin.onclick = () => send?.({ type: 'explore', criteria: { bounds } })
+          } else pin.onclick = () => send?.({ type: 'refine', criteria: { bounds } })
           add(pin, point)
           return []
         }
@@ -263,6 +277,29 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
         pin.classList.toggle('crowded', crowded)
         if (!crowded) labels.push(p)
       }
+      if (!selected) return
+      // Keep each numbered label tied to the actual place when two schools are close together.
+      const center = map!.project(selected.home)
+      const placed: { x: number; y: number }[] = []
+      for (const marker of numbered) {
+        const point = map!.project(marker.getLngLat())
+        let { x, y } = point
+        let shift = 0
+        while (
+          (Math.abs(center.x - x) < 54 && Math.abs(center.y - 21 - y) < 28) ||
+          placed.some((p) => Math.abs(p.x - x) < 26 && Math.abs(p.y - y) < 26)
+        ) {
+          const distance = 26 * (1 + Math.floor(shift / 4))
+          const angle = (shift++ * Math.PI) / 2
+          x = point.x + Math.round(Math.sin(angle) * distance)
+          y = point.y + Math.round(Math.cos(angle) * distance)
+        }
+        placed.push({ x, y })
+        marker.setOffset([x - point.x, y - point.y])
+        const style = marker.getElement().style
+        style.setProperty('--leader-angle', Math.atan2(point.y - y, point.x - x) + 'rad')
+        style.setProperty('--leader-length', Math.max(0, Math.hypot(point.x - x, point.y - y) - 12) + 'px')
+      }
     }
     declutter()
     map.on('moveend', declutter)
@@ -278,7 +315,7 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
       {viewport && overview && (
         <button
           className="scout-area"
-          onClick={() => send?.({ type: 'explore', criteria: { bounds: viewport } })}
+          onClick={() => send?.({ type: 'refine', criteria: { bounds: viewport } })}
         >
           Search this area
         </button>
@@ -293,7 +330,17 @@ export default function HomeMap({ rows, state, criteria, select, result, send }:
             size="lg"
             uniform
             aria-label="Fit homes on map"
-            onClick={() => setFit(fit + 1)}
+            onClick={() => {
+              if (!selected) {
+                camera.current = undefined
+                try {
+                  sessionStorage.removeItem(storageKey)
+                } catch {
+                  /* Sandbox. */
+                }
+              }
+              setFit(fit + 1)
+            }}
           >
             <LocateFixed />
           </Button>

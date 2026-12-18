@@ -1,0 +1,61 @@
+.chat-question {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.scout .chat-question h3 {
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.chat-question .answer p {
+  margin: 3px 0 10px;
+}
+.chat-question .reply strong,
+.chat-question .type-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  font-weight: 500;
+}
+.chat-question .type-option,
+.chat-question .type-picker {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  padding: 7px 12px;
+  border-radius: 20px;
+}
+.chat-question .type-option input {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-text);
+}
+.chat-question .type-picker {
+  display: none;
+}
+.chat-question .custom-answer {
+  flex-wrap: wrap;
+}
+.chat-question .custom-answer > *:first-child {
+  flex: 1 1 155px;
+  max-width: 380px;
+}
+@media (pointer: coarse) {
+  .scout.chat-card button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .chat-question .type-picker option {
+    padding: 12px 6px;
+  }
+  .chat-question .type-picker {
+    display: block;
+    flex: 1;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+  .chat-question .type-option {
+    display: none;
+  }
+}

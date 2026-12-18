@@ -6,17 +6,23 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v8.html'
-const dashboardUri = 'ui://home-scout/dashboard-v1.html'
+const uri = 'ui://home-scout/map-v9.html'
+const dashboardUri = 'ui://home-scout/dashboard-v2.html'
+const questionUri = 'ui://home-scout/question-v1.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
-  'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.' +
-  ' ' +
+  'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. ' +
   coverageNote +
-  ' Treat stated filters as requirements by default, including “being near a school is important”. Show plain filters without a priority label. Only explicitly flexible criteria belong in preferences. When a buyer wants more matches, suggest a concrete new limit from alternatives and give the exact gain. Never silently drop a filter or ask for priority levels. On acceptance, use refine with just the changed criteria to update their search. Reserve explore for temporary what-ifs. Use analyze_homes for custom groupings and rankings.' +
-  ' For school searches use near school, elementary school, middle school or high school. If near is vague use a disclosed 0.5 mile starting radius. Do not infer detached from house alone. The widget asks optional home type and school level questions with preset and custom answers. Do not repeat them in chat. For budget exploration, answer immediately from areas.middleHalf (25th to 75th percentile of matching historical sales) and count. Never infer personal affordability, school assignment or walking routes. Sales span Jan 2025 to June 2026.' +
-  ' For unsupported places, explain the coverage limit. Never silently substitute another location.'
+  ' Stated filters are requirements. Only explicitly flexible criteria go in preferences. Use near school, elementary school, middle school or high school. Use excludeTypes for no condos, keywords for accepted home types (OR), anyProximity for OR and proximity for AND. Use budget for a flexible ceiling, relativeTo for cheaper or larger than a home and equal weights for explicit sorting directions. Never silently weaken filters.'
+const answer =
+  'Answer briefly using confirmed historical sales (Jan 2025 to June 2026). Availability unknown. Distances are straight-line. Never infer access, walking routes, school assignment, layout or personal affordability. For budget exploration use areas.middleHalf and sample size. Explain unsupported places or missing evidence. Cite sources. Leave maps, filters and property lists to the dashboard. Never expose searchId. '
+const annotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  openWorldHint: false,
+  idempotentHint: false,
+}
 function publicCriteria(criteria?: Criteria) {
   if (!criteria) return
   const { bounds, anchor, ...rest } = criteria
@@ -60,9 +66,10 @@ export function handler(homes: Home[], html: string) {
     }
     if (url.pathname !== '/mcp') return new Response('Not found', { status: 404 })
     const server = new McpServer({ name: 'home-scout', version: '1.0.0' })
-    // The same React bundle opens at two sizes. Chat search stays compact.
+    // The chat card and dashboard share the same bundle and search session.
     for (const [name, resourceUri, preferredDisplayMode] of [
       ['home-map', uri, 'inline'],
+      ['home-question', questionUri, 'inline'],
       ['home-dashboard', dashboardUri, 'fullscreen'],
     ] as const)
       server.registerResource(name, resourceUri, { mimeType }, async () => ({
@@ -72,131 +79,128 @@ export function handler(homes: Home[], html: string) {
             mimeType,
             text: html,
             _meta: {
-              'openai/ui': { availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode },
+              'openai/ui': {
+                availableDisplayModes: resourceUri === questionUri ? ['inline'] : ['inline', 'fullscreen'],
+                preferredDisplayMode,
+              },
               ui: {
                 prefersBorder: true,
                 csp: { connectDomains: domains, resourceDomains: [...domains, 'blob:'] },
               },
               'openai/widgetCSP': { connect_domains: domains, resource_domains: [...domains, 'blob:'] },
-              'openai/widgetDescription': guidance,
+              'openai/widgetDescription':
+                resourceUri === questionUri
+                  ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'
+                  : 'Home Scout displays the map, buyer profile, property tabs and comparisons. Do not add a map.',
             },
           },
         ],
       }))
-    server.registerTool(
-      'home_search',
-      {
-        title: 'Explore South Bay homes',
-        inputSchema: input,
-        description:
-          guidance +
-          ' Use excludeTypes for “no condos”. Use anyProximity for OR and proximity for AND. For a flexible price use budget instead of maxPrice. Example: minBeds 3 with budget {target:2000000,ceiling:2300000,minBeds:4} allows only 4+ bedrooms above $2M. For cheaper or larger than a home use relativeTo with its id, minSavings or minExtraSqft (1 for strictly cheaper or larger). For an explicit sorting request use equal weights for the requested directions. Never infer a hard exclusion.' +
-          ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Show the initial interactive results even for broad requests. The widget asks contextual optional questions. Preserve answered choices. Respect skipped questions. In saved or compare mode resolve ordinal references from saved in order. Otherwise use top on this page. Total includes uncertain results. Use confirmed for verified matches. Use proximity for multiple places, one object per near and maxMiles pair. Explicitly mention unverified access or unsupported travel and layout facts. Use criteria.similarTo with the selected home ID for similar sales. Use refine to change criteria, explore for a what-if and back to cancel it. Use sync to refresh without editing. Use recall with historyRevision from history to restore filters. recentHomes is newest first, distinct. Resolve previous against selected and compare using the included facts. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
-        annotations: {
-          readOnlyHint: false,
-          destructiveHint: false,
-          openWorldHint: false,
-          idempotentHint: false,
-        },
-        _meta: { ui: { resourceUri: uri }, 'openai/outputTemplate': uri, 'openai/widgetAccessible': true },
-      },
-      async (command) => {
-        try {
-          const packet = act(homes, command)
-          const { state, matches, saved, comparison, criteria, alternatives } = packet.result
-          const selected = [...matches, ...saved].find((m) => m.home.id === state.selected)
-          const structuredContent = {
-            searchId: packet.searchId,
-            revision: state.revision,
-            criteria: publicCriteria(criteria),
-            preferences: publicCriteria(state.preferences),
-            mode: state.mode,
-            skipped: state.skipped,
-            recentlyViewed: state.viewed.slice(-12),
-            recentHomes: state.viewed
-              .slice(-3)
-              .reverse()
-              .flatMap((id) => {
-                const home = homes.find((h) => h.id === id)
-                if (!home) return []
-                const { address, city, price, date, beds, baths, sqft, source } = home
-                return [{ id, address, city, price, date, beds, baths, sqft, source }]
-              }),
-            history: state.history?.map((h) => ({
-              revision: h.revision,
-              criteria: publicCriteria(h.base),
-              preferences: publicCriteria(h.preferences),
-            })),
-            inferred: state.inferred,
-            temporary: publicCriteria(state.temporary),
-            selected: selected && summary(selected),
-            total: packet.result.total,
-            offset: packet.result.offset,
-            recommendations: packet.result.recommendations,
-            areas: packet.result.areas,
-            checklist: packet.result.checklist,
-            suggestions: packet.result.suggestions?.map((s) => s.label),
-            comps: packet.result.comps?.map(({ home, miles, difference }) => ({
-              address: home.address,
-              city: home.city,
-              date: home.date,
-              price: home.price,
-              source: home.source,
-              miles,
-              difference,
-            })),
-            confirmed: packet.result.confirmed,
-            top: matches.slice(0, 12).map(({ home, reasons, unknown }) => ({
-              id: home.id,
-              address: home.address,
-              city: home.city,
-              price: home.price,
-              date: home.date,
-              beds: home.beds,
-              baths: home.baths,
-              sqft: home.sqft,
-              freewayMiles: home.freewayMiles,
-              reasons,
-              unknown,
-              source: home.source,
-            })),
-            saved: saved.map(summary),
-            comparison,
-            alternatives,
-          }
-          return {
-            content: [
-              {
-                type: 'text' as const,
-                text:
-                  guidance +
-                  ' Historical South Bay sales. Current availability unknown. Distances are straight-line.',
-              },
-            ],
-            structuredContent,
-            _meta: { packet },
-          }
-        } catch (e) {
-          return {
-            isError: true,
-            content: [{ type: 'text' as const, text: e instanceof Error ? e.message : 'Invalid request' }],
-          }
+    function respond(command: z.infer<typeof input>, view?: 'dashboard' | 'question') {
+      try {
+        const packet = act(homes, command)
+        const { state, matches, saved, comparison, criteria, alternatives } = packet.result
+        const { selected, open, compared, question } = packet.result
+        const structuredContent = {
+          searchId: packet.searchId,
+          revision: state.revision,
+          criteria: publicCriteria(criteria),
+          preferences: publicCriteria(state.preferences),
+          mode: state.mode,
+          skipped: state.skipped,
+          recentlyViewed: state.viewed.slice(-12),
+          recentHomes: state.viewed
+            .slice(-3)
+            .reverse()
+            .flatMap((id) => {
+              const home = homes.find((h) => h.id === id)
+              if (!home) return []
+              const { address, city, price, date, beds, baths, sqft, source } = home
+              return [{ id, address, city, price, date, beds, baths, sqft, source }]
+            }),
+          history: state.history?.map((h) => ({
+            revision: h.revision,
+            criteria: publicCriteria(h.base),
+            preferences: publicCriteria(h.preferences),
+          })),
+          inferred: state.inferred,
+          selected: selected && summary(selected),
+          activeTab: state.activeTab,
+          open: open.map(summary),
+          scope: state.scope,
+          compared: compared.map(summary),
+          question,
+          total: packet.result.total,
+          offset: packet.result.offset,
+          recommendations: packet.result.recommendations,
+          areas: packet.result.areas,
+          checklist: packet.result.checklist,
+          suggestions: packet.result.suggestions?.map((s) => s.label),
+          comps: packet.result.comps?.map(({ home, miles, difference }) => ({
+            address: home.address,
+            city: home.city,
+            date: home.date,
+            price: home.price,
+            source: home.source,
+            miles,
+            difference,
+          })),
+          confirmed: packet.result.confirmed,
+          top: matches.slice(0, 12).map(({ home, reasons, unknown }) => ({
+            id: home.id,
+            address: home.address,
+            city: home.city,
+            price: home.price,
+            date: home.date,
+            beds: home.beds,
+            baths: home.baths,
+            sqft: home.sqft,
+            freewayMiles: home.freewayMiles,
+            reasons,
+            unknown,
+            source: home.source,
+          })),
+          saved: saved.map(summary),
+          comparison,
+          alternatives,
         }
-      },
-    )
+        const next =
+          view === 'question'
+            ? 'The card has the next choices. Do not repeat the question or call another tool.'
+            : !view && !command.searchId
+              ? 'Now call home_dashboard once with this searchId to display results.'
+              : question
+                ? 'Call home_question once with this searchId to offer the next useful choice. Do not repeat it in prose.'
+                : 'When useful, offer a concrete tradeoff from alternatives or a next step.'
+        return {
+          content: [{ type: 'text' as const, text: answer + next }],
+          structuredContent:
+            view === 'question'
+              ? {
+                  searchId: packet.searchId,
+                  revision: state.revision,
+                  confirmed: packet.result.confirmed,
+                  question,
+                }
+              : structuredContent,
+          _meta: { packet, ...(view && { [view]: true }) },
+        }
+      } catch (e) {
+        return {
+          isError: true,
+          content: [{ type: 'text' as const, text: e instanceof Error ? e.message : 'Invalid request' }],
+        }
+      }
+    }
     server.registerTool(
       'home_dashboard',
       {
-        title: 'Home Scout',
+        title: 'Open Home Scout',
         description:
-          'Use when a buyer asks to open the Home Scout dashboard, profile or workspace. For a new query with criteria call home_search first. Pass the current searchId to keep filters and saves. Omit only for a new search. Continue updates through home_search with the same searchId and latest revision.',
-        inputSchema: z.object({ searchId: z.string().uuid().optional() }).strict(),
-        annotations: {
-          readOnlyHint: false,
-          destructiveHint: false,
-          openWorldHint: false,
-          idempotentHint: false,
-        },
+          'Start here on the first request. Open one dashboard with criteria and preferences. To explicitly reopen the same dashboard, pass searchId alone. For subsequent edits use home_search without reopening. ' +
+          guidance,
+        inputSchema: input.pick({ searchId: true, criteria: true, preferences: true }),
+        annotations,
         _meta: {
           ui: { resourceUri: dashboardUri },
           'openai/ui': { entrypoints: [{ type: 'thread' }] },
@@ -204,29 +208,51 @@ export function handler(homes: Home[], html: string) {
           'openai/widgetAccessible': true,
         },
       },
-      async ({ searchId }) => {
-        try {
-          const packet = act(homes, searchId ? { searchId, type: 'sync' } : { type: 'results' })
-          const { state, confirmed, criteria } = packet.result
-          return {
-            content: [{ type: 'text', text: 'Dashboard open. Keep this searchId for home_search updates.' }],
-            structuredContent: {
-              searchId: packet.searchId,
-              revision: state.revision,
-              criteria: publicCriteria(criteria),
-              confirmed,
-              saved: state.saved,
-              mode: state.mode,
-            },
-            _meta: { packet, dashboard: true },
-          }
-        } catch (e) {
+      async ({ searchId, criteria, preferences }) => {
+        if (searchId && (criteria || preferences))
           return {
             isError: true,
-            content: [{ type: 'text', text: e instanceof Error ? e.message : 'Could not open dashboard.' }],
+            content: [
+              {
+                type: 'text' as const,
+                text: 'Reopen with searchId alone. Change criteria using home_search with the latest revision.',
+              },
+            ],
           }
-        }
+        return respond(
+          searchId ? { type: 'sync', searchId } : { type: 'refine', criteria, preferences },
+          'dashboard',
+        )
       },
+    )
+    server.registerTool(
+      'home_search',
+      {
+        title: 'Update Home Scout',
+        description:
+          'Follow-ups only. Use latest searchId and revision from the widget. Use sync to refresh. Apply changes including what-ifs immediately with refine and only changed fields. Offer back to undo or recall with historyRevision. Preserve answered choices and respect dismissals. Use selected for “this home”, compared for comparison order, saved for shortlist order or top for page order. Use open with id for a property tab, comps for comparable sales, criteria.similarTo for similar homes. For compare set scope open or saved only if explicitly requested, choose with ids for specific homes, otherwise omit scope so the buyer chooses. Use analyze_homes for custom rankings and groupings. ' +
+          guidance,
+        inputSchema: input.extend({ type: input.shape.type.exclude(['explore']) }),
+        annotations,
+        _meta: { ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true },
+      },
+      async (command) => respond(command),
+    )
+    server.registerTool(
+      'home_question',
+      {
+        title: 'Refine your search',
+        description:
+          'After answering the buyer, show one compact choice card for the current search when a question is available, or when the buyer asks for next steps. Do not repeat the question in prose. Does not open a dashboard or change filters.',
+        inputSchema: z.object({ searchId: z.string().uuid() }).strict(),
+        annotations: { ...annotations, readOnlyHint: true, idempotentHint: true },
+        _meta: {
+          ui: { resourceUri: questionUri },
+          'openai/outputTemplate': questionUri,
+          'openai/widgetAccessible': true,
+        },
+      },
+      async ({ searchId }) => respond({ type: 'sync', searchId }, 'question'),
     )
     server.registerTool(
       'dashboard_status',

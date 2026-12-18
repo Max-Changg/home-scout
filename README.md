@@ -20,19 +20,20 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 
 ## Open the dashboard in ChatGPT
 
-Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bedrooms within half a mile of a public school.” Choose **Dashboard** on the results to keep that search. The dashboard also works when the host keeps the view inline.
+Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bedrooms within half a mile of a public school.” The first search requests the dashboard. ChatGPT controls its placement and chooses when to call the optional question tool. The dashboard and chat share the same search.
 
-- **Explore** shows the map, historical prices and matching sales.
-- **Profile** shows changed criteria, optional questions and search history. Try “Keep it under $1.5M.” The example goes from 43 confirmed sales to 17.
-- **Saved** keeps your shortlist when the filters change. Save two homes to use **Compare**.
+- **Try a choice.** Of 43 matching sales, 24 are condos. Answer **No** to condos and the dashboard shows 19. Select both single-family homes and townhouses, then apply them together. Dismissing that follow-up leaves condos excluded. Touch devices use a native HTML multi-select. Desktop shows checkboxes. A dismissal lasts until you change cities or the confirmed count changes by at least 25%.
+- **Try a change.** From the original 43, ask “What if I cap the price at $1.5M?” Check **Profile** for the updated limit and 17 matches. **Go back** restores the previous criteria.
+- **Inspect a home.** Select a result in **Explore**, then choose **Open home**. Ask “How does this one compare with nearby sales?” Change filters while the tab is open to see why a home falls outside them.
+- **Compare.** Open a second home. Choose between open homes, saved homes or your own selection. Closing a property tab keeps any save.
 
-The `home_dashboard` tool accepts an existing search ID. Opening the [conversation panel](https://developers.openai.com/plugins/build/extensions) with empty arguments starts a new search and sends its context to chat. The visible dashboard checks `dashboard_status` for a newer revision and requests the updated results only when needed. Search state expires after two hours of inactivity or a server restart. For local development, open [the standalone dashboard](http://127.0.0.1:8787/?dashboard).
+The `home_dashboard` tool accepts initial criteria or an existing search ID. Opening the [conversation panel](https://developers.openai.com/plugins/build/extensions) with empty arguments starts a new search. To resume, ask ChatGPT to reopen the dashboard for the current search. The visible dashboard checks `dashboard_status` every 2.5 seconds and refreshes only on a newer revision. Sessions expire after two hours of inactivity or a server restart. For local development, open [the standalone dashboard](http://127.0.0.1:8787/?dashboard).
 
 ## Walkthrough
 
 1. Ask “Which South Bay homes sold for up to $2M with at least three bedrooms and a tennis court within half a mile?” Expect 3,121 matches in the included snapshot. These distances use map geometry, not walking routes.
 2. Open a numbered group to explore its area or select a result directly. Ask “Why this one?” Check the address, price, distance and source. Check comparable sales and city medians. Save two homes.
-3. Ask “What if I want at least one mile from freeways?” The result set shrinks. Open Compare to see both saved homes against the trial filter.
+3. Ask “What if I want at least one mile from freeways?” The result set shrinks. Open Compare to see both saved homes against the updated filter.
 4. Ask “Go back.” Both saves survive. Ask “Does either have a downstairs bedroom?” The sample has no verified floor plans. Treat this as unknown.
 5. Ask for the same three-bedroom search with an unrealistic price cap. Try a single relaxation and check that the resulting count matches the suggestion.
 
@@ -52,7 +53,7 @@ The `home_dashboard` tool accepts an existing search ID. Opening the [conversati
 
 ### When the search is narrow
 
-With fewer than five confirmed matches, **Want more matches?** shows concrete changes that add at least one confirmed sale. Choose **Make flexible** to update that filter in the current search. The other filters stay in place. Undo restores the previous search. The separate **Try one change** flow remains a temporary preview.
+With fewer than five confirmed matches, **Want more matches?** shows concrete changes that add at least one confirmed sale. Choose **Make flexible** to update that filter in the current search. The other filters stay in place. **Go back** restores the previous search.
 
 For example, two sales in Palo Alto meet a $1.5M cap, four or more bedrooms and a public school within half a mile. Moving to three or more bedrooms adds 15 sales. Keeping four bedrooms and raising the cap to $1.85M adds one.
 
@@ -60,15 +61,15 @@ The price suggestion rounds the next qualifying sale up to a $50,000 step. It sa
 
 ## Technical walkthrough
 
-- **Conversation.** [server.ts](server.ts) exposes `home_search`, `analyze_homes` and `research_tennis` alongside a bundled MCP Apps resource. ChatGPT translates requests into explicit actions. The search tool sends the model a ranked page of up to 12 matches, confirmed and unverified counts, selected home, saved homes and comparison. Coordinates stay in the widget metadata. The tool asks ChatGPT to explain a tradeoff and leave mapping to the widget.
-- **Memory.** [session.ts](session.ts) validates input, issues opaque search IDs and checks revisions. [search/index.ts](search/index.ts) separates hard constraints, preferences, unconfirmed observations and temporary changes. Only explicit requirements can exclude homes. Saved IDs outlive reranking. Inferences are recorded only when provided and never silently become requirements.
+- **Conversation.** [server.ts](server.ts) opens the dashboard via `home_dashboard`. The `home_search` tool updates the search without embedding a map in chat. The `home_question` tool renders a compact card. [Question selection](search/questions.ts) uses all confirmed matches before pagination. ChatGPT translates requests into explicit actions. The search tool sends the model a ranked page of up to 12 matches, confirmed and unverified counts, selected home, saved homes and comparison. Coordinates stay in the widget metadata. The tool asks ChatGPT to explain a tradeoff and leave mapping to the widget.
+- **Memory.** [session.ts](session.ts) validates input, issues opaque search IDs and checks revisions. [search/index.ts](search/index.ts) separates hard constraints, preferences, unconfirmed observations and search history. Only explicit requirements can exclude homes. Saved IDs outlive reranking. Inferences are recorded only when provided and never silently become requirements.
 - **Data.** [ingestion/refresh.ts](ingestion/refresh.ts) parses sales and municipal pages, joins location evidence and calculates distances to road segments. A refresh reports changed IDs. A source failure preserves the previous sample. Named places are checked against the larger local catalog even when another amenity is closer.
 - **Interaction.** [widget/main.tsx](widget/main.tsx) connects the React widget through the MCP Apps bridge. Pin and card actions update the model context, including selected ID. [HomeMap](widget/HomeMap.tsx) renders MapLibre with OpenFreeMap tiles. Buttons and tokens use @openai/apps-sdk-ui.
 - **Scope.** Each search is private to whoever has its random ID. The demo holds up to 500 searches in a single Node process, expires inactive searches after two hours and clears them on restart. No account persistence or cross-device sync. An open widget can restart with the original filters, preferences and saved IDs that still exist in the inventory. Use one running server for the demo. A distributed deployment requires shared session storage or sticky routing. Avoid sensitive data in this unauthenticated test service.
 
 ## What to check in ChatGPT
 
-- Start broad. The first response should contain one interactive map. Try a custom budget and skip the city question. Ask for tennis and groceries together.
+- Start broad. Look for one map in the dashboard. Try a custom budget and dismiss a question. Ask for tennis and groceries together.
 - Pick the second result and ask “How does this one compare with sales nearby?” Verify that the address follows the selection and each comparison links to a recorded sale. Sparse results should explain missing evidence.
 - Hide a home with a reason. Check any suggested preference before applying it. Ask for similar sales, pan the map, search this area, then go back. Verify the original filters and saves.
 - Try a search outside coverage and a question about walking time. Neither should produce invented results.
@@ -100,7 +101,7 @@ Open **Edit filters → Search memory** to review preferences or restore one of 
 
 ### Comparing options
 
-Expand City medians to compare qualifying sales and the median of their individual sale prices per square foot. Try one change shows the new confirmed total and net increase. The changes are temporary. A selected home has a verification checklist for unsupported details. Saving homes with shared characteristics can prompt a preference suggestion. Only accepting the suggestion changes ranking.
+Expand City medians to compare qualifying sales and the median of their individual sale prices per square foot. Suggested filter changes show the new confirmed total and net increase. Applying one immediately updates the search. A selected home has a verification checklist for unsupported details. Saving homes with shared characteristics can prompt a preference suggestion. Only accepting the suggestion changes ranking.
 
 ### Coverage and priorities
 

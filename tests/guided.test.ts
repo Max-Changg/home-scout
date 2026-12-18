@@ -4,6 +4,8 @@ import type { Result } from '../contract'
 
 const result: Result = {
   matches: [],
+  open: [],
+  compared: [],
   saved: [],
   alternatives: [],
   comparison: [],
@@ -13,6 +15,7 @@ const result: Result = {
     preferences: {},
     inferred: [],
     saved: [],
+    open: [],
     viewed: [],
     dismissed: [],
     mode: 'results',

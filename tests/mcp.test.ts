@@ -32,7 +32,7 @@ async function rpc(method: string, params: object = {}) {
 }
 it('publishes an MCP app and provides selected home context after a click', async () => {
   const { tools } = await rpc('tools/list')
-  const uri = tools[0]._meta.ui.resourceUri
+  const uri = tools.find((t: { name: string }) => t.name === 'home_dashboard')._meta.ui.resourceUri
   const { contents } = await rpc('resources/read', { uri })
   expect(contents[0].mimeType).toContain('mcp-app')
   const call = (args: object) => rpc('tools/call', { name: 'home_search', arguments: args })
@@ -44,7 +44,7 @@ it('publishes an MCP app and provides selected home context after a click', asyn
   expect((await call({ type: 'select', id: 'invalid' })).isError).toBe(true)
 })
 
-it('keeps home and anchor coordinates in the widget and tells chat the map is already visible', async () => {
+it('keeps home and anchor coordinates in the widget and directs chat to open one dashboard', async () => {
   const response = await rpc('tools/call', {
     name: 'home_search',
     arguments: { type: 'refine', criteria: { anchor: { name: 'Work', lat: 37, lng: -122 } } },
@@ -52,7 +52,7 @@ it('keeps home and anchor coordinates in the widget and tells chat the map is al
   expect(response.structuredContent.top).toHaveLength(8)
   expect(JSON.stringify(response.structuredContent)).not.toMatch(/"(lat|lng)":/)
   expect(response._meta.packet.result.matches[0].home.lat).toBe(37)
-  expect(response.content[0].text).toMatch(/already displays/i)
+  expect(response.content[0].text).toMatch(/home_dashboard/i)
 })
 
 it('analyzes the whole confirmed search without changing the shortlist or accepting arbitrary SQL', async () => {
@@ -151,16 +151,28 @@ it('opens an isolated thread dashboard or follows a specific search and its revi
   expect(meta('home_dashboard')['openai/ui'].entrypoints).toEqual([{ type: 'thread' }])
   expect(meta('dashboard_status').ui.visibility).toEqual(['app'])
   for (const [name, mode] of [
-    ['home_search', 'inline'],
+    ['home_question', 'inline'],
     ['home_dashboard', 'fullscreen'],
   ]) {
     const { contents } = await rpc('resources/read', { uri: meta(name).ui.resourceUri })
     expect(contents[0]._meta['openai/ui'].preferredDisplayMode).toBe(mode)
   }
   const call = (name: string, args: object) => rpc('tools/call', { name, arguments: args })
-  const first = await call('home_dashboard', {})
+  expect(meta('home_search').ui.resourceUri).toBeUndefined()
+  expect(meta('home_search')['openai/outputTemplate']).toBeUndefined()
+  expect(
+    tools.find((t: { name: string }) => t.name === 'home_search').inputSchema.properties.type.enum,
+  ).not.toContain('explore')
+  const first = await call('home_dashboard', { criteria: { minBeds: 2 } })
+  expect(first.structuredContent.confirmed).toBe(8)
+  expect(first.structuredContent.criteria.minBeds).toBe(2)
   const { searchId, revision } = first.structuredContent
   expect(first._meta.dashboard).toBe(true)
+  const card = await call('home_question', { searchId })
+  expect(card._meta.question).toBe(true)
+  expect(card._meta.packet.result.state.revision).toBe(revision)
+  expect((await call('home_question', { searchId: crypto.randomUUID() })).isError).toBe(true)
+  expect((await call('home_dashboard', { searchId, criteria: { minBeds: 4 } })).isError).toBe(true)
   const other = await call('home_dashboard', {})
   expect(other.structuredContent.searchId).not.toBe(searchId)
   await call('home_search', { searchId, revision, type: 'save', id: 'test' })

@@ -261,13 +261,6 @@
 .dashboard .profile-next > h3:first-child {
   margin-top: 4px;
 }
-.dashboard .profile-next .guidance {
-  background: var(--soft);
-  border: 0;
-  padding: 18px;
-  border-radius: 16px;
-  margin: 0 0 8px;
-}
 .dashboard .restore b {
   flex-shrink: 0;
 }
@@ -416,6 +409,9 @@
   }
 }
 @media (max-width: 515px) {
+  .dash-chips .go-back {
+    order: -1;
+  }
   .dash-top nav button svg {
     display: none;
   }
@@ -454,5 +450,103 @@
   .compare-page .comparison th:first-child {
     min-width: 90px;
     padding: 10px;
+  }
+  .compare-page .comparison :is(td, th) {
+    min-width: 124px;
+    padding-inline: 6px;
+  }
+  .compare-page .compare-options button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+
+.property-tabs,
+.property-tabs > div,
+.property-tabs button {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.property-tabs {
+  gap: 8px;
+  overflow-x: auto;
+  margin-block: 14px;
+  padding-block: 2px;
+  scrollbar-width: thin;
+}
+.property-tabs > div,
+.property-tabs > button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.property-tabs button {
+  gap: 6px;
+  height: 38px;
+  padding-inline: 12px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.property-tabs button + button {
+  padding-inline: 14px;
+  border-radius: 8px;
+}
+@media (pointer: coarse) {
+  .property-tabs button {
+    height: 44px;
+    min-width: 44px;
+  }
+}
+.property-tabs button:hover {
+  background: var(--soft);
+}
+.property-tabs > [aria-selected='true'],
+.property-tabs > div:has([aria-selected='true']) {
+  background: var(--wash);
+  color: var(--pine);
+  border-color: var(--pine);
+}
+.dashboard .property {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: clamp(24px, 4vw, 54px);
+  max-width: 1080px;
+  width: 100%;
+  margin-inline: auto;
+  overflow-y: auto;
+}
+.property > div {
+  min-width: 0;
+}
+.dashboard .property .map-shell {
+  height: clamp(220px, 31vh, 320px);
+  min-height: 0;
+  margin-bottom: 12px;
+}
+.property .price strong {
+  font-size: 28px;
+}
+.property .address {
+  font-size: 17px;
+  font-weight: 550;
+}
+.dashboard .detail .muted + button,
+.dashboard .detail .why {
+  margin-block: 14px;
+}
+.dashboard .detail a:not(.map-shell a) {
+  text-decoration: none;
+}
+.dashboard .detail a:hover {
+  text-decoration: underline;
+}
+.dashboard .property h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 799px) {
+  .dashboard .property {
+    display: block;
   }
 }

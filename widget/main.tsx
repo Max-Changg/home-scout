@@ -2,12 +2,15 @@ import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
 import type { Action, Result } from '../contract'
 import App from './App'
+import { Button } from '@openai/apps-sdk-ui/components/Button'
+import { QuestionCard } from './guided/QuestionCard'
 type Packet = { searchId: string; result: Result }
 const root = createRoot(document.getElementById('root')!)
 const bridge = window.parent === window ? undefined : new Bridge({ name: 'Home Scout', version: '1.0.0' }, {})
 let packet: Packet | undefined
 let expanded = !bridge && new URLSearchParams(location.search).has('dashboard')
 let panel = false
+let card = false
 let inlineDashboard = false
 let error = ''
 let notice = ''
@@ -20,6 +23,57 @@ function appearance() {
   if (ctx?.displayMode) expanded = ctx.displayMode === 'fullscreen'
   if (expanded) inlineDashboard = false
   render()
+}
+// Suggested prompts are only sent after a click. Refresh this card’s context
+// first, since the dashboard may have moved on to another home or revision.
+async function promptChat(text: string) {
+  if (!bridge || !packet) return
+  try {
+    const response = await bridge.callServerTool({
+      name: 'home_search',
+      arguments: { type: 'sync', searchId: packet.searchId },
+    })
+    if (response.isError) throw Error('Search unavailable')
+    await bridge.updateModelContext({
+      structuredContent: response.structuredContent as Record<string, unknown>,
+    })
+    if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) return
+  } catch {
+    // Some hosts don't accept follow-up messages from an app.
+  }
+  notice = 'Ask in chat instead — “' + text + '”'
+  render()
+}
+
+function ChatCard({ result }: { result: Result }) {
+  const prompts = [
+    ['Open dashboard', 'Open the Home Scout dashboard for this search.'],
+    result.selected
+      ? ['Compare sales', 'Show comparable sales for the active home.']
+      : result.confirmed
+        ? ['Price range', 'What is the typical price range for these matches?']
+        : ['Find more matches', 'Which single change would add the most verified matches?'],
+  ]
+  if (result.open.length > 1) prompts.push(['Compare open homes', 'Compare my open homes.'])
+  else if (result.saved.length > 1) prompts.push(['Compare saved homes', 'Compare my saved homes.'])
+  return (
+    <div className="scout chat-card">
+      <QuestionCard result={result} question={result.question} send={send} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+        {prompts.map(([label, text]) => (
+          <Button
+            key={label}
+            color="secondary"
+            variant="outline"
+            size="sm"
+            onClick={() => void promptChat(text)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
 }
 function render() {
   root.render(
@@ -49,9 +103,12 @@ function render() {
           </button>
         </div>
       )}
-      {packet ? (
+      {packet && card ? (
+        <ChatCard key={packet.searchId} result={packet.result} />
+      ) : packet ? (
         <App
           key={packet.searchId}
+          searchId={packet.searchId}
           result={packet.result}
           send={send}
           panel={panel}
@@ -159,6 +216,7 @@ if (bridge) {
   bridge.ontoolresult = (response) => {
     try {
       if (response._meta?.dashboard) panel = true
+      if (response._meta?.question) card = true
       if (receive(response._meta?.packet) && panel && response.structuredContent) {
         void bridge
           .updateModelContext({ structuredContent: response.structuredContent as Record<string, unknown> })
@@ -179,6 +237,7 @@ if (bridge) {
     const current = packet
     if (
       !bridge ||
+      card ||
       (!panel && !expanded && !inlineDashboard) ||
       document.hidden ||
       checking ||
