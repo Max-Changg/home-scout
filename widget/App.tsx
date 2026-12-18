@@ -16,7 +16,7 @@ import { MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
 import Dashboard from './Dashboard'
-import HomeMap from './HomeMap'
+import HomeMap, { homeLabel, placeLabel } from './HomeMap'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
@@ -73,7 +73,7 @@ function recommendationHint(result: Result, match: Match) {
 }
 
 const saleMonth = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-function Facts({ home }: { home: Home }) {
+function Facts({ home, label }: { home: Home; label?: string }) {
   const { price, priceType, beds, baths, sqft } = home
   const facts = [
     beds != null && beds + ' bd',
@@ -83,6 +83,11 @@ function Facts({ home }: { home: Home }) {
   return (
     <>
       <div className="price">
+        {label && (
+          <span className="home-number" aria-label={'Home ' + label}>
+            {label}
+          </span>
+        )}
         {price !== null ? (
           <>
             <strong>{money(price)}</strong>
@@ -194,7 +199,7 @@ function Details({
         ) : (
           home.image && <img src={home.image} alt={home.address} />
         )}
-        <Facts home={home} />
+        <Facts home={home} label={homeLabel(match, result.state)} />
         <div className="muted">
           {[home.type, home.year && 'Built in ' + home.year, home.date].filter(Boolean).join(' · ')}
         </div>
@@ -244,7 +249,7 @@ function Details({
             <h3>Places · straight-line distance</h3>
             {(preview ? places.slice(0, 3) : places).map((p, i) => (
               <a key={p.source} href={p.source} target="_blank" rel="noreferrer">
-                <span className="place-index">{i + 1}</span>
+                <span className="place-index">{placeLabel(i)}</span>
                 {p.name} · {p.miles.toFixed(2)} mi <ExternalLink />
               </a>
             ))}
@@ -409,17 +414,12 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
       : verified < total
         ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
         : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
-  const [picked, setPicked] = useState<string>()
-  const group =
-    fullscreen && state.mode === 'results' && !selected && picked
-      ? result.pins?.find((pin) => JSON.stringify(pin.bounds) === picked)
-      : undefined
-  const select = (id: string) => {
-    setPicked(undefined)
-    send({ type: 'select', id })
+  const select = (match: Match) => {
+    const target = match.number && !isSaved ? Math.floor((match.number - 1) / 12) * 12 : undefined
+    send({ type: 'select', id: match.home.id, offset: target })
   }
   const page = isSaved ? saved : rows.slice(0, 12)
-  const visible = group?.preview ?? (fullscreen ? page : page.slice(0, limit))
+  const visible = fullscreen ? page : page.slice(0, limit)
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !compare && !selected && !state.temporary
   const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
@@ -448,10 +448,6 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
       state={state}
       criteria={criteria}
       select={select}
-      group={group}
-      showGroup={
-        fullscreen ? (pin) => setPicked(group === pin ? undefined : JSON.stringify(pin.bounds)) : undefined
-      }
     />
   )
   const details = selected && (
@@ -471,12 +467,12 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
         const { home } = match
         return (
           <div key={home.id}>
-            {!group && !isSaved && offset + i === verified && <h3>Needs verification</h3>}
+            {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
             <article className="row">
-              <button className="summary" onClick={() => select(home.id)}>
+              <button className="summary" onClick={() => select(match)}>
                 {home.image && <img src={home.image} alt="" />}
                 <div>
-                  <Facts home={home} />
+                  <Facts home={home} label={homeLabel(match, state)} />
                   <div className="hint">
                     {recommendationHint(result, match)}
                     {state.viewed.includes(home.id) && <span>Viewed</span>}
@@ -488,57 +484,41 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
           </div>
         )
       })}
-      {!group && visible.length < page.length && (
+      {visible.length < page.length && (
         <Button color="primary" variant="outline" size="lg" block onClick={() => setLimit(limit + 6)}>
           Show more homes
         </Button>
       )}
-      {group && group.count > visible.length && (
-        <Button
-          block
-          color="primary"
-          variant="outline"
-          onClick={() => {
-            send({ type: 'refine', criteria: { bounds: group.bounds }, offset: 0 })
-            setPicked(undefined)
-          }}
-        >
-          Search this area · {group.count.toLocaleString('en-US')} homes
-        </Button>
+      {!isSaved && (offset > 0 || offset + page.length < total) && visible.length === page.length && (
+        <div className="between pagination">
+          <Button
+            color="primary"
+            variant="outline"
+            disabled={!offset}
+            onClick={() => {
+              setLimit(3)
+              send({ type: 'results', offset: Math.max(0, offset - 12) })
+            }}
+          >
+            Previous
+          </Button>
+          <span>
+            {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
+            {total.toLocaleString()}
+          </span>
+          <Button
+            color="primary"
+            variant="outline"
+            disabled={offset + page.length >= total}
+            onClick={() => {
+              setLimit(3)
+              send({ type: 'results', offset: offset + 12 })
+            }}
+          >
+            Next
+          </Button>
+        </div>
       )}
-      {!group &&
-        !isSaved &&
-        (offset > 0 || offset + page.length < total) &&
-        visible.length === page.length && (
-          <div className="between pagination">
-            <Button
-              color="primary"
-              variant="outline"
-              disabled={!offset}
-              onClick={() => {
-                setLimit(3)
-                send({ type: 'results', offset: Math.max(0, offset - 12) })
-              }}
-            >
-              Previous
-            </Button>
-            <span>
-              {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
-              {total.toLocaleString()}
-            </span>
-            <Button
-              color="primary"
-              variant="outline"
-              disabled={offset + page.length >= total}
-              onClick={() => {
-                setLimit(3)
-                send({ type: 'results', offset: offset + 12 })
-              }}
-            >
-              Next
-            </Button>
-          </div>
-        )}
     </>
   )
   const undoHide = (
@@ -565,8 +545,6 @@ export default function App({ searchId, result, send, fullscreen, panel, expand 
         map={selected || rows.length ? map : null}
         details={details}
         list={list}
-        group={group}
-        closeGroup={() => setPicked(undefined)}
         undoHide={undoHide}
         comparison={<Comparison result={result} send={send} />}
         footer={footer}

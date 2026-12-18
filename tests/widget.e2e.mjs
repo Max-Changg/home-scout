@@ -21,13 +21,8 @@ try {
         'widget should fit its viewport',
       )
     await page.goto(process.env.URL || 'http://127.0.0.1:8787')
-    const cluster = page.locator('.scout-cluster').first()
-    const original = await page.getByRole('heading').first().innerText()
-    const count = await cluster.innerText()
-    await cluster.click()
-    await page.getByRole('heading', { name: count + ' home sales' }).waitFor()
-    await button('Go back').click()
-    await page.getByRole('heading', { name: original }).waitFor()
+    await page.getByText('Homes 1–48 of 11,838').waitFor()
+    assert.equal(await page.locator('.home-pin').count(), 48)
     // Narrow to three real sales so we can exercise individual pins as well.
     await page.route(
       '**/action',
@@ -38,8 +33,7 @@ try {
       { times: 1 },
     )
     await page.reload()
-    // Dense areas collapse overlapping homes into dots. Exercise the second displayed price.
-    const pins = page.locator('.home-pin:not(.crowded)')
+    const pins = page.locator('.home-pin')
     await pins.nth(1).waitFor()
     await page.locator('.maplibregl-canvas').waitFor()
     await noOverflow()

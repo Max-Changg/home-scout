@@ -108,7 +108,7 @@ function preview(current: Result, action: Action): Result {
     return current
   const byId = new Map(
     [
-      ...(current.pins ?? []).flatMap((pin) => pin.preview ?? []),
+      ...(current.mapExtras ?? []),
       ...current.matches,
       ...current.saved,
       ...current.open,

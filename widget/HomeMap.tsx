@@ -4,26 +4,26 @@ import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { LocateFixed } from 'lucide-react'
 import { destinationsFor, matchingPlaces } from './places'
 import './map.css'
-import type { Action, Bounds, Criteria, Match, Result, SearchState, Pin } from '../contract'
+import type { Action, Bounds, Criteria, Match, Result, SearchState } from '../contract'
 
 type MapProps = {
   searchId?: string
-  group?: Pin
-  showGroup?: (group: Pin) => void
   result?: Result
   send?: (action: Action) => void
   rows: Match[]
   state: SearchState
   criteria: Criteria
-  select: (id: string) => void
+  select: (match: Match) => void
 }
 
-const compact = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 2,
-})
+export function homeLabel(match: Match, state: SearchState) {
+  if (match.number) return String(match.number)
+  const index = state.saved.indexOf(match.home.id)
+  return index >= 0 ? 'S' + (index + 1) : undefined
+}
+
+export const placeLabel = (index: number) =>
+  index < 26 ? String.fromCharCode(65 + index) : 'P' + (index + 1)
 
 // Liberty includes highway shields, street names and airport markers at neighborhood zoom levels.
 function applyRoadStyle(map: MapLibre) {
@@ -76,17 +76,7 @@ function applyRoadStyle(map: MapLibre) {
   })
 }
 
-export default function HomeMap({
-  searchId,
-  rows,
-  state,
-  criteria,
-  select,
-  result,
-  send,
-  group,
-  showGroup,
-}: MapProps) {
+export default function HomeMap({ searchId, rows, state, criteria, select, result, send }: MapProps) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<MapLibre | null>(null)
   const [failed, setFailed] = useState(false)
@@ -98,6 +88,9 @@ export default function HomeMap({
   const destinations = destinationsFor(criteria, state.preferences)
   const near = destinations.join(' · ')
   const overview = !selected && state.mode === 'results' && result?.extent ? result : undefined
+  const mapped = overview
+    ? [...rows, ...(overview.mapExtras ?? [])].sort((a, b) => a.number! - b.number!)
+    : around
   const layer = (selected?.home.id ?? '') + '/' + (near ?? '')
   const showPlaces =
     placeToggle?.layer === layer ? placeToggle.show : !!(selected || (near && rows.length === result?.total))
@@ -223,7 +216,7 @@ export default function HomeMap({
         pin.href = place.source
         pin.target = '_blank'
         pin.rel = 'noopener noreferrer'
-        pin.textContent = selected ? String(++index) : ''
+        pin.textContent = selected ? placeLabel(index++) : ''
         if (!selected) pin.classList.add('dot')
         pin.setAttribute('aria-label', place.name)
         add(pin, place)
@@ -236,63 +229,82 @@ export default function HomeMap({
       pin.textContent = anchor.name
       add(pin, anchor)
     }
-    const points: Pin[] =
-      overview?.pins ??
-      around.map(({ home, unknown }) => ({
-        lat: home.lat,
-        lng: home.lng,
-        id: home.id,
-        price: home.price,
-        address: home.address,
-        unknown: !!unknown.length,
-        count: 1,
-      }))
-    const pins = points
-      .flatMap((point, index) => {
-        const pin = document.createElement('button')
-        if (point.bounds) {
-          const bounds = point.bounds
-          pin.className = 'scout-cluster'
-          pin.textContent = point.count.toLocaleString('en-US')
-          pin.setAttribute('aria-label', 'Explore ' + point.count + ' homes in this area')
-          if (showGroup && point.preview?.length) {
-            pin.setAttribute('aria-pressed', String(point === group))
-            pin.onclick = () => showGroup(point)
-          } else if (point.count === result?.total) {
-            pin.setAttribute('aria-label', 'View sales at this location')
-            pin.onclick = () => document.querySelector<HTMLElement>('.row .summary')?.focus()
-          } else pin.onclick = () => send?.({ type: 'refine', criteria: { bounds } })
-          add(pin, point)
-          return []
-        }
-        const id = point.id!
-        const saved = state.saved.includes(id)
-        const active = state.selected === id
-        const viewed = state.viewed.includes(id)
-        pin.className = 'home-pin'
-        pin.dataset.status = active ? 'selected' : saved ? 'saved' : viewed ? 'viewed' : 'default'
-        pin.textContent =
-          (saved ? '♥ ' : '') +
-          (point.price == null ? String(index + 1) : compact.format(point.price)) +
-          (point.unknown ? ' ?' : '')
-        pin.title = point.address! + (saved ? ' · Saved' : viewed ? ' · Viewed' : '')
-        pin.setAttribute('aria-label', 'View ' + point.address + ' on map')
-        pin.setAttribute('aria-pressed', String(active))
-        pin.onclick = () => select(id)
-        add(pin, point)
-        return [{ pin, home: point, priority: active ? 2 : saved ? 1 : 0 }]
-      })
-      .sort((a, b) => b.priority - a.priority)
-    // Keep crowded homes discoverable as dots rather than stacking opaque labels.
+    // Lines sit behind every badge, including other units at the same address.
+    const leaders = document.createElement('div')
+    leaders.className = 'home-leaders'
+    map.getContainer().appendChild(leaders)
+    const pins = mapped.map((match) => {
+      const { home, unknown } = match
+      const saved = state.saved.includes(home.id)
+      const active = state.selected === home.id
+      const viewed = state.viewed.includes(home.id)
+      const pin = document.createElement('button')
+      const label = homeLabel(match, state)
+      pin.className = 'home-pin'
+      pin.dataset.status = active ? 'selected' : saved ? 'saved' : viewed ? 'viewed' : 'default'
+      pin.textContent = label ?? '•'
+      pin.title =
+        home.address +
+        (saved ? ' · Saved' : viewed ? ' · Viewed' : '') +
+        (unknown.length ? ' · Needs verification' : '')
+      pin.setAttribute('aria-label', 'View home ' + (label ?? '') + ', ' + pin.title)
+      pin.setAttribute('aria-pressed', String(active))
+      pin.onclick = () => select(match)
+      add(pin, home)
+      return { marker: markers.at(-1)!, home, pin }
+    })
     function declutter() {
-      const labels: { x: number; y: number }[] = []
-      for (const { home, pin } of pins) {
-        const p = map!.project(home)
-        const crowded = labels.some((l) => Math.abs(l.x - p.x) < 78 && Math.abs(l.y - p.y) < 34)
-        pin.classList.toggle('crowded', crowded)
-        if (!crowded) labels.push(p)
+      if (!selected) {
+        // Offset only colliding badges. A leader points back to the actual coordinate.
+        leaders.hidden = false
+        leaders.replaceChildren()
+        const labels: { x: number; y: number; half: number }[] = []
+        const { clientWidth: w, clientHeight: h } = map!.getContainer()
+        for (const { home, pin, marker } of pins) {
+          const point = map!.project(home)
+          const half = pin.offsetWidth / 2
+          let x = point.x,
+            y = point.y
+          if (x >= 0 && y >= 0 && x <= w && y <= h) {
+            const blocked = () =>
+              x < half + 2 ||
+              x > w - half - 2 ||
+              y < 17 ||
+              y > h - 35 ||
+              (viewport && y > h - 82 && Math.abs(x - w / 2) < 95) ||
+              (x < 70 && y < 70) ||
+              (x > w - 65 && y < 110) ||
+              labels.some((l) => Math.abs(l.x - x) < l.half + half + 2 && Math.abs(l.y - y) < 30)
+            // Sample a widening spiral so even identical addresses get distinct targets.
+            for (let i = 1; blocked() && i <= 1600; i++) {
+              const r = 7 * Math.sqrt(i)
+              x = point.x + r * Math.cos(i * 2.4)
+              y = point.y + r * Math.sin(i * 2.4)
+            }
+            if (blocked()) {
+              x = point.x
+              y = point.y
+            }
+            labels.push({ x, y, half })
+          }
+          marker.setOffset([x - point.x, y - point.y])
+          const length = Math.hypot(x - point.x, y - point.y)
+          if (length > 14) {
+            const line = document.createElement('span')
+            line.style.width = length + 'px'
+            line.style.transform =
+              'translate(' +
+              point.x +
+              'px,' +
+              point.y +
+              'px) rotate(' +
+              Math.atan2(y - point.y, x - point.x) +
+              'rad)'
+            leaders.appendChild(line)
+          }
+        }
+        return
       }
-      if (!selected) return
       // Keep each numbered label tied to the actual place when two schools are close together.
       const center = map!.project(selected.home)
       const placed: { x: number; y: number }[] = []
@@ -316,16 +328,27 @@ export default function HomeMap({
         style.setProperty('--leader-length', Math.max(0, Math.hypot(point.x - x, point.y - y) - 12) + 'px')
       }
     }
+    const hideLines = () => {
+      leaders.hidden = true
+    }
     declutter()
+    map.on('movestart', hideLines)
     map.on('moveend', declutter)
     return () => {
+      leaders.remove()
+      map.off('movestart', hideLines)
       map.off('moveend', declutter)
       markers.forEach((marker) => marker.remove())
     }
-  }, [rows, state, select, showPlaces, near, anchor, group, showGroup])
+  }, [rows, state, select, showPlaces, near, anchor, viewport])
 
   return (
-    <div className="map-shell">
+    <div className="map-shell" data-dense={mapped.length > 24}>
+      {overview && mapped.length > 0 && mapped.length < (overview.total ?? 0) && (
+        <span className="map-range">
+          Homes {mapped[0].number}–{mapped.at(-1)?.number} of {overview.total?.toLocaleString('en-US')}
+        </span>
+      )}
       <div ref={container} className="map-canvas" />
       {viewport && overview && (
         <button

@@ -24,7 +24,7 @@ import {
   Check,
   X,
 } from 'lucide-react'
-import type { Action, Criteria, Result, Pin } from '../contract'
+import type { Action, Criteria, Result } from '../contract'
 import { coverageNote, outsideCoverage } from '../coverage'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
 import { AreaOverview, Tradeoffs, flexibleChanges, MoreMatches } from './guided/Decisions'
@@ -39,8 +39,6 @@ type Props = {
   map: ReactNode
   details: ReactNode
   list: ReactNode
-  group?: Pin
-  closeGroup: () => void
   comparison: ReactNode
   undoHide: ReactNode
   footer: ReactNode
@@ -254,8 +252,6 @@ export default function Dashboard({
   map,
   details,
   list,
-  group,
-  closeGroup,
   comparison,
   undoHide,
   footer,
@@ -283,7 +279,7 @@ export default function Dashboard({
   const storageKey = 'scout-scroll-' + searchId + '-' + result.offset
   useLayoutEffect(() => {
     const pane = results.current
-    if (pane && (group || state.selected)) {
+    if (pane && state.selected) {
       pane.scrollTop = 0
       if (matchMedia('(max-width: 799px)').matches) pane.scrollIntoView({ block: 'start' })
       return
@@ -311,7 +307,7 @@ export default function Dashboard({
     const target = mobile ? window : pane
     target.addEventListener('scroll', save)
     return () => target.removeEventListener('scroll', save)
-  }, [tab, storageKey, state.selected, state.activeTab, group])
+  }, [tab, storageKey, state.selected, state.activeTab])
   function navigate(key: (typeof tabs)[number][0]) {
     setProfile(key === 'profile')
     setField(undefined)
@@ -466,38 +462,26 @@ export default function Dashboard({
                 className="dash-results"
                 key={tab + String(result.offset) + String(state.selected)}
               >
-                {group ? (
+                {details || (
                   <>
-                    <div className="between">
-                      <h3>{group.count.toLocaleString('en-US')} homes here</h3>
-                      <Button color="primary" variant="ghost" size="sm" onClick={closeGroup}>
-                        All results <X size={15} />
-                      </Button>
-                    </div>
+                    <h3>
+                      {savedMode
+                        ? 'Your shortlist'
+                        : !result.total
+                          ? 'No matching sales'
+                          : result.offset
+                            ? 'More homes'
+                            : 'Matching homes'}
+                    </h3>
+                    {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
+                    {!result.total && !savedMode && (
+                      <p className="subtle">Try another filter or widen the search area.</p>
+                    )}
                     {list}
+                    {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
+                    {!savedMode && <AreaOverview result={result} send={send} />}
+                    {undoHide}
                   </>
-                ) : (
-                  details || (
-                    <>
-                      <h3>
-                        {savedMode
-                          ? 'Your shortlist'
-                          : !result.total
-                            ? 'No matching sales'
-                            : result.offset
-                              ? 'More homes'
-                              : 'Matching homes'}
-                      </h3>
-                      {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
-                      {!result.total && !savedMode && (
-                        <p className="subtle">Try another filter or widen the search area.</p>
-                      )}
-                      {list}
-                      {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
-                      {!savedMode && <AreaOverview result={result} send={send} />}
-                      {undoHide}
-                    </>
-                  )
                 )}
               </div>
             </section>

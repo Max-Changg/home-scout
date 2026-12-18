@@ -162,9 +162,6 @@
   min-height: 340px;
   border: 1px solid var(--line);
 }
-.dashboard .scout-cluster {
-  background: #124e43;
-}
 .dashboard .dash-results {
   min-width: 0;
   overflow-y: auto;
@@ -194,7 +191,7 @@
 .dash-results .price strong {
   font-size: 19px;
 }
-.dash-results .price span:last-child:not(.sale-type) {
+.dash-results .price span:last-child:not(.sale-type, .home-number) {
   flex-basis: 100%;
   margin-block: 2px;
   font-size: 13px;

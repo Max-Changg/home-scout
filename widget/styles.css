@@ -168,12 +168,51 @@
   background: #171717;
   z-index: 4;
 }
-.home-pin.crowded:not(:hover, :focus-visible) {
-  font-size: 0;
-  padding: 5px;
-  border: 2px solid #fff;
-  background: #3d3d3d;
+.home-pin,
+.home-number {
+  background: #124e43;
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font: 650 12px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  padding: 0 5px;
+  min-width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+}
+.price .home-number {
+  color: white;
+  font-size: 12px;
+  border: 0;
+  min-width: 24px;
+  height: 24px;
+}
+.home-leaders span {
+  position: absolute;
+  inset: 0 auto auto 0;
   z-index: 1;
+  height: 1px;
+  background: light-dark(#124e43aa, #9be5d3aa);
+  transform-origin: left;
+  pointer-events: none;
+}
+.map-range {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  bottom: 8px;
+  background: var(--gray-0);
+  color: var(--color-text);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.scout .map-shell[data-dense='true'] {
+  min-height: 356px;
 }
 .place-pin,
 .anchor-pin {
@@ -396,7 +435,7 @@ footer {
   .price {
     gap: 1px 6px;
   }
-  .summary .price > span:not(.sale-type) {
+  .summary .price > span:not(.sale-type, .home-number) {
     flex-basis: 100%;
   }
   .address,
@@ -599,12 +638,6 @@ footer {
 }
 .coverage[open] summary {
   margin-bottom: 4px;
-}
-.home-pin.crowded[data-status='saved']:not(:hover, :focus-visible) {
-  background: #1458b6;
-}
-.home-pin.crowded[data-status='viewed']:not(:hover, :focus-visible) {
-  background: #999;
 }
 .row > button[aria-pressed='true'] {
   color: light-dark(#1458b6, #8dbfff);

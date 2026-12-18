@@ -26,7 +26,7 @@ Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bed
 - **Try a lifestyle request.** Add “I want a quiet neighborhood and a walkable lifestyle.” ChatGPT passes short phrases as separate keywords. [The YAML guide](search/lifestyle.yaml) matches whole phrases and offers one question at a time. When both come up, select any combination of highway distance (0–1, 1–2 or 2–5 miles), groceries nearby and parks nearby. A home exactly 1 or 2 miles away falls in the farther range. See the [road data and coverage](ingestion/README.md). Preview the count before applying, explain another meaning in chat, or dismiss the card. Only confirmed choices filter the search. Straight-line distances cannot establish noise levels, sidewalks or walking times.
 - **Try a change.** From the original 43, ask “What if I cap the price at $1.5M?” Check **Profile** for the updated limit and 17 matches. **Go back** restores the previous criteria.
 - **Edit the search.** Click a filter to remove it, or use **Add filter** to open the editor. Removing a school filter also clears its distance limit.
-- **Explore the map.** Tap a price to preview that sale. A number opens a group of up to four previews without narrowing the search. For larger groups, choose **Search this area** to filter to that group. **Map & list** returns to results from a property tab.
+- **Explore the map.** Match each home’s number to the same number in the list. Tap a number to open that property, even on another page. Nearby places use letters. Pan or zoom, then choose **Search this area** to change the search. **Map & list** returns to results from a property tab.
 - **Inspect a home.** Select a result in **Explore**, then choose **Open home**. Ask “How does this one compare with nearby sales?” Change filters while the tab is open to see why a home falls outside them.
 - **Compare.** Open a second home. Choose between open homes, saved homes or your own selection. Closing a property tab keeps any save.
 
@@ -35,7 +35,7 @@ The `home_dashboard` tool accepts initial criteria or an existing search ID. Ope
 ## Walkthrough
 
 1. Ask “Which South Bay homes sold for up to $2M with at least three bedrooms and a tennis court within half a mile?” Expect 3,121 matches in the included snapshot. These distances use map geometry, not walking routes.
-2. Open a numbered group to explore its area or select a result directly. Ask “Why this one?” Check the address, price, distance and source. Check comparable sales and city medians. Save two homes.
+2. Open a home by its number on the map or in the list. Ask “Why this one?” Check the address, price, distance and source. Check comparable sales and city medians. Save two homes.
 3. Ask “What if I want at least one mile from freeways?” The result set shrinks. Open Compare to see both saved homes against the updated filter.
 4. Ask “Go back.” Both saves survive. Ask “Does either have a downstairs bedroom?” The sample has no verified floor plans. Treat this as unknown.
 5. Ask for the same three-bedroom search with an unrealistic price cap. Try a single relaxation and check that the resulting count matches the suggestion.
@@ -77,7 +77,7 @@ The price suggestion rounds the next qualifying sale up to a $50,000 step. It sa
 - Hide a home with a reason. Check any suggested preference before applying it. Ask for similar sales, pan the map, search this area, then go back. Verify the original filters and saves.
 - Try a search outside coverage and a question about walking time. Neither should produce invented results.
 
-The tool returns a page of 12 detailed rows plus any selected home, with totals and confirmed counts for the whole search. The map groups the full result set into disjoint areas. City medians use confirmed matches only. Comparable sales use the same home type, at most 25% difference in square footage, at most one bedroom and one bathroom difference, within three miles and up to 365 days before the reference sale. These are historical comparisons, not appraisals.
+The tool returns a page of 12 detailed rows plus any selected home, with totals and confirmed counts for the whole search. The map shows up to four consecutive pages at once (48 homes). Numbers follow the current search order, continue across pages and can change after filtering or sorting. A saved home outside the search gets an S prefix. Lines connect displaced labels to their recorded coordinates. City medians use confirmed matches only. Comparable sales use the same home type, at most 25% difference in square footage, at most one bedroom and one bathroom difference, within three miles and up to 365 days before the reference sale. These are historical comparisons, not appraisals.
 
 ## Verification
 
