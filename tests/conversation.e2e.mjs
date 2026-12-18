@@ -184,7 +184,7 @@ async function lifestyle(width) {
   assert.equal(start.confirmed, 43)
   assert.deepEqual(start.criteria, criteria)
   const card = await mount(width, 'home_question', { searchId: start.searchId })
-  await card.button('1 mi').click()
+  await card.button('1+ mi').click()
   await card.page.waitForFunction(() => window.context?.confirmed === 15)
   await card.button('Grocery store').click()
   await card.page.waitForFunction(() => window.context?.confirmed === 9)
@@ -199,6 +199,20 @@ async function lifestyle(width) {
   await card.page.waitForFunction(() => window.context?.confirmed === 15)
   assert.deepEqual((await card.context()).criteria, { ...criteria, minFreewayMiles: 1 })
   await card.close()
+
+  const fresh = await search(
+    {},
+    { type: 'refine', criteria: { ...criteria, keywords: ['quiet', 'walkable'] } },
+  )
+  const flexible = await mount(width, 'home_question', { searchId: fresh.searchId })
+  await flexible.button('Don’t care').click()
+  await flexible.frame.getByText('No minimum freeway distance', { exact: true }).waitFor()
+  await flexible.button('Grocery store').waitFor()
+  const unchanged = await flexible.context()
+  assert.equal(unchanged.confirmed, 43)
+  assert.deepEqual(unchanged.criteria, criteria)
+  assert.deepEqual(unchanged.inferred, ['walkable'])
+  await flexible.close()
 }
 
 async function questions(width) {
