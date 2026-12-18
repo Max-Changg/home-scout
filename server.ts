@@ -1,3 +1,6 @@
+import { z } from 'zod'
+import { researchTennis, tennisParks, tennisEvidence } from './ingestion/evidence'
+import { registerAnalytics } from './analytics/tool'
 import { coverageNote } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
@@ -10,6 +13,7 @@ const guidance =
   'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.' +
   ' ' +
   coverageNote +
+  ' For high-priority preferences like “being near a school is important”, use preferences.near="school" and preferences.weights.near=5. Apply a hard radius only if required. Use analyze_homes for custom groupings and rankings.' +
   ' For school searches use near school, elementary school, middle school or high school. If near is vague use a disclosed 0.5 mile starting radius. Do not infer detached from house alone. The widget asks optional home type and school level questions with preset and custom answers. Do not repeat them in chat. For budget exploration, answer immediately from areas.middleHalf (25th to 75th percentile of matching historical sales) and count. Never infer personal affordability, school assignment or walking routes. Sales span Jan 2025 to June 2026.' +
   ' For unsupported places, explain the coverage limit. Never silently substitute another location.'
 function publicCriteria(criteria?: Criteria) {
@@ -28,7 +32,7 @@ function summary({ home, reasons, unknown, conflicts }: Match) {
     reasons,
     unknown,
     conflicts,
-    places: places.map((p) => ({ name: p.name, kind: p.kind, source: p.source })),
+    places: places.map((p) => ({ name: p.name, kind: p.kind, source: p.source, tennis: tennisEvidence(p) })),
   }
 }
 export function handler(homes: Home[], html: string) {
@@ -170,6 +174,41 @@ export function handler(homes: Home[], html: string) {
             isError: true,
             content: [{ type: 'text' as const, text: e instanceof Error ? e.message : 'Invalid request' }],
           }
+        }
+      },
+    )
+    registerAnalytics(server, homes)
+    server.registerTool(
+      'research_tennis',
+      {
+        title: 'Check Palo Alto municipal tennis facilities',
+        description:
+          'Compare park features and city tennis policy for named municipal parks. Use for ' +
+          tennisParks.join(', ') +
+          '. Checks dated city evidence and refreshes stale records. Never infer live availability or access to other courts.',
+        inputSchema: z.object({ parks: z.array(z.enum(tennisParks)).min(1).max(4) }).strict(),
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          openWorldHint: true,
+          idempotentHint: true,
+        },
+      },
+      async ({ parks }) => {
+        const facilities = await Promise.all(
+          [...new Set(parks)].map(async (park) => ({
+            park,
+            ...(await researchTennis(park)),
+          })),
+        )
+        return {
+          structuredContent: { facilities },
+          content: [
+            {
+              type: 'text' as const,
+              text: 'Cite official sources and dates. Stale facts are last known only. Park amenities do not establish court accessibility. Live availability is unknown.',
+            },
+          ],
         }
       },
     )

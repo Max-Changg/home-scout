@@ -2,7 +2,7 @@ import { decodeSnapshot, encodeSnapshot } from './snapshot'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { load } from 'cheerio'
+import { parkBase, parkPage } from './park'
 import { parse } from 'csv-parse/sync'
 import type { Home, Place } from '../contract'
 import osm from './places.json' with { type: 'json' }
@@ -57,8 +57,6 @@ const southBayZips = [
 ]
 const cities = new Set(['Palo Alto', 'Mountain View', 'Sunnyvale', 'Santa Clara', 'Cupertino', 'San Jose'])
 
-const parkBase =
-  'https://www.paloalto.gov/Departments/Community-Services/Parks-Open-Space-Golf-Division/Neighborhood-Parks/'
 const types: Record<string, string> = {
   single_family: 'Single family',
   condo: 'Condo',
@@ -77,13 +75,7 @@ function local(lat: number, lng: number) {
 }
 
 export function parsePark(html: string, source: string): Place[] {
-  const $ = load(html)
-  const name = $('h1').first().text().trim()
-  const data = JSON.parse($('.gmap').attr('data-params') ?? '{}')
-  const [lat, lng] = String(data.centerPoint).split(',').map(Number)
-  const labels = $('.park-feature-list li')
-    .toArray()
-    .map((el) => $(el).text().trim())
+  const { name, lat, lng, labels } = parkPage(html)
   if (!name.endsWith('Park') || !local(lat, lng) || !labels.length) throw Error('Invalid park page ' + source)
   const kinds = ['park', ...labels.map((label) => amenities[label]).filter(Boolean)]
   return kinds.map((kind) => ({ kind, name, lat, lng, source }))

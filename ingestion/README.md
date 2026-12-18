@@ -61,3 +61,11 @@ out center;
 ## Public schools
 
 The December 17, 2026 extract of the [California Department of Education public schools directory](https://www.cde.ca.gov/ds/si/ds/pubschls.asp) contains 348 active, nonvirtual public elementary, middle and high school locations in the sample region. Rebuild with `node ingestion/schools.mjs path/to/downloaded-file.txt` using the tab-delimited Public Schools and Districts file. Only name, level, coordinates and directory link are retained. The app matches the nearest campus per level within three miles, or an explicitly named campus. Nearby schools may be in other districts. Proximity does not establish eligibility, a school assignment, or a walking route.
+
+## Palo Alto tennis evidence
+
+Run `npx tsx ingestion/evidence.ts` to rebuild `tennis.json` after updating the park list. It fetches each city park page that lists tennis and the shared [municipal reservation policy](https://www.paloalto.gov/Departments/Community-Services/Facility-Rentals/Field-and-Tennis-Court-Reservations). A missing court label, unexpected policy wording or network failure leaves the previous file in place. Restart the app to load the updated snapshot.
+
+Ordinary searches read these dated facts locally. A court must match the city page URL, park name and tennis designation. A city park label such as wheelchair access describes the park as a whole. Court-specific access, closures and current availability remain unknown. Other mapped courts retain their existing uncertainty.
+
+An explicit lookup refreshes missing or older-than-30-day evidence from fixed city URLs only. Concurrent requests share each fetch, with a four-second deadline and a one-minute pause after failure. The server reuses successful updates in memory until expiry or restart. A failed check returns dated, stale evidence when available or an unknown result.

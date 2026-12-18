@@ -114,7 +114,9 @@ export const input = z
   .strict()
 
 const sessions = new Map<string, { state: SearchState; expires: number; offset: number }>()
-export function act(homes: Home[], command: Action & { searchId?: string; revision?: number }) {
+type Command = Action & { searchId?: string; revision?: number }
+
+function evaluate(homes: Home[], command: Command) {
   const { searchId, revision, ...action } = input.parse(command)
   const now = Date.now()
   for (const [key, value] of sessions) if (value.expires <= now) sessions.delete(key)
@@ -194,7 +196,21 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
       ? (last?.offset ?? 0)
       : (action.offset ??
         (['recall', 'refine', 'explore', 'back', 'reset'].includes(action.type) ? 0 : (last?.offset ?? 0)))
-  const result = pageResult(search(inventory, last?.state, action), requested)
+  return { key, last, requested, stale, action, now, result: search(inventory, last?.state, action) }
+}
+
+// Analytics must see all results before pagination and must never save edits or renew a search.
+export function analysisScope(homes: Home[], scope: Pick<Command, 'searchId' | 'revision' | 'criteria'>) {
+  if (scope.searchId && scope.criteria) throw Error('Refine the search before analyzing it.')
+  if (!scope.searchId && scope.revision != null) throw Error('A revision requires a search ID.')
+  const { result, stale } = evaluate(homes, { ...scope, type: scope.searchId ? 'sync' : 'refine' })
+  if (stale) throw Error('Search changed. Sync before analyzing the latest results.')
+  return result
+}
+
+export function act(homes: Home[], command: Command) {
+  const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command)
+  const result = pageResult(full, requested)
   if (stale && action.type === 'select') {
     const visible = result.state.mode === 'saved' ? result.saved : result.matches
     if (result.state.mode === 'compare' || !visible.some((m) => m.home.id === action.id))

@@ -54,3 +54,39 @@ test('explicit restart keeps available saves without importing private search st
     act(homes, { searchId, revision: result.state.revision, type: 'refine', resumeSaved: [id] }),
   ).toThrow(/fresh search/)
 })
+
+test('analytics ranks all eligible sales independently of the map page and scoped filters', async () => {
+  const run = handler(homes, '')
+  const query = async (args: object) => {
+    const res = await run(
+      new Request('https://example.org/mcp', {
+        method: 'POST',
+        headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'analyze_homes', arguments: args },
+        }),
+      }),
+    )
+    return (await res.json()).result
+  }
+  const criteria = { minBeds: 3, maxPrice: 2000000, near: 'tennis', maxMiles: 0.5 }
+  const { searchId, result } = act(homes, { type: 'refine', criteria })
+  const plan = { operation: 'rank', metric: 'pricePerSqft', groupBy: 'city' }
+  const report = (await query({ searchId, revision: result.state.revision, plan })).structuredContent
+  expect(report.measured).toBe(3121)
+  expect(report.rows).toHaveLength(6)
+  const direct = (await query({ criteria, plan })).structuredContent
+  expect(direct).toEqual(report)
+  expect(report.rows.some((row: { id: string }) => !result.matches.some((m) => m.home.id === row.id))).toBe(
+    true,
+  )
+  for (const row of report.rows) {
+    expect(row.value).toBeCloseTo(row.price / row.sqft, 6)
+    expect(row.city).toBe(row.group)
+    expect(row.price).toBeLessThanOrEqual(criteria.maxPrice)
+  }
+  expect((await query({ criteria: { cities: ['Boston'] }, plan })).isError).toBe(true)
+})
