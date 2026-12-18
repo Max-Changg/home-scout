@@ -189,10 +189,7 @@
 .home-pin[data-price] {
   background: #fff;
   color: #202624;
-  box-shadow: 0 1px 6px #0003, 0 0 0 1px #0002;
-  grid-auto-flow: column;
-  padding: 0 8px 0 0;
-  gap: 6px;
+  padding: 0;
 }
 .home-pin > span {
   pointer-events: none;
@@ -203,9 +200,27 @@
   border: 0;
   padding: 0 3px;
 }
-.home-pin[data-price]::after {
+.home-pin[data-price]:is([data-visible], :hover, :focus-visible)::after {
   content: attr(data-price);
+  position: absolute;
+  z-index: -1;
+  left: -2px;
+  height: 28px;
+  line-height: 28px;
+  padding: 0 8px 0 calc(100% + 8px);
+  background: white;
+  border-radius: 999px;
+  box-shadow: 0 1px 6px #0003, 0 0 0 1px #0002;
+  pointer-events: none;
   font-weight: 700;
+}
+.home-pin[data-price][data-visible]::after {
+  pointer-events: auto;
+}
+.home-pin[data-price][data-left]::after {
+  left: auto;
+  right: -2px;
+  padding-inline: 8px calc(100% + 8px);
 }
 .home-pin[data-price][data-band='below']::after {
   color: #087345;
@@ -217,6 +232,9 @@
   color: #c02b31;
 }
 .home-pin[data-price]:is(:hover, :focus-visible) {
+  z-index: 7;
+}
+.home-pin[data-price]:is(:hover, :focus-visible)::after {
   outline: 2px solid #202624;
 }
 .price .home-number {

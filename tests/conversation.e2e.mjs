@@ -111,9 +111,24 @@ async function markers(width) {
   const pins = frame.locator('.home-pin')
   const last = pins.filter({ hasText: /^43$/ })
   await last.waitFor()
-  assert.equal(await frame.locator('.home-pin[data-price]').count(), 0)
+  const compact = frame.locator('.home-pin[data-price]:not([data-visible])').first()
+  const position = await compact.boundingBox()
+  const priceText = (el) => getComputedStyle(el, '::after').content
+  assert.equal(await compact.evaluate(priceText), 'none')
+  await compact.hover()
+  assert.equal(await compact.evaluate(priceText), '"' + (await compact.getAttribute('data-price')) + '"')
+  const hovered = await compact.boundingBox()
+  assert.ok(Math.hypot(hovered.x - position.x, hovered.y - position.y) < 1)
+  assert.ok(
+    await compact.evaluate((el) => {
+      const others = [...el.parentElement.querySelectorAll('.home-pin')].filter((pin) => pin !== el)
+      return others.every((pin) => Number(getComputedStyle(pin).zIndex) < Number(getComputedStyle(el).zIndex))
+    }),
+  )
+  await page.mouse.move(0, 0)
+  assert.equal(await compact.evaluate(priceText), 'none')
   const numberStyle = (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]
-  const originalColors = await pins.first().evaluate(numberStyle)
+  const originalColors = await frame.locator('.summary .home-number').first().evaluate(numberStyle)
   const baseline = await context()
   const expected = Array.from({ length: 43 }, (_, i) => String(i + 1))
   assert.deepEqual(await pins.allTextContents(), expected)
@@ -146,10 +161,7 @@ async function markers(width) {
   assert.equal(await last.getAttribute('data-status'), 'saved')
   await frame.locator('.maplibregl-ctrl-zoom-in').click()
   await button('Search this area').waitFor()
-  for (let i = 0; i < 2; i++) {
-    await frame.locator('.maplibregl-ctrl-zoom-in').click()
-    await page.waitForTimeout(400)
-  }
+  await frame.locator('.home-pin[data-visible]').first().waitFor()
   const priced = frame.locator('.home-pin[data-price]').filter({ hasText: /^9$/ })
   await priced.waitFor()
   assert.equal(await priced.getAttribute('data-price'), '$1.92M')
