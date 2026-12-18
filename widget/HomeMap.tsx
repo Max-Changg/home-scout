@@ -90,6 +90,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
   const [fit, setFit] = useState(0)
   const [placeToggle, setPlaceToggle] = useState<{ layer: string; show: boolean }>()
   const [viewport, setViewport] = useState<Bounds>()
+  const [choices, setChoices] = useState<{ matches: Match[]; trigger: HTMLButtonElement }>()
   const selected = result?.selected ?? rows.find((row) => row.home.id === state.selected)
   const around = selected ? [selected] : rows
   const destinations = destinationsFor(criteria, state.preferences)
@@ -125,6 +126,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
     map.addControl(new NavigationControl({ showCompass: false }))
     const observer = new MutationObserver(() => applyRoadStyle(map))
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    map.on('movestart', () => setChoices(undefined))
     const resize = new ResizeObserver(() => map.resize())
     resize.observe(container.current!)
     map.on('error', () => {
@@ -236,10 +238,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
       pin.textContent = anchor.name
       add(pin, anchor)
     }
-    // Lines sit behind every badge, including other units at the same address.
-    const leaders = document.createElement('div')
-    leaders.className = 'home-leaders'
-    map.getContainer().appendChild(leaders)
+    setChoices(undefined)
     const pins = mapped.map((match) => {
       const { home, unknown } = match
       const saved = state.saved.includes(home.id)
@@ -274,62 +273,37 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
       }
       pin.setAttribute('aria-label', 'View home ' + (label ?? '') + ', ' + pin.title)
       pin.setAttribute('aria-pressed', String(active))
-      pin.onclick = () => select(match)
+      pin.onclick = (event) => {
+        // Keyboard activation identifies a single home, even in a stack.
+        if (event.detail && !selected) {
+          const hits = document.elementsFromPoint(event.clientX, event.clientY)
+          const matches = pins
+            .filter((item) => item.pin === pin || hits.includes(item.pin))
+            .map((item) => item.match)
+          if (matches.length > 1) {
+            setChoices({ matches, trigger: pin })
+            return
+          }
+        }
+        setChoices(undefined)
+        select(match)
+      }
       add(pin, home)
       if (price && !selected) pin.dataset.price = price
-      return { marker: markers.at(-1)!, home, pin }
+      return { match, pin }
     })
     function declutter() {
       if (!selected) {
-        // Offset only colliding badges. A leader points back to the actual coordinate.
-        leaders.hidden = false
-        leaders.replaceChildren()
-        const labels: { x: number; y: number; half: number }[] = []
+        const labels: { pin?: HTMLElement; x: number; y: number; half: number }[] = []
         const { clientWidth: w, clientHeight: h } = map!.getContainer()
         const visible: { pin: HTMLElement; x: number; y: number; half: number }[] = []
-        for (const { home, pin, marker } of pins) {
-          const point = map!.project(home)
+        for (const { match, pin } of pins) {
+          const { x, y } = map!.project(match.home)
           const half = pin.offsetWidth / 2
-          let x = point.x,
-            y = point.y
-          if (x >= 0 && y >= 0 && x <= w && y <= h) {
-            const blocked = () =>
-              x < half + 2 ||
-              x > w - half - 2 ||
-              y < 17 ||
-              y > h - 50 ||
-              (viewport && y > h - 82 && Math.abs(x - w / 2) < 80 + half) ||
-              (x - half < 55 && y < 70) ||
-              (x + half > w - 50 && y < 110) ||
-              labels.some((l) => Math.abs(l.x - x) < l.half + half + 2 && Math.abs(l.y - y) < 30)
-            // Sample a widening spiral so even identical addresses get distinct targets.
-            for (let i = 1; blocked() && i <= 1600; i++) {
-              const r = 7 * Math.sqrt(i)
-              x = point.x + r * Math.cos(i * 2.4)
-              y = point.y + r * Math.sin(i * 2.4)
-            }
-            if (blocked()) {
-              x = point.x
-              y = point.y
-            }
-            labels.push({ x, y, half })
+          if (x >= -half && y >= -14 && x <= w + half && y <= h + 14) {
+            labels.push({ pin, x, y, half })
             if (pin.dataset.price) visible.push({ pin, x, y, half })
           } else pin.removeAttribute('data-visible')
-          marker.setOffset([x - point.x, y - point.y])
-          const length = Math.hypot(x - point.x, y - point.y)
-          if (length > 14) {
-            const line = document.createElement('span')
-            line.style.width = length + 'px'
-            line.style.transform =
-              'translate(' +
-              point.x +
-              'px,' +
-              point.y +
-              'px) rotate(' +
-              Math.atan2(y - point.y, x - point.x) +
-              'rad)'
-            leaders.appendChild(line)
-          }
         }
         // Reserve numbers first. Revealing a price never moves its number or a neighbor.
         const showPrices = map!.getZoom() >= 12
@@ -341,7 +315,12 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
           const fits =
             showPrices &&
             !atEdge &&
+            y >= 17 &&
+            y <= h - 50 &&
+            center - priceHalf > (y < 70 ? 55 : 2) &&
             !(viewport && y > h - 82 && Math.abs(center - w / 2) < 80 + priceHalf) &&
+            // A price beside a stack could be mistaken for another sale.
+            !labels.some((l) => l.pin && l.pin !== pin && Math.abs(l.x - x) <= l.half && Math.abs(l.y - y) <= 14) &&
             !labels.some((l) => Math.abs(l.x - center) < l.half + priceHalf && Math.abs(l.y - y) < 30)
           pin.toggleAttribute('data-visible', fits)
           pin.toggleAttribute('data-edge', atEdge)
@@ -372,21 +351,15 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
         style.setProperty('--leader-length', Math.max(0, Math.hypot(point.x - x, point.y - y) - 12) + 'px')
       }
     }
-    const hideLines = () => {
-      leaders.hidden = true
-    }
     declutter()
-    map.on('movestart', hideLines)
     map.on('moveend', declutter)
     return () => {
-      leaders.remove()
-      map.off('movestart', hideLines)
       map.off('moveend', declutter)
       markers.forEach((marker) => marker.remove())
     }
   }, [rows, state, select, showPlaces, near, anchor, viewport])
 
-  return (
+  const mapView = (
     <div className="map-shell" data-dense={mapped.length > 24}>
       {overview && mapped.length > 0 && mapped.length < (overview.total ?? 0) && (
         <span className="map-range">
@@ -441,5 +414,40 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
         </div>
       )}
     </div>
+  )
+  if (!choices) return mapView
+  const closeChoices = () => {
+    setChoices(undefined)
+    choices.trigger.focus({ preventScroll: true })
+  }
+  return (
+    <>
+      {mapView}
+      <section
+        className="home-choices"
+        aria-label="Homes at this point"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') closeChoices()
+        }}
+      >
+        <button aria-label="Close home choices" onClick={closeChoices}>Close</button>
+        <strong>Homes at this point</strong>
+        {choices.matches.map((match, index) => (
+          <button
+            key={match.home.id}
+            data-home-id={match.home.id}
+            autoFocus={index === 0}
+            onClick={() => {
+              setChoices(undefined)
+              select(match)
+            }}
+          >
+            <span className="home-number">{homeLabel(match, state)}</span>
+            <span>{match.home.address}</span>
+            {match.home.price != null && <b>{money.format(match.home.price)}</b>}
+          </button>
+        ))}
+      </section>
+    </>
   )
 }

@@ -246,15 +246,6 @@
   min-width: 24px;
   height: 24px;
 }
-.home-leaders span {
-  position: absolute;
-  inset: 0 auto auto 0;
-  z-index: 1;
-  height: 1px;
-  background: light-dark(#124e43aa, #9be5d3aa);
-  transform-origin: left;
-  pointer-events: none;
-}
 .map-range {
   position: absolute;
   z-index: 3;
