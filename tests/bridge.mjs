@@ -50,7 +50,9 @@ async function boot() {
       await host.sendToolInput({ arguments: args })
       await host.sendToolResult(result)
     }
-    await window.runSearch({ type: 'refine', criteria: { minBeds: 3 }, preferences: { near: 'tennis' } })
+    await window.runSearch(
+      window.initial ?? { type: 'refine', criteria: { minBeds: 3 }, preferences: { near: 'tennis' } },
+    )
   }
   await host.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow))
   frame.srcdoc = contents[0].text

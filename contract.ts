@@ -42,6 +42,7 @@ export type Criteria = {
   keywords?: string[]
 }
 export type SearchState = {
+  history?: { revision: number; base: Criteria; preferences: Criteria }[]
   base: Criteria
   temporary?: Criteria
   preferences: Criteria
@@ -69,8 +70,11 @@ export type Action = {
     | 'compare'
     | 'saved'
     | 'results'
+    | 'sync'
+    | 'recall'
     | 'reset'
   id?: string
+  historyRevision?: number
   reason?: string
   resumeSaved?: string[]
   skip?: string

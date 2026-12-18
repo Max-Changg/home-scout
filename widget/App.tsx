@@ -388,6 +388,74 @@ export default function App({ result, send, fullscreen, expand }: Props) {
           ))}
         </div>
       )}
+      {canGuide && editing && (
+        <details className="memory">
+          <summary>Search memory</summary>
+          <p className="muted">
+            This search only · {state.viewed.length} viewed · {state.dismissed.length} hidden ·{' '}
+            {state.saved.length} saved
+          </p>
+          <h3>Preferences</h3>
+          {Object.entries(labels(state.preferences))
+            .filter(([, v]) => v)
+            .map(([key, label]) => (
+              <div key={key} className="between">
+                <span>{label}</span>
+                <Button
+                  color="primary"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    send({ type: 'refine', remove: [key as keyof Criteria], criteria: state.base })
+                  }
+                >
+                  Forget
+                </Button>
+              </div>
+            ))}
+          {!Object.keys(state.preferences).length && (
+            <p className="muted">No preferences yet. Choose a filter below to add one.</p>
+          )}
+          {!!state.inferred.length && (
+            <div className="between">
+              <span>Unconfirmed · {state.inferred.join(' · ')}</span>
+              <Button
+                color="primary"
+                variant="ghost"
+                size="sm"
+                onClick={() => send({ type: 'refine', inferred: [] })}
+              >
+                Clear
+              </Button>
+            </div>
+          )}
+          {!!state.history?.length && <h3>Previous searches</h3>}
+          {state.history?.map((h) => {
+            const title = [
+              ...Object.values(labels(h.base)).filter(Boolean),
+              ...Object.values(labels(h.preferences))
+                .filter(Boolean)
+                .map((v) => 'Prefer ' + v),
+            ].join(' · ')
+            return (
+              <div className="between" key={h.revision}>
+                <span>{title || 'All sales'}</span>
+                <Button
+                  color="primary"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditing(false)
+                    send({ type: 'recall', historyRevision: h.revision })
+                  }}
+                >
+                  Restore
+                </Button>
+              </div>
+            )
+          })}
+        </details>
+      )}
       {canGuide && editing && <Guidance edit result={result} send={send} close={() => setEditing(false)} />}
       {compare ? (
         <Comparison result={result} />
