@@ -118,6 +118,12 @@ export const input = z
   .strict()
 
 const sessions = new Map<string, { state: SearchState; expires: number; offset: number }>()
+// A visible dashboard can check for changes without renewing a session or rescanning the inventory.
+export function currentRevision(searchId: string) {
+  const session = sessions.get(searchId)
+  return session && session.expires > Date.now() ? session.state.revision : undefined
+}
+
 type Command = Action & { searchId?: string; revision?: number }
 
 function evaluate(homes: Home[], command: Command) {

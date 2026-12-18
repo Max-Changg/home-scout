@@ -51,6 +51,7 @@
   flex-wrap: wrap;
 }
 .toolbar {
+  flex-wrap: wrap;
   gap: 6px;
 }
 .filters {
@@ -358,27 +359,6 @@ footer {
 .scout footer a {
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-@media (min-width: 760px) {
-  .fullscreen {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-  }
-  .fullscreen .content:not(.empty) {
-    flex: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(335px, 35%, 460px);
-    gap: 18px;
-    min-height: 0;
-  }
-  .fullscreen .map-shell {
-    height: 100%;
-  }
-  .fullscreen .homes {
-    overflow: auto;
-    padding-right: 4px;
-  }
 }
 @media (max-width: 480px) {
   .scout {

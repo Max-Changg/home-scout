@@ -149,6 +149,7 @@ function update(previous: SearchState | undefined, action: Action): SearchState 
     case 'compare':
     case 'saved':
     case 'results':
+      delete state.selected
       state.mode = type
   }
   if (

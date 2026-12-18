@@ -12,16 +12,23 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { MapPin, Minimize2, SlidersHorizontal } from 'lucide-react'
+import { MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
+import Dashboard from './Dashboard'
 import HomeMap from './HomeMap'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
 import { AreaOverview, Tradeoffs, MoreMatches, flexibleChanges } from './guided/Decisions'
 
-type Props = { result: Result; send: (action: Action) => void; fullscreen: boolean; expand: () => void }
+type Props = {
+  result: Result
+  send: (action: Action) => void
+  fullscreen: boolean
+  panel: boolean
+  expand: () => void
+}
 type Send = Props['send']
 
 function money(n: number) {
@@ -263,7 +270,7 @@ function Comparison({ result }: { result: Result }) {
   )
 }
 
-export default function App({ result, send, fullscreen, expand }: Props) {
+export default function App({ result, send, fullscreen, panel, expand }: Props) {
   const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
   const [editor, setEditor] = useState<keyof Criteria | 'all'>()
@@ -288,8 +295,124 @@ export default function App({ result, send, fullscreen, expand }: Props) {
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !compare && !selected && !state.temporary
   const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
+  const footer = (
+    <footer>
+      Sales ©{' '}
+      <a href="https://realestatedataset.com" target="_blank" rel="noreferrer">
+        RealEstateDataset.com
+      </a>{' '}
+      ·{' '}
+      <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">
+        CC BY-NC 4.0
+      </a>{' '}
+      (filtered) ·{' '}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+        © OpenStreetMap contributors
+      </a>
+    </footer>
+  )
+  const map = (
+    <HomeMap result={result} send={send} rows={rows} state={state} criteria={criteria} select={select} />
+  )
+  const details = selected && (
+    <Details
+      result={result}
+      key={selected.home.id}
+      match={selected}
+      saved={state.saved.includes(selected.home.id)}
+      send={send}
+    />
+  )
+  const list = (
+    <>
+      {visible.map((match, i) => {
+        const { home } = match
+        return (
+          <div key={home.id}>
+            {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
+            <article className="row">
+              <button className="summary" onClick={() => select(home.id)}>
+                {home.image && <img src={home.image} alt="" />}
+                <div>
+                  <Facts home={home} />
+                  <div className="hint">
+                    {recommendationHint(result, match)}
+                    {state.viewed.includes(home.id) && <span>Viewed</span>}
+                  </div>
+                </div>
+              </button>
+              <Save home={home} saved={state.saved.includes(home.id)} send={send} />
+            </article>
+          </div>
+        )
+      })}
+      {visible.length < page.length && (
+        <Button color="primary" variant="outline" size="lg" block onClick={() => setLimit(limit + 6)}>
+          Show more homes
+        </Button>
+      )}
+      {!isSaved && (offset > 0 || offset + page.length < total) && visible.length === page.length && (
+        <div className="between pagination">
+          <Button
+            color="primary"
+            variant="outline"
+            disabled={!offset}
+            onClick={() => {
+              setLimit(3)
+              send({ type: 'results', offset: Math.max(0, offset - 12) })
+            }}
+          >
+            Previous
+          </Button>
+          <span>
+            {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
+            {total.toLocaleString()}
+          </span>
+          <Button
+            color="primary"
+            variant="outline"
+            disabled={offset + page.length >= total}
+            onClick={() => {
+              setLimit(3)
+              send({ type: 'results', offset: offset + 12 })
+            }}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+    </>
+  )
+  const undoHide = (
+    <>
+      {state.dismissed.length > 0 && (
+        <Button
+          color="primary"
+          variant="ghost"
+          onClick={() => send({ type: 'restore', id: state.dismissed.at(-1) })}
+        >
+          <ArrowRotateCcw />
+          Undo hide
+        </Button>
+      )}
+    </>
+  )
+  if (fullscreen)
+    return (
+      <Dashboard
+        result={result}
+        send={send}
+        exit={panel ? undefined : expand}
+        map={rows.length ? map : null}
+        details={details}
+        list={list}
+        undoHide={undoHide}
+        comparison={<Comparison result={result} />}
+        footer={footer}
+      />
+    )
   return (
-    <main className={'scout' + (fullscreen ? ' fullscreen' : '')}>
+    <main className="scout">
       <header className="between">
         <h2>{heading}</h2>
         <div className="toolbar">
@@ -328,14 +451,8 @@ export default function App({ result, send, fullscreen, expand }: Props) {
               </>
             )}
           </Button>
-          <Button
-            color="primary"
-            variant="ghost"
-            uniform
-            aria-label={fullscreen ? 'Exit fullscreen' : 'Expand map'}
-            onClick={expand}
-          >
-            {fullscreen ? <Minimize2 /> : <Expand />}
+          <Button color="primary" variant="solid" onClick={expand}>
+            <Expand /> Dashboard
           </Button>
         </div>
       </header>
@@ -419,25 +536,10 @@ export default function App({ result, send, fullscreen, expand }: Props) {
         <Comparison result={result} />
       ) : (
         <div className={'content' + (!rows.length ? ' empty' : '')}>
-          {rows.length > 0 && (
-            <HomeMap
-              result={result}
-              send={send}
-              rows={rows}
-              state={state}
-              criteria={criteria}
-              select={select}
-            />
-          )}
+          {rows.length > 0 && map}
           <section className="homes">
             {selected ? (
-              <Details
-                result={result}
-                key={selected.home.id}
-                match={selected}
-                saved={state.saved.includes(selected.home.id)}
-                send={send}
-              />
+              details
             ) : (
               <>
                 {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
@@ -454,99 +556,14 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                 {!isSaved && !editing && offset === 0 && !changes.length && (
                   <Tradeoffs result={result} send={send} />
                 )}
-                {visible.map((match, i) => {
-                  const { home } = match
-                  return (
-                    <div key={home.id}>
-                      {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
-                      <article className="row">
-                        <button className="summary" onClick={() => select(home.id)}>
-                          {home.image && <img src={home.image} alt="" />}
-                          <div>
-                            <Facts home={home} />
-                            <div className="hint">
-                              {recommendationHint(result, match)}
-                              {state.viewed.includes(home.id) && <span>Viewed</span>}
-                            </div>
-                          </div>
-                        </button>
-                        <Save home={home} saved={state.saved.includes(home.id)} send={send} />
-                      </article>
-                    </div>
-                  )
-                })}
-                {visible.length < page.length && (
-                  <Button
-                    color="primary"
-                    variant="outline"
-                    size="lg"
-                    block
-                    onClick={() => setLimit(limit + 6)}
-                  >
-                    Show more homes
-                  </Button>
-                )}
-                {!isSaved &&
-                  (offset > 0 || offset + page.length < total) &&
-                  visible.length === page.length && (
-                    <div className="between pagination">
-                      <Button
-                        color="primary"
-                        variant="outline"
-                        disabled={!offset}
-                        onClick={() => {
-                          setLimit(3)
-                          send({ type: 'results', offset: Math.max(0, offset - 12) })
-                        }}
-                      >
-                        Previous
-                      </Button>
-                      <span>
-                        {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
-                        {total.toLocaleString()}
-                      </span>
-                      <Button
-                        color="primary"
-                        variant="outline"
-                        disabled={offset + page.length >= total}
-                        onClick={() => {
-                          setLimit(3)
-                          send({ type: 'results', offset: offset + 12 })
-                        }}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  )}
+                {list}
               </>
             )}
-            {state.dismissed.length > 0 && (
-              <Button
-                color="primary"
-                variant="ghost"
-                onClick={() => send({ type: 'restore', id: state.dismissed.at(-1) })}
-              >
-                <ArrowRotateCcw />
-                Undo hide
-              </Button>
-            )}
+            {undoHide}
           </section>
         </div>
       )}
-      <footer>
-        Sales ©{' '}
-        <a href="https://realestatedataset.com" target="_blank" rel="noreferrer">
-          RealEstateDataset.com
-        </a>{' '}
-        ·{' '}
-        <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">
-          CC BY-NC 4.0
-        </a>{' '}
-        (filtered) ·{' '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-          © OpenStreetMap contributors
-        </a>
-      </footer>
+      {footer}
     </main>
   )
 }

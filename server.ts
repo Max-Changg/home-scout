@@ -4,9 +4,10 @@ import { registerAnalytics } from './analytics/tool'
 import { coverageNote } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { act, input } from './session'
+import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v7.html'
+const uri = 'ui://home-scout/map-v8.html'
+const dashboardUri = 'ui://home-scout/dashboard-v1.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
@@ -59,23 +60,29 @@ export function handler(homes: Home[], html: string) {
     }
     if (url.pathname !== '/mcp') return new Response('Not found', { status: 404 })
     const server = new McpServer({ name: 'home-scout', version: '1.0.0' })
-    server.registerResource('home-map', uri, { mimeType }, async () => ({
-      contents: [
-        {
-          uri,
-          mimeType,
-          text: html,
-          _meta: {
-            ui: {
-              prefersBorder: true,
-              csp: { connectDomains: domains, resourceDomains: [...domains, 'blob:'] },
+    // The same React bundle opens at two sizes. Chat search stays compact.
+    for (const [name, resourceUri, preferredDisplayMode] of [
+      ['home-map', uri, 'inline'],
+      ['home-dashboard', dashboardUri, 'fullscreen'],
+    ] as const)
+      server.registerResource(name, resourceUri, { mimeType }, async () => ({
+        contents: [
+          {
+            uri: resourceUri,
+            mimeType,
+            text: html,
+            _meta: {
+              'openai/ui': { availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode },
+              ui: {
+                prefersBorder: true,
+                csp: { connectDomains: domains, resourceDomains: [...domains, 'blob:'] },
+              },
+              'openai/widgetCSP': { connect_domains: domains, resource_domains: [...domains, 'blob:'] },
+              'openai/widgetDescription': guidance,
             },
-            'openai/widgetCSP': { connect_domains: domains, resource_domains: [...domains, 'blob:'] },
-            'openai/widgetDescription': guidance,
           },
-        },
-      ],
-    }))
+        ],
+      }))
     server.registerTool(
       'home_search',
       {
@@ -176,6 +183,68 @@ export function handler(homes: Home[], html: string) {
           }
         }
       },
+    )
+    server.registerTool(
+      'home_dashboard',
+      {
+        title: 'Home Scout',
+        description:
+          'Use when a buyer asks to open the Home Scout dashboard, profile or workspace. For a new query with criteria call home_search first. Pass the current searchId to keep filters and saves. Omit only for a new search. Continue updates through home_search with the same searchId and latest revision.',
+        inputSchema: z.object({ searchId: z.string().uuid().optional() }).strict(),
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          openWorldHint: false,
+          idempotentHint: false,
+        },
+        _meta: {
+          ui: { resourceUri: dashboardUri },
+          'openai/ui': { entrypoints: [{ type: 'thread' }] },
+          'openai/outputTemplate': dashboardUri,
+          'openai/widgetAccessible': true,
+        },
+      },
+      async ({ searchId }) => {
+        try {
+          const packet = act(homes, searchId ? { searchId, type: 'sync' } : { type: 'results' })
+          const { state, confirmed, criteria } = packet.result
+          return {
+            content: [{ type: 'text', text: 'Dashboard open. Keep this searchId for home_search updates.' }],
+            structuredContent: {
+              searchId: packet.searchId,
+              revision: state.revision,
+              criteria: publicCriteria(criteria),
+              confirmed,
+              saved: state.saved,
+              mode: state.mode,
+            },
+            _meta: { packet, dashboard: true },
+          }
+        } catch (e) {
+          return {
+            isError: true,
+            content: [{ type: 'text', text: e instanceof Error ? e.message : 'Could not open dashboard.' }],
+          }
+        }
+      },
+    )
+    server.registerTool(
+      'dashboard_status',
+      {
+        title: 'Check for search changes',
+        inputSchema: z.object({ searchId: z.string().uuid() }).strict(),
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          openWorldHint: false,
+          idempotentHint: true,
+        },
+        _meta: { ui: { visibility: ['app'] } },
+      },
+      async ({ searchId }) => ({
+        content: [],
+        structuredContent: { revision: currentRevision(searchId) ?? null },
+      }),
     )
     registerAnalytics(server, homes)
     server.registerTool(

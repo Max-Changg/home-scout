@@ -144,3 +144,33 @@ it('separates unknown constraints from missing measurements and non-sale records
     rows: [{ group: null, value: 100 }],
   })
 })
+
+it('opens an isolated thread dashboard or follows a specific search and its revision', async () => {
+  const { tools } = await rpc('tools/list')
+  const meta = (name: string) => tools.find((t: { name: string }) => t.name === name)._meta
+  expect(meta('home_dashboard')['openai/ui'].entrypoints).toEqual([{ type: 'thread' }])
+  expect(meta('dashboard_status').ui.visibility).toEqual(['app'])
+  for (const [name, mode] of [
+    ['home_search', 'inline'],
+    ['home_dashboard', 'fullscreen'],
+  ]) {
+    const { contents } = await rpc('resources/read', { uri: meta(name).ui.resourceUri })
+    expect(contents[0]._meta['openai/ui'].preferredDisplayMode).toBe(mode)
+  }
+  const call = (name: string, args: object) => rpc('tools/call', { name, arguments: args })
+  const first = await call('home_dashboard', {})
+  const { searchId, revision } = first.structuredContent
+  expect(first._meta.dashboard).toBe(true)
+  const other = await call('home_dashboard', {})
+  expect(other.structuredContent.searchId).not.toBe(searchId)
+  await call('home_search', { searchId, revision, type: 'save', id: 'test' })
+  expect((await call('dashboard_status', { searchId })).structuredContent.revision).toBe(revision + 1)
+  expect((await call('home_dashboard', { searchId }))._meta.packet.result.state.saved).toEqual(['test'])
+  expect(
+    (await call('home_dashboard', { searchId: other.structuredContent.searchId }))._meta.packet.result.state
+      .saved,
+  ).toEqual([])
+  expect(
+    (await call('dashboard_status', { searchId: crypto.randomUUID() })).structuredContent.revision,
+  ).toBeNull()
+})

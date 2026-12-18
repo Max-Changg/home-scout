@@ -18,6 +18,16 @@ npm start
 
 The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in ChatGPT, the running service needs an approved HTTPS deployment or a tunnel to this port. Connect the HTTPS URL ending in `/mcp` using [OpenAI's custom MCP setup](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). Access depends on the account and workspace. Test the connection, tile loading, selection context and fullscreen in the real host before relying on it for a live demo.
 
+## Open the dashboard in ChatGPT
+
+Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bedrooms within half a mile of a public school.” Choose **Dashboard** on the results to keep that search. The dashboard also works when the host keeps the view inline.
+
+- **Explore** shows the map, historical prices and matching sales.
+- **Profile** shows changed criteria, optional questions and search history. Try “Keep it under $1.5M.” The example goes from 43 confirmed sales to 17.
+- **Saved** keeps your shortlist when the filters change. Save two homes to use **Compare**.
+
+The `home_dashboard` tool accepts an existing search ID. Opening the [conversation panel](https://developers.openai.com/plugins/build/extensions) with empty arguments starts a new search and sends its context to chat. The visible dashboard checks `dashboard_status` for a newer revision and requests the updated results only when needed. Search state expires after two hours of inactivity or a server restart. For local development, open [the standalone dashboard](http://127.0.0.1:8787/?dashboard).
+
 ## Walkthrough
 
 1. Ask “Which South Bay homes sold for up to $2M with at least three bedrooms and a tennis court within half a mile?” Expect 3,121 matches in the included snapshot. These distances use map geometry, not walking routes.
