@@ -6,7 +6,6 @@ export type Question = {
   title: string
   choices: (string | number)[]
   kind: 'number' | 'multi' | 'single' | 'fixed'
-  prefer?: boolean
   editOnly?: boolean
 }
 
@@ -42,7 +41,6 @@ export function questions({ areas, criteria, state }: Result): Question[] {
             title: 'How close to ' + destination + '?',
             choices: [0.25, 0.5, 1, 2],
             kind: 'number',
-            prefer: !criteria.near && !criteria.anchor,
           } as const satisfies Question,
         ]
       : []),
@@ -73,26 +71,23 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       title: 'What would you like to live near?',
       choices: ['park', 'tennis', 'pickleball', 'supermarket'],
       kind: 'multi',
-      prefer: true,
     },
     {
       key: 'minFreewayMiles',
       field: 'Freeway distance',
-      title: 'How far from a freeway would you prefer?',
+      title: 'How far should homes be from a freeway?',
       choices: [0.25, 0.5, 1, 2],
       kind: 'number',
-      prefer: true,
     },
     {
       key: 'weights',
-      field: 'Priorities',
-      title: 'What matters most?',
+      field: 'Sort preferences',
+      title: 'What should appear first?',
       choices: Object.keys(priorityLabels).filter(
         (key) =>
           ['maxPrice', 'minSqft', 'minYear', 'minFreewayMiles'].includes(key) || key in state.preferences,
       ),
       kind: 'multi',
-      prefer: true,
       editOnly:
         !!state.skipped?.includes('minFreewayMiles') &&
         !('minFreewayMiles' in state.preferences || 'minFreewayMiles' in criteria),
@@ -216,9 +211,7 @@ export function promptAction(
     const keywords = [...new Set([...(previous.keywords ?? []), ...custom])]
     if (keywords.length > 20) return
     const names = choices.map((choice) => (custom.includes(choice) ? 'keywords' : choice))
-    const weights = Object.fromEntries(
-      names.map((name) => [name, previous.weights?.[name as keyof NonNullable<Criteria['weights']>] ?? 3]),
-    )
+    const weights = Object.fromEntries(names.map((name) => [name, 1]))
     patch = { weights, ...(custom.length ? { keywords } : {}) }
   } else if (q.kind === 'number') {
     if (key === 'maxPrice' && first.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(first)) return

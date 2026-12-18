@@ -96,3 +96,50 @@ test('a stale selection outside the latest search syncs instead of disappearing'
   expect(() => act(homes, { searchId, revision: 1, type: 'select', id: 'b' })).toThrow(/changed/)
   expect(act(homes, { searchId, type: 'sync' }).result.state.viewed).toEqual([])
 })
+
+test('concrete changes keep the other filters, omit hidden sales, and can be undone', () => {
+  const inventory = [
+    { ...homes[0], beds: 4 },
+    { ...homes[1], beds: 4, price: 1520000 },
+    { ...homes[0], id: 'c', beds: 3 },
+    { ...homes[0], id: 'd', beds: 2 },
+    { ...homes[0], id: 'e', beds: 3, price: 1600000 },
+    { ...homes[0], id: 'f', beds: 4, city: 'Sunnyvale' },
+    { ...homes[0], id: 'g', beds: null },
+    { ...homes[0], id: 'h', beds: 3 },
+    // A farther city with more matching sales should not outrank a closer one.
+    { ...homes[0], id: 'i', city: 'San Jose', lat: 37.35, beds: 4 },
+    { ...homes[0], id: 'j', city: 'San Jose', lat: 37.36, beds: 4 },
+  ]
+  const criteria = { cities: ['Palo Alto'], minBeds: 4, maxPrice: 1500000 }
+  const { searchId } = act(inventory, { type: 'refine', criteria, resumeSaved: ['a'] })
+  const start = act(inventory, { type: 'dismiss', id: 'h', searchId, revision: 1 }).result
+  expect(start.confirmed).toBe(1)
+  expect(start.criteria).toEqual(criteria)
+  expect(start.alternatives.map((o) => o.action.criteria)).toEqual(
+    expect.arrayContaining([{ minBeds: 3 }, { maxPrice: 1550000 }, { cities: ['Palo Alto', 'Sunnyvale'] }]),
+  )
+  let revision = start.state.revision
+  for (const option of start.alternatives) {
+    expect(option.gain).toBe(1)
+    const changed = act(inventory, {
+      type: 'refine',
+      criteria: option.action.criteria,
+      searchId,
+      revision,
+    }).result
+    expect(changed.criteria).toEqual({ ...criteria, ...option.action.criteria })
+    expect(changed.confirmed).toBe(option.count)
+    expect(changed.state.preferences).toEqual({})
+    expect(changed.state.saved).toEqual(['a'])
+    const restored = act(inventory, {
+      type: 'recall',
+      historyRevision: revision,
+      searchId,
+      revision: changed.state.revision,
+    }).result
+    expect(restored.criteria).toEqual(criteria)
+    expect(restored.confirmed).toBe(1)
+    revision = restored.state.revision
+  }
+})

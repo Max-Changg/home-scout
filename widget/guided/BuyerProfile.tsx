@@ -64,7 +64,7 @@ export function BuyerProfile({ result, send, editing, edit }: Props) {
           weight !== (prior.weights as typeof weights | undefined)?.[key])
       const field = directional ? 'weights' : key
       const editable = editing && (field in conditionFields || choices.some((q) => q.key === field))
-      const title = (preferred ? (weight && weight >= 4 ? 'High priority · ' : 'Prefer · ') : '') + value
+      const title = (preferred ? 'Prefer · ' : '') + value
       function remove() {
         if (directional) {
           const rest = { ...preferences.weights }
@@ -162,7 +162,7 @@ export function BuyerProfile({ result, send, editing, edit }: Props) {
         </div>
       )}
       <div className="filters" aria-live="polite">
-        {editing && required.length > 0 && <strong>Must-haves</strong>}
+        {editing && required.length > 0 && <strong>Filters</strong>}
         {required}
         {editing && preferred.length > 0 && <strong>Preferences</strong>}
         {preferred}

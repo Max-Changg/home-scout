@@ -33,16 +33,15 @@ try {
     await button('Tennis').click()
     await button('Groceries').click()
     await button('Apply').click()
-    await prompt.getByText('How far from a freeway would you prefer?').waitFor()
+    await prompt.getByText('How far should homes be from a freeway?').waitFor()
     await button('Skip').click()
     await prompt.waitFor({ state: 'detached' })
     await noOverflow()
     await button('Edit filters').click()
     await page.getByLabel('Search field').selectOption('minBeds')
-    await button('Preference').click()
     await button('4+').click()
     await button('Apply').click()
-    await page.getByText('Prefer · 4+ beds', { exact: true }).waitFor()
+    await page.getByText('4+ beds', { exact: true }).waitFor()
     await prompt.waitFor({ state: 'detached' })
     await noOverflow()
     await page.locator('.summary').first().click()
@@ -59,7 +58,7 @@ try {
         width +
         'px ' +
         colorScheme +
-        ' · custom budget, skip, nearby places, priority, comps and similar',
+        ' · custom budget, skip, nearby places, filters, comps and similar',
     )
     await page.close()
   }

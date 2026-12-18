@@ -19,7 +19,7 @@ import HomeMap from './HomeMap'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
-import { AreaOverview, Tradeoffs } from './guided/Decisions'
+import { AreaOverview, Tradeoffs, MoreMatches, flexibleChanges } from './guided/Decisions'
 
 type Props = { result: Result; send: (action: Action) => void; fullscreen: boolean; expand: () => void }
 type Send = Props['send']
@@ -287,6 +287,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
   const visible = fullscreen ? page : page.slice(0, limit)
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !compare && !selected && !state.temporary
+  const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
   return (
     <main className={'scout' + (fullscreen ? ' fullscreen' : '')}>
       <header className="between">
@@ -369,6 +370,7 @@ export default function App({ result, send, fullscreen, expand }: Props) {
           edit={canGuide ? setEditor : undefined}
         />
       )}
+      {changes.length > 0 && <MoreMatches changes={changes} send={send} />}
       {canGuide && editing && (
         <details className="memory">
           <summary>Search memory</summary>
@@ -449,7 +451,9 @@ export default function App({ result, send, fullscreen, expand }: Props) {
                       : 'No homes match all of your requirements.'}
                   </div>
                 )}
-                {!isSaved && !editing && offset === 0 && <Tradeoffs result={result} send={send} />}
+                {!isSaved && !editing && offset === 0 && !changes.length && (
+                  <Tradeoffs result={result} send={send} />
+                )}
                 {visible.map((match, i) => {
                   const { home } = match
                   return (

@@ -36,7 +36,7 @@ const criteria = z
     weights: z
       .partialRecord(z.enum(weightedFields), z.number().int().min(1).max(5))
       .describe(
-        'Use in preferences only. 1 is normal, 5 is highest. Use maxPrice, minSqft, minYear or minFreewayMiles alone for directional ranking.',
+        'Use only for an explicit sorting request, with equal weight for all selected directions. Use maxPrice, minSqft, minYear or minFreewayMiles alone for directional ranking.',
       ),
     priceType: z.enum(['asking', 'sold', 'assessed']),
     maxPrice: range,
@@ -100,10 +100,14 @@ export const input = z
     id: text.optional().describe('Exact home ID. Use the latest selected ID for "this one".'),
     criteria: criteria
       .optional()
-      .describe('Explicit requirements. Distances are straight-line miles. Send changed fields only.'),
+      .describe(
+        'Default for any stated search criteria unless the buyer explicitly makes them flexible. Distances are straight-line miles. Send changed fields only.',
+      ),
     preferences: criteria
       .optional()
-      .describe('Soft preferences for ranking. Never turn an inference into a requirement.'),
+      .describe(
+        'Only explicitly flexible preferences for ranking. Never weaken criteria because results are scarce.',
+      ),
     inferred: z
       .array(text)
       .max(10)

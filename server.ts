@@ -6,14 +6,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v5.html'
+const uri = 'ui://home-scout/map-v7.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
   'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.' +
   ' ' +
   coverageNote +
-  ' For high-priority preferences like “being near a school is important”, use preferences.near="school" and preferences.weights.near=5. Apply a hard radius only if required. Use analyze_homes for custom groupings and rankings.' +
+  ' Treat stated filters as requirements by default, including “being near a school is important”. Show plain filters without a priority label. Only explicitly flexible criteria belong in preferences. When a buyer wants more matches, suggest a concrete new limit from alternatives and give the exact gain. Never silently drop a filter or ask for priority levels. On acceptance, use refine with just the changed criteria to update their search. Reserve explore for temporary what-ifs. Use analyze_homes for custom groupings and rankings.' +
   ' For school searches use near school, elementary school, middle school or high school. If near is vague use a disclosed 0.5 mile starting radius. Do not infer detached from house alone. The widget asks optional home type and school level questions with preset and custom answers. Do not repeat them in chat. For budget exploration, answer immediately from areas.middleHalf (25th to 75th percentile of matching historical sales) and count. Never infer personal affordability, school assignment or walking routes. Sales span Jan 2025 to June 2026.' +
   ' For unsupported places, explain the coverage limit. Never silently substitute another location.'
 function publicCriteria(criteria?: Criteria) {
@@ -83,7 +83,7 @@ export function handler(homes: Home[], html: string) {
         inputSchema: input,
         description:
           guidance +
-          ' Use excludeTypes for “no condos”. Use anyProximity for OR and proximity for AND. For a flexible price use budget instead of maxPrice. Example: minBeds 3 with budget {target:2000000,ceiling:2300000,minBeds:4} allows only 4+ bedrooms above $2M. For cheaper or larger than a home use relativeTo with its id, minSavings or minExtraSqft (1 for strictly cheaper or larger). Use preferences.weights (1–5) to prioritize soft criteria. Never infer a hard exclusion.' +
+          ' Use excludeTypes for “no condos”. Use anyProximity for OR and proximity for AND. For a flexible price use budget instead of maxPrice. Example: minBeds 3 with budget {target:2000000,ceiling:2300000,minBeds:4} allows only 4+ bedrooms above $2M. For cheaper or larger than a home use relativeTo with its id, minSavings or minExtraSqft (1 for strictly cheaper or larger). For an explicit sorting request use equal weights for the requested directions. Never infer a hard exclusion.' +
           ' Search and manage a private shortlist of historical South Bay home sales. Never claim availability, market value or unrestricted comps. Always pass the latest searchId and revision on follow-ups. Show the initial interactive results even for broad requests. The widget asks contextual optional questions. Preserve answered choices. Respect skipped questions. In saved or compare mode resolve ordinal references from saved in order. Otherwise use top on this page. Total includes uncertain results. Use confirmed for verified matches. Use proximity for multiple places, one object per near and maxMiles pair. Explicitly mention unverified access or unsupported travel and layout facts. Use criteria.similarTo with the selected home ID for similar sales. Use refine to change criteria, explore for a what-if and back to cancel it. Use sync to refresh without editing. Use recall with historyRevision from history to restore filters. recentHomes is newest first, distinct. Resolve previous against selected and compare using the included facts. Compare saved IDs with compare. Resolve references from the most recent widget selection. If uncertain ask. Do not expose searchId in prose. Explain missing evidence and cite source links.',
         annotations: {
           readOnlyHint: false,

@@ -37,7 +37,7 @@ try {
   await button('Lower price').click()
   await button('More space').click()
   await button('Other').click()
-  await page.getByLabel('Custom priority').fill('Townhouse')
+  await page.getByLabel('Custom sort preference').fill('Townhouse')
   await button('Apply').click()
   await button('Remove Townhouse').waitFor()
   await button('Edit filters').click()
@@ -53,7 +53,7 @@ try {
     .first()
     .waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  console.log('Passed camera restore, sales context, priority edits and unsupported city')
+  console.log('Passed camera restore, sales context, sort edits and unsupported city')
 } finally {
   await browser.close()
 }
