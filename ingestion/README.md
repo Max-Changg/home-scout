@@ -57,3 +57,7 @@ The December 15, 2026 OpenStreetMap extract and Census geometry are pinned for r
 );
 out center;
 ```
+
+## Public schools
+
+The December 17, 2026 extract of the [California Department of Education public schools directory](https://www.cde.ca.gov/ds/si/ds/pubschls.asp) contains 348 active, nonvirtual public elementary, middle and high school locations in the sample region. Rebuild with `node ingestion/schools.mjs path/to/downloaded-file.txt` using the tab-delimited Public Schools and Districts file. Only name, level, coordinates and directory link are retained. The app matches the nearest campus per level within three miles, or an explicitly named campus. Nearby schools may be in other districts. Proximity does not establish eligibility, a school assignment, or a walking route.

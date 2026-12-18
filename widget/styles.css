@@ -619,3 +619,21 @@ footer {
 .row > button[aria-pressed='true'] {
   color: light-dark(#1458b6, #8dbfff);
 }
+
+.scout .school-answers {
+  padding: 14px;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.school-answers .price-range strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.school-answers .muted {
+  font-size: 12px;
+  margin: 4px 0;
+}
+.school-answers .between {
+  margin-top: 10px;
+}

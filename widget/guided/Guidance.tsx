@@ -1,8 +1,9 @@
+import { SchoolAnswers, schoolTarget } from './SchoolAnswers'
 import { Conditions, conditionFields } from './Conditions'
 import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
-import { Check, ChevronDown, Plus } from 'lucide-react'
+import { Check, ChevronDown, Plus, X } from 'lucide-react'
 import type { Action, Criteria, Result } from '../../contract'
 import { label, nextPrompt, promptAction, questions, type Question } from './questions'
 
@@ -61,6 +62,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
             variant="ghost"
             onClick={() => send({ type: 'refine', skip: q.key })}
           >
+            <X aria-hidden />
             Skip
           </Button>
         )}
@@ -175,6 +177,7 @@ export default function Guidance(props: Props) {
   const available = questions(result)
   const q = edit ? available.find((item) => item.key === field) : nextPrompt(result)
   const suggestion = result.suggestions?.find((item) => !result.state.skipped?.includes(item.label))
+  if (!edit && schoolTarget(result)) return <SchoolAnswers {...props} />
   if (!edit && suggestion)
     return (
       <div className="guidance">
@@ -186,6 +189,7 @@ export default function Guidance(props: Props) {
             variant="ghost"
             onClick={() => send({ type: 'refine', skip: suggestion.label })}
           >
+            <X aria-hidden />
             Skip
           </Button>
         </div>

@@ -7,6 +7,17 @@ function median(values: number[]) {
   return (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2
 }
 
+function salePrices(homes: Home[]) {
+  const prices = homes.flatMap((h) => (h.priceType === 'sold' && h.price != null ? h.price : []))
+  const medianPrice = median(prices)
+  // The median helper sorts in place. Avoid presenting a range for tiny groups.
+  const middleHalf: [number, number] | undefined =
+    prices.length >= 8
+      ? [prices[Math.floor(prices.length / 4)], prices[Math.ceil((prices.length * 3) / 4) - 1]]
+      : undefined
+  return { medianPrice, middleHalf }
+}
+
 function destinations(criteria: Criteria, preferences: Criteria) {
   const names = [criteria, preferences].flatMap((c) => [
     c.near,
@@ -55,7 +66,7 @@ export function areasFor(
     .map(([city, homes]) => ({
       city,
       count: homes.length,
-      medianPrice: median(homes.flatMap((h) => (h.priceType === 'sold' && h.price != null ? h.price : []))),
+      ...salePrices(homes),
       medianSqft: median(homes.flatMap((h) => h.sqft ?? [])),
       medianPricePerSqft: median(
         homes.flatMap((h) => (h.priceType === 'sold' && h.price != null && h.sqft ? h.price / h.sqft : [])),

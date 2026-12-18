@@ -73,3 +73,7 @@ Expand City medians to compare qualifying sales and the median of their individu
 ### Coverage and priorities
 
 The widget lists the six covered cities, shows sale dates, and flags unsupported locations. Map position is retained when returning from a property. In Edit filters, choose Priorities to favor lower prices, more space, newer homes or distance from freeways. A custom priority is a property keyword. A keyword with no matching evidence cannot meaningfully change the ranking.
+
+### Scouting near schools
+
+Try “Palo Alto near a school, 2+ bedrooms. What did homes sell for?” Home Scout can show the middle 50% of confirmed historical sale prices for a city with at least eight matching sales. Choose a home type and school level, type a custom answer in Other, or dismiss a question with ×. Exact campus names use the [CDE directory extract](ingestion/README.md#public-schools). Check routes and district boundaries separately.
