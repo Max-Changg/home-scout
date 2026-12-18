@@ -233,3 +233,16 @@ it('applies custom lifestyle answers only on confirmation and preserves existing
   expect(last.criteria.proximity).toEqual([...criteria.proximity, { near: 'tennis', maxMiles: 0.5 }])
   expect(last.state.inferred).toEqual([])
 })
+
+it('treats each freeway choice as an inclusive minimum and leaves farther homes eligible', () => {
+  const inventory = [0.3, 0.5, 1, 2, 3].map((freewayMiles, i) => ({ ...base, id: String(i), freewayMiles }))
+  const { result } = act(inventory, { type: 'refine', criteria: { keywords: ['quiet neighborhood'] } })
+  const q = result.question!
+  expect(q.options.map((o) => o.label)).toEqual(['0.5+ mi', '1+ mi', '2+ mi', 'Don’t care'])
+  for (const label of ['0.5+ mi', '1+ mi', '2+ mi', '0.75+ miles', '0.75']) {
+    const action = answerQuestion(result, q, [label])!
+    const { result: next } = act(inventory, action)
+    expect(next.criteria.minFreewayMiles).toBe(parseFloat(label))
+    expect(next.confirmed).toBe(inventory.filter((home) => home.freewayMiles >= parseFloat(label)).length)
+  }
+})

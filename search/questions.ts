@@ -180,7 +180,9 @@ export function answerQuestion(result: Result, question: ChatQuestion, values: s
   const first = choices[0]
   if (!first || (!question.multiple && choices.length !== 1) || choices.some((v) => v.length > 150)) return
   if (kind === 'quiet') {
-    const minFreewayMiles = numericAnswer('minFreewayMiles', first.replace(/\s*(mi|miles?)$/i, ''))
+    if (/^don[’']t care$/i.test(first)) return { type: 'refine', skip: 'answered:quiet' }
+    const miles = first.replace(/\s*(mi|miles?)$/i, '').replace(/\s*\+$/, '')
+    const minFreewayMiles = numericAnswer('minFreewayMiles', miles)
     if (!minFreewayMiles) return
     return { type: 'refine', criteria: { minFreewayMiles }, skip: question.key }
   }

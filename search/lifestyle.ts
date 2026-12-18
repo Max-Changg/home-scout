@@ -40,7 +40,8 @@ export function clarifyLifestyle(action: Action, previous: string[] = []) {
     const kind = intent(term)
     if (
       kind &&
-      (action.skip === 'lifestyle:' + kind || (kind === 'quiet' && action.criteria?.minFreewayMiles != null))
+      (action.skip === 'lifestyle:' + kind ||
+        (kind === 'quiet' && (action.skip === 'answered:quiet' || action.criteria?.minFreewayMiles != null)))
     )
       pending.delete(term)
   }
@@ -57,7 +58,8 @@ export function lifestyleQuestion({ state, criteria }: Result): ChatQuestion | u
     if (kind === 'quiet' && (criteria.minFreewayMiles ?? state.preferences.minFreewayMiles) != null) continue
     if (kind === 'walkable' && (criteria.proximity?.length ?? 0) >= 8) continue
     const { title, detail } = guide[kind]
-    const labels = kind === 'quiet' ? ['0.5 mi', '1 mi', '2 mi'] : ['Grocery store', 'Park', 'School']
+    const labels =
+      kind === 'quiet' ? ['0.5+ mi', '1+ mi', '2+ mi', 'Don’t care'] : ['Grocery store', 'Park', 'School']
     return {
       kind,
       key: 'lifestyle:' + kind,

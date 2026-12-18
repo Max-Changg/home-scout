@@ -148,12 +148,13 @@ export function QuestionCard({ result, question, send }: Props) {
     if (field === 'excludeTypes' && label === 'No Condo') return 'No condos'
     return label || 'Removed ' + before[field as keyof typeof before]
   })
+  const replies: Record<string, string> = {
+    'answered:condo': 'Yes, include condos',
+    'answered:year': 'Yes, include older homes',
+    'answered:quiet': 'No minimum freeway distance',
+  }
   const summary = acknowledged
-    ? reply.skip === 'answered:condo'
-      ? 'Yes, include condos'
-      : reply.skip === 'answered:year'
-        ? 'Yes, include older homes'
-        : 'Dismissed · Edit anytime in Profile'
+    ? (replies[reply.skip] ?? 'Dismissed · Edit anytime in Profile')
     : changed.join(' · ')
   return (
     <section className="chat-question" aria-label="Clarifying question">

@@ -8,7 +8,7 @@ import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
 const uri = 'ui://home-scout/map-v11.html'
 const dashboardUri = 'ui://home-scout/dashboard-v4.html'
-const questionUri = 'ui://home-scout/question-v4.html'
+const questionUri = 'ui://home-scout/question-v5.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const resources = [...domains, 'https://imagery.nationalmap.gov', 'blob:']
