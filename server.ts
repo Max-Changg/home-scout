@@ -6,15 +6,16 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v10.html'
-const dashboardUri = 'ui://home-scout/dashboard-v3.html'
-const questionUri = 'ui://home-scout/question-v3.html'
+const uri = 'ui://home-scout/map-v11.html'
+const dashboardUri = 'ui://home-scout/dashboard-v4.html'
+const questionUri = 'ui://home-scout/question-v4.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const resources = [...domains, 'https://imagery.nationalmap.gov', 'blob:']
 const guidance =
   'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
   'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not guess distance limits, noise or walking access. Use home_question for clarification. ' +
+  'Use homeNumbers to resolve a map or list number to its home ID in the current search. Numbers identify homes in result order, not scores. ' +
   coverageNote +
   ' Stated filters are requirements. Only explicitly flexible criteria go in preferences. Use near school, elementary school, middle school or high school. Use excludeTypes for no condos, keywords for accepted home types (OR), anyProximity for OR and proximity for AND. Use budget for a flexible ceiling, relativeTo for cheaper or larger than a home and equal weights for explicit sorting directions. Never silently weaken filters.'
 const answer =
@@ -34,10 +35,11 @@ function publicCriteria(criteria?: Criteria) {
     ...(anchor ? { anchor: { name: anchor.name } } : {}),
   }
 }
-function summary({ home, reasons, unknown, conflicts }: Match) {
+function summary({ home, reasons, unknown, conflicts, number }: Match) {
   const { places, image, lat, lng, ...fields } = home
   return {
     ...fields,
+    number,
     reasons,
     unknown,
     conflicts,
@@ -132,6 +134,9 @@ export function handler(homes: Home[], html: string) {
           scope: state.scope,
           compared: compared.map(summary),
           question,
+          homeNumbers: Object.fromEntries(
+            [...matches, ...(packet.result.mapExtras ?? [])].map((m) => [m.number, m.home.id]),
+          ),
           total: packet.result.total,
           offset: packet.result.offset,
           recommendations: packet.result.recommendations,

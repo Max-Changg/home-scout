@@ -119,18 +119,7 @@ export type Action = {
   preferences?: Criteria
   inferred?: string[]
 }
-export type Match = { home: Home; reasons: string[]; unknown: string[]; conflicts: string[] }
-export type Pin = {
-  preview?: Match[]
-  lat: number
-  lng: number
-  count: number
-  bounds?: Bounds
-  id?: string
-  price?: number | null
-  address?: string
-  unknown?: boolean
-}
+export type Match = { number?: number; home: Home; reasons: string[]; unknown: string[]; conflicts: string[] }
 export type Result = {
   question?: import('./search/questions').ChatQuestion
   selected?: Match
@@ -139,7 +128,7 @@ export type Result = {
   total?: number
   confirmed?: number
   offset?: number
-  pins?: Pin[]
+  mapExtras?: Match[]
   extent?: Bounds
   recommendations?: { id: string; label: string; reason: string }[]
   comps?: { home: Home; miles: number; difference: number }[]

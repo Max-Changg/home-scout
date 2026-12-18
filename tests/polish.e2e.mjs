@@ -9,7 +9,7 @@ try {
   page.setDefaultTimeout(6000)
   const button = (name) => page.getByRole('button', { name, exact: true })
   await page.goto(process.env.URL || 'http://127.0.0.1:8787')
-  const pin = page.locator('.scout-cluster').first()
+  const pin = page.locator('.home-pin').first()
   await pin.waitFor()
   const pos = () =>
     pin.evaluate((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().y)])
