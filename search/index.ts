@@ -2,7 +2,7 @@ import type { Action, Criteria, Home, Match, Result, SearchState } from '../cont
 
 import { suggest } from './suggestions'
 import { miles } from './distance'
-import { areasFor, comparableSales, shortlist } from './insights'
+import { areasFor, checklistFor, comparableSales, shortlist } from './insights'
 export { miles } from './distance'
 
 const numbers = new Intl.NumberFormat('en-US')
@@ -21,6 +21,12 @@ function amenity(value: string) {
 function change(criteria: Criteria, patch: Criteria | undefined, remove: Action['remove']) {
   const next = { ...criteria }
   for (const key of remove ?? []) delete next[key]
+  if (remove && next.weights) {
+    next.weights = { ...next.weights }
+    for (const key of remove)
+      if (!(patch && key in patch)) delete next.weights[key as keyof typeof next.weights]
+    if (!Object.keys(next.weights).length) delete next.weights
+  }
   Object.assign(next, patch)
   if (patch?.budget) delete next.maxPrice
   if (patch?.maxPrice != null) delete next.budget
@@ -43,6 +49,20 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
     })
     if (excluded.length) next.excludeTypes = [...new Set([...(next.excludeTypes ?? []), ...excluded])]
     if (!next.keywords.length) delete next.keywords
+  }
+  if (next.excludeTypes && next.keywords) {
+    const selectedTypes: (string|undefined)[] = next.keywords.map(propertyType)
+    if (
+      patch?.keywords &&
+      !patch.excludeTypes &&
+      !patch.keywords.some((k) => /^(no|exclude|without) /i.test(k))
+    ) {
+      next.excludeTypes = next.excludeTypes.filter((t) => !selectedTypes.includes(t))
+      if (!next.excludeTypes.length) delete next.excludeTypes
+    } else if (!patch?.keywords || !patch.excludeTypes) {
+      next.keywords = next.keywords.filter((k) => !next.excludeTypes?.includes(propertyType(k) ?? ''))
+      if (!next.keywords.length) delete next.keywords
+    }
   }
   if (patch?.states) next.states = patch.states.map((name) => (norm(name) === 'california' ? 'CA' : name))
   if (patch?.near) next.near = amenity(patch.near)
@@ -545,16 +565,43 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
     state.selected && (savedById.get(state.selected) ?? matches.find((m) => m.home.id === state.selected))
   const comps = comparableSales(homes, selected ? selected.home : undefined)
   const suggestions = suggest(state, saved, byId)
-  const areas = areasFor(matches)
+  const areas = areasFor(matches, criteria, state.preferences, nearest)
+  const checklist = checklistFor(selected || undefined, criteria, state.preferences)
 
   const comparison = compare(saved, criteria, state.preferences)
-  const alternatives = relax(ranked, criteria, dismissed)
+  const confirmed = areas.reduce((sum, area) => sum + area.count, 0)
+  const alternatives = relax(ranked, criteria, dismissed).map((option) => ({
+    ...option,
+    gain: option.count - confirmed,
+  }))
+  if (criteria.maxMiles != null && (criteria.near || criteria.anchor)) {
+    const radius = Math.floor(criteria.maxMiles * 4 + 1) / 4
+    const gain = ranked.filter(
+      ({ blocker, match }) =>
+        blocker === 'maxMiles' &&
+        !dismissed.has(match.home.id) &&
+        (!criteria.near || (nearest(match.home, criteria.near)?.distance ?? Infinity) <= radius) &&
+        (!criteria.anchor || miles(match.home, criteria.anchor) <= radius),
+    ).length
+    if (gain)
+      alternatives.unshift({
+        label:
+          'Within ' +
+          radius +
+          ' mi of ' +
+          [criteria.near, criteria.anchor?.name].filter(Boolean).join(' and '),
+        gain,
+        count: confirmed + gain,
+        action: { type: 'explore', criteria: { maxMiles: radius } },
+      })
+  }
   return {
     state,
     criteria,
     matches,
     saved,
     comparison,
+    checklist,
     alternatives,
     recommendations,
     comps,

@@ -1,0 +1,53 @@
+.scout .city-summary {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.scout .city-summary summary,
+.scout .alternatives summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding-block: 5px;
+}
+.scout .city-summary summary span {
+  margin-left: 8px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.scout .city-sale {
+  display: block;
+  width: 100%;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.scout .city-sale small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scout .city-sale small::first-letter {
+  text-transform: uppercase;
+}
+.scout .city-sale:hover {
+  background: var(--soft);
+}
+.scout .alternatives {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.scout .alternatives h3 {
+  margin-top: 10px;
+}
+.scout .alternatives button {
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.scout .checks {
+  padding-left: 18px;
+  font-size: 13px;
+  list-style: disc;
+}
+.scout .checks li {
+  margin-bottom: 6px;
+}

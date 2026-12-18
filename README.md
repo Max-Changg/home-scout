@@ -65,3 +65,7 @@ Open **Edit filters → Search memory** to review preferences or restore one of 
 ### Flexible searches
 
 “Three bedrooms, up to $2M, or $2.3M for four bedrooms” combines `minBeds: 3` with `budget: {target: 2000000, ceiling: 2300000, minBeds: 4}`. A budget without the bedroom condition favors sales below target, with the ceiling as the limit. Use `excludeTypes` for unwanted property types, `proximity` for all requested places and `anyProximity` for alternatives. Use `relativeTo` with a home ID and a minimum saving or extra floor area. Preference weights run from 1 to 5. Open Edit filters to change conditions.
+
+### Comparing options
+
+Expand City medians to compare qualifying sales and the median of their individual sale prices per square foot. Try one change shows the new confirmed total and net increase. The changes are temporary. A selected home has a verification checklist for unsupported details. Saving homes with shared characteristics can prompt a preference suggestion. Only accepting the suggestion changes ranking.

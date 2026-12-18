@@ -1,5 +1,6 @@
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { useState } from 'react'
+import { AreaOverview } from './Decisions'
 import { ArrowUpRight } from 'lucide-react'
 import type { Action, Home, Result } from '../../contract'
 
@@ -18,8 +19,8 @@ export function Research({
   home: Home
   send: (action: Action) => void
 }) {
-  const [view, setView] = useState<'areas' | 'comps'>()
-  const { areas, comps } = result
+  const [view, setView] = useState<'areas' | 'comps' | 'checks'>()
+  const { comps } = result
   return (
     <div className="research">
       <div className="choices">
@@ -51,35 +52,26 @@ export function Research({
         >
           Area prices
         </Button>
+        {!!result.checklist?.length && (
+          <Button
+            color="primary"
+            size="md"
+            variant={view === 'checks' ? 'solid' : 'outline'}
+            aria-expanded={view === 'checks'}
+            onClick={() => setView(view === 'checks' ? undefined : 'checks')}
+          >
+            What to verify
+          </Button>
+        )}
       </div>
-      {view === 'areas' && (
-        <>
-          <h3>Median sale price by city</h3>
-          <p className="muted">Based on this search. Pick a city to explore it temporarily.</p>
-          {areas?.length ? (
-            areas.map((area) => (
-              <button
-                className="between evidence-row"
-                key={area.city}
-                onClick={() => send({ type: 'explore', criteria: { cities: [area.city] } })}
-              >
-                <span>
-                  {area.city}
-                  <small>
-                    {area.count.toLocaleString()} {area.count === 1 ? 'sale' : 'sales'}
-                    {area.medianSqft != null
-                      ? ' · ' + area.medianSqft.toLocaleString('en-US') + ' ft² median'
-                      : ''}
-                  </small>
-                </span>
-                <strong>{area.medianPrice === null ? 'Unknown' : currency.format(area.medianPrice)}</strong>
-              </button>
-            ))
-          ) : (
-            <p>No area sales to compare yet.</p>
-          )}
-        </>
+      {view === 'checks' && (
+        <ul className="checks">
+          {result.checklist?.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
       )}
+      {view === 'areas' && <AreaOverview result={result} send={send} expanded />}
       {view === 'comps' && (
         <>
           <h3>Comparable sales</h3>
