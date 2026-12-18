@@ -37,7 +37,9 @@ try {
     await pins.nth(1).waitFor()
     await page.locator('.maplibregl-canvas').waitFor()
     await noOverflow()
-    const [first, second] = await pins.evaluateAll((items) => items.slice(0, 2).map((el) => el.title))
+    const [first, second] = await pins.evaluateAll((items) =>
+      items.slice(0, 2).map((el) => el.title.split(' · ')[0]),
+    )
     assert.notEqual(first, second, 'expected distinct first and second homes')
     await pins.nth(1).click()
     await page.locator('.detail .address').getByText(second, { exact: false }).waitFor()

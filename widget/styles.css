@@ -152,11 +152,13 @@
     0 0 0 1px #0001;
   z-index: 2;
 }
-.home-pin[data-status='viewed'] {
+.home-pin[data-status='viewed'],
+.home-pin[data-price][data-status='viewed'] > span {
   background: #dedede;
   color: #535353;
 }
-.home-pin[data-status='saved'] {
+.home-pin[data-status='saved'],
+.home-pin[data-price][data-status='saved'] > span {
   color: white;
   background: #1458b6;
   z-index: 3;
@@ -169,6 +171,7 @@
   z-index: 4;
 }
 .home-pin,
+.home-pin[data-price] > span,
 .home-number {
   background: #124e43;
   color: #fff;
@@ -182,6 +185,59 @@
   min-width: 28px;
   height: 28px;
   box-sizing: border-box;
+}
+.home-pin[data-price] {
+  background: #fff;
+  color: #202624;
+  padding: 0;
+}
+.home-pin > span {
+  pointer-events: none;
+}
+.home-pin[data-price] > span {
+  min-width: 24px;
+  height: 24px;
+  border: 0;
+  padding: 0 3px;
+}
+.home-pin[data-price]:is([data-visible], :hover, :focus-visible)::after {
+  content: attr(data-price);
+  position: absolute;
+  z-index: -1;
+  left: -2px;
+  height: 28px;
+  line-height: 28px;
+  padding: 0 8px 0 calc(100% + 8px);
+  background: white;
+  border-radius: 999px;
+  box-shadow: 0 1px 6px #0003, 0 0 0 1px #0002;
+  pointer-events: none;
+  font-weight: 700;
+}
+.home-pin[data-price][data-visible]::after {
+  pointer-events: auto;
+}
+/* At the right edge keep the circle anchored and read down instead of backwards. */
+.home-pin[data-price][data-edge]::after {
+  top: 100%;
+  left: auto;
+  right: -2px;
+  padding-inline: 8px;
+}
+.home-pin[data-price][data-band='below']::after {
+  color: #087345;
+}
+.home-pin[data-price][data-band='near']::after {
+  color: #b44b00;
+}
+.home-pin[data-price][data-band='above']::after {
+  color: #c02b31;
+}
+.home-pin[data-price]:is(:hover, :focus-visible) {
+  z-index: 7;
+}
+.home-pin[data-price]:is(:hover, :focus-visible)::after {
+  outline: 2px solid #202624;
 }
 .price .home-number {
   color: white;

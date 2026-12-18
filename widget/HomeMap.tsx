@@ -16,6 +16,13 @@ type MapProps = {
   select: (match: Match) => void
 }
 
+const money = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 2,
+})
+
 export function homeLabel(match: Match, state: SearchState) {
   if (match.number) return String(match.number)
   const index = state.saved.indexOf(match.home.id)
@@ -242,15 +249,34 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
       const label = homeLabel(match, state)
       pin.className = 'home-pin'
       pin.dataset.status = active ? 'selected' : saved ? 'saved' : viewed ? 'viewed' : 'default'
-      pin.textContent = label ?? '•'
+      const number = document.createElement('span')
+      number.textContent = label ?? '•'
+      pin.append(number)
       pin.title =
         home.address +
         (saved ? ' · Saved' : viewed ? ' · Viewed' : '') +
         (unknown.length ? ' · Needs verification' : '')
+      const price = label && home.price != null ? money.format(home.price) : undefined
+      const median = result?.areas?.find((area) => area.city === home.city)?.medianPrice
+      if (price && home.price != null && home.priceType === 'sold' && median != null && median > 0) {
+        const difference = home.price - median
+        const band = Math.abs(difference) <= median * 0.05 ? 'near' : difference < 0 ? 'below' : 'above'
+        pin.dataset.band = band
+        pin.title +=
+          ' · ' +
+          price +
+          ' · ' +
+          (band === 'near' ? 'within 5% of' : band) +
+          ' the ' +
+          money.format(median) +
+          ' median for matching sales in ' +
+          home.city
+      }
       pin.setAttribute('aria-label', 'View home ' + (label ?? '') + ', ' + pin.title)
       pin.setAttribute('aria-pressed', String(active))
       pin.onclick = () => select(match)
       add(pin, home)
+      if (price && !selected) pin.dataset.price = price
       return { marker: markers.at(-1)!, home, pin }
     })
     function declutter() {
@@ -260,6 +286,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
         leaders.replaceChildren()
         const labels: { x: number; y: number; half: number }[] = []
         const { clientWidth: w, clientHeight: h } = map!.getContainer()
+        const visible: { pin: HTMLElement; x: number; y: number; half: number }[] = []
         for (const { home, pin, marker } of pins) {
           const point = map!.project(home)
           const half = pin.offsetWidth / 2
@@ -270,10 +297,10 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
               x < half + 2 ||
               x > w - half - 2 ||
               y < 17 ||
-              y > h - 35 ||
-              (viewport && y > h - 82 && Math.abs(x - w / 2) < 95) ||
-              (x < 70 && y < 70) ||
-              (x > w - 65 && y < 110) ||
+              y > h - 50 ||
+              (viewport && y > h - 82 && Math.abs(x - w / 2) < 80 + half) ||
+              (x - half < 55 && y < 70) ||
+              (x + half > w - 50 && y < 110) ||
               labels.some((l) => Math.abs(l.x - x) < l.half + half + 2 && Math.abs(l.y - y) < 30)
             // Sample a widening spiral so even identical addresses get distinct targets.
             for (let i = 1; blocked() && i <= 1600; i++) {
@@ -286,7 +313,8 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
               y = point.y
             }
             labels.push({ x, y, half })
-          }
+            if (pin.dataset.price) visible.push({ pin, x, y, half })
+          } else pin.removeAttribute('data-visible')
           marker.setOffset([x - point.x, y - point.y])
           const length = Math.hypot(x - point.x, y - point.y)
           if (length > 14) {
@@ -302,6 +330,22 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
               'rad)'
             leaders.appendChild(line)
           }
+        }
+        // Reserve numbers first. Revealing a price never moves its number or a neighbor.
+        const showPrices = map!.getZoom() >= 12
+        // Allow 64px beyond the number for the compact price and padding.
+        const priceHalf = 32
+        for (const { pin, x, y, half } of visible) {
+          const center = x + half + priceHalf + 1
+          const atEdge = center + priceHalf >= w - (y < 110 ? 50 : 2)
+          const fits =
+            showPrices &&
+            !atEdge &&
+            !(viewport && y > h - 82 && Math.abs(center - w / 2) < 80 + priceHalf) &&
+            !labels.some((l) => Math.abs(l.x - center) < l.half + priceHalf && Math.abs(l.y - y) < 30)
+          pin.toggleAttribute('data-visible', fits)
+          pin.toggleAttribute('data-edge', atEdge)
+          if (fits) labels.push({ x: center, y, half: priceHalf })
         }
         return
       }
