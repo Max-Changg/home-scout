@@ -1,6 +1,6 @@
 # Home Scout
 
-Explore historical South Bay home sales in a conversation. Ask for homes near a tennis court, narrow the map and compare the tradeoffs between your favorites. Answer one optional question at a time with presets or a custom value. Mark a choice as a must-have to filter, or a preference to influence ranking.
+Explore historical South Bay home sales in a conversation. Ask for homes near a tennis court, narrow the map and compare the tradeoffs between your favorites. Answer one optional question at a time with presets or a custom value. Filters apply by default. Choose High priority for a strong ranking boost or Low priority for a smaller one. Both allow homes outside that filter.
 
 The demo includes 11,838 recorded transactions from 45 ZIP codes across Palo Alto, Mountain View, Sunnyvale, Cupertino, Santa Clara and San Jose. It cannot establish current availability, value or public access to a court. This sample spans January 1, 2025 through June 3, 2026. Several sales can share a map location. See [data sources, licenses and refresh](ingestion/README.md).
 
@@ -39,6 +39,12 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 3. Ask “Compare the tennis facilities at Rinconada Park and Peers Park. Can individuals use them?” The research tool compares [dated municipal evidence](ingestion/README.md) in parallel. It fetches missing or stale facts only for supported parks. Ordinary searches make no research requests. Run `npm run refresh:tennis` and restart the server to replace the shared snapshot.
 
 [Home Scout’s YAML guide](analytics/homes.yaml) describes the meaning of each field and when to ask a question. The [paired model evaluation](eval/README.md) scored 99/100 with the schema alone and 100/100 with the guide. Both scored 20/20 on a separate challenge. Replay the saved predictions offline with `npx tsx eval/pilot.ts --replay all`. These scores cover calculation plans over prefiltered synthetic sales. Live ChatGPT routing and natural-language filter accuracy require separate checks.
+
+### When the search is narrow
+
+With fewer than five confirmed matches, **Want more matches?** shows filters that can bring in additional sales. Each count assumes only that filter becomes flexible. Select High or Low to apply the change. Undo returns to the previous filters. For any result count, expand **What matters to you**, edit a filter and select **Require match** to make it strict again. Destinations keep their distance limits when moved.
+
+For example, the demo has two four-bedroom-or-larger sales in Palo Alto up to $1.5M within half a mile of a public school. Making the bedroom count flexible adds 59 matches while preserving the other constraints.
 
 ## Technical walkthrough
 

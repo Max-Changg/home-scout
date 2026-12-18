@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
 import type { Action, Criteria, Result } from '../../contract'
+import { Priority, priorityFor } from './Priority'
 import { label } from './questions'
 
 export const conditionFields = {
@@ -78,7 +79,7 @@ function amount(value: string) {
 export function Conditions({ field, result, send, close }: Props) {
   const c = { ...result.state.preferences, ...result.criteria }
   const [excludeTypes, setExcluded] = useState(c.excludeTypes ?? [])
-  const [prefer, setPrefer] = useState(field in result.state.preferences)
+  const [priority, setPriority] = useState(() => priorityFor(result, field))
   const [error, setError] = useState('')
   const [count, setCount] = useState(Math.max(2, c.anyProximity?.length ?? 0))
   const homes = new Map([...result.saved, ...result.matches].map((m) => [m.home.id, m.home.address]))
@@ -125,7 +126,9 @@ export function Conditions({ field, result, send, close }: Props) {
     send({
       type: 'refine',
       remove: field === 'budget' ? ['maxPrice', 'budget'] : [field],
-      ...(prefer ? { preferences: patch } : { criteria: patch }),
+      ...(priority
+        ? { preferences: { ...patch, weights: { ...result.state.preferences.weights, [field]: priority } } }
+        : { criteria: patch }),
     })
     close()
   }
@@ -227,17 +230,8 @@ export function Conditions({ field, result, send, close }: Props) {
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      <div className="between" style={{ marginTop: 10 }}>
-        <div className="strength">
-          <div role="group" aria-label="Priority">
-            <button type="button" aria-pressed={!prefer} onClick={() => setPrefer(false)}>
-              Must-have
-            </button>
-            <button type="button" aria-pressed={prefer} onClick={() => setPrefer(true)}>
-              Preference
-            </button>
-          </div>
-        </div>
+      <div className="strength">
+        <Priority value={priority} change={setPriority} gain={result.priorityGains?.[field]} />
         <Button type="submit" color="primary">
           Apply
         </Button>

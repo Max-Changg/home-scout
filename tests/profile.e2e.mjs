@@ -43,7 +43,7 @@ try {
     await profile.getByText('High priority · Near school', { exact: true }).waitFor()
     assert.deepEqual((await context()).criteria, base.criteria)
     await button('What matters to you').click()
-    await profile.getByText('Must-haves').waitFor()
+    await profile.getByText('Filters', { exact: true }).waitFor()
     await profile.getByText('Unconfirmed · Townhouse').waitFor()
     await button('Undo last change').click()
     await page.waitForFunction(() => !window.context.preferences.near)
@@ -75,6 +75,31 @@ try {
     await button('Undo last change').click()
     await page.waitForFunction(() => window.context.criteria.maxMiles === 0.5)
     assert.equal((await context()).criteria.near, 'school')
+    await page.evaluate(() =>
+      window.runSearch({ type: 'refine', criteria: { maxPrice: 1500000, minBeds: 4 } }),
+    )
+    const narrow = await context()
+    assert.equal(narrow.confirmed, 2)
+    assert.equal(narrow.priorityGains.minBeds, 59)
+    assert.equal(await profile.getByText(/needed/i).count(), 0)
+    for (const [level, weight] of [
+      ['high', 5],
+      ['low', 1],
+    ]) {
+      await button('Make 4+ beds ' + level + ' priority').click()
+      await page.waitForFunction((w) => window.context.preferences.weights?.minBeds === w, weight)
+      const expanded = await context()
+      assert.equal(expanded.confirmed, narrow.confirmed + narrow.priorityGains.minBeds)
+      assert.deepEqual(expanded.criteria, {
+        cities: ['Palo Alto'],
+        near: 'school',
+        maxMiles: 0.5,
+        maxPrice: 1500000,
+      })
+      await button('Undo last change').click()
+      await page.waitForFunction(() => window.context.criteria.minBeds === 4)
+      assert.equal((await context()).confirmed, 2)
+    }
     assert.ok(await profile.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     console.log('Pass', width, colorScheme, 'profile starter, chat priority, unconfirmed, undo and removal')
     await page.close()

@@ -85,14 +85,14 @@ test('ranking choices keep existing weights when adding priorities', () => {
   const search = { ...result, state: { ...result.state, preferences: { weights: { maxPrice: 5 } } } }
   const q = questions(search).find((q) => q.key === 'weights')!
   expect(promptAction(q, ['maxPrice', 'minSqft'], true, search)?.preferences).toEqual({
-    weights: { maxPrice: 5, minSqft: 3 },
+    weights: { maxPrice: 5, minSqft: 5 },
   })
 })
 test('a custom priority preserves existing preferred features', () => {
   const search = { ...result, state: { ...result.state, preferences: { keywords: ['Deck'] } } }
   const q = questions(search).find((q) => q.key === 'weights')!
   expect(promptAction(q, ['minYear', 'Townhouse'], true, search)?.preferences).toEqual({
-    weights: { minYear: 3, keywords: 3 },
+    weights: { minYear: 5, keywords: 5 },
     keywords: ['Deck', 'Townhouse'],
   })
 })

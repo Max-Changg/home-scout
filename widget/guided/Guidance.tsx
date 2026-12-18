@@ -1,10 +1,11 @@
+import { Priority, priorityFor } from './Priority'
 import { SchoolAnswers, schoolTarget } from './SchoolAnswers'
 import { Conditions, conditionFields } from './Conditions'
 import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
 import { Check, ChevronDown, Plus, X } from 'lucide-react'
-import type { Action, Criteria, Result } from '../../contract'
+import type { Action, Criteria, Result, PriorityField } from '../../contract'
 import { label, nextPrompt, promptAction, questions, type Question } from './questions'
 
 type Props = {
@@ -30,10 +31,8 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
   const [chosen, setChosen] = useState(() => initialValues(q.key, result))
   const { preferences } = result.state
   const weights: Partial<Record<keyof Criteria, number>> = preferences.weights ?? {}
-  const [priority, setPriority] = useState(
-    q.key in preferences ? (weights[q.key] ?? 1) : !(q.key in result.criteria) && q.prefer ? 1 : 0,
-  )
-  const prefer = priority > 0
+  const [priority, setPriority] = useState(() => priorityFor(result, q.key))
+  const prefer = q.key === 'weights' || priority > 0
   const [custom, setCustom] = useState(false)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -166,20 +165,14 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
         {q.key === 'weights' ? (
           <span>Choose one or more to rank higher. Unknown features stay unverified.</span>
         ) : q.key === 'maxMiles' ? (
-          <span>{prefer ? 'Preferred' : 'Required'} · Straight-line distance</span>
-        ) : (
-          <div role="group" aria-label="Priority">
-            <button type="button" aria-pressed={!prefer} onClick={() => setPriority(0)}>
-              Must-have
-            </button>
-            <button type="button" aria-pressed={prefer && priority < 4} onClick={() => setPriority(1)}>
-              Preference
-            </button>
-            <button type="button" aria-pressed={priority >= 4} onClick={() => setPriority(5)}>
-              High priority
-            </button>
-          </div>
-        )}
+          <span>Straight-line distance</span>
+        ) : edit ? (
+          <Priority
+            value={priority}
+            change={setPriority}
+            gain={result.priorityGains?.[q.key as PriorityField]}
+          />
+        ) : null}
         {multi && q.key !== 'weights' && <span>Choose any that apply</span>}
       </div>
     </form>
@@ -240,11 +233,9 @@ export default function Guidance(props: Props) {
               {available.map((item) => (
                 <option key={item.key} value={item.key}>
                   {item.field}
-                  {item.key in result.criteria
-                    ? ' · required'
-                    : item.key in result.state.preferences
-                      ? ' · preferred'
-                      : ''}
+                  {item.key !== 'weights' &&
+                    item.key in result.state.preferences &&
+                    (priorityFor(result, item.key) >= 4 ? ' · High priority' : ' · Low priority')}
                 </option>
               ))}
             </select>
@@ -258,7 +249,7 @@ export default function Guidance(props: Props) {
       {edit && field && Object.hasOwn(conditionFields, field) && (
         <Conditions key={field} field={field as keyof typeof conditionFields} {...props} />
       )}
-      {q && <Answer key={q.key + JSON.stringify(initialValues(q.key, result))} q={q} {...props} />}
+      {q && <Answer key={q.key + result.state.revision} q={q} {...props} />}
     </section>
   )
 }

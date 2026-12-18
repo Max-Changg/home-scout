@@ -1,5 +1,14 @@
 import { matchesDestination } from './destinations'
-import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
+import {
+  weightedFields,
+  type Action,
+  type Criteria,
+  type Home,
+  type Match,
+  type Result,
+  type SearchState,
+  type PriorityField,
+} from '../contract'
 
 import { suggest } from './suggestions'
 import { miles } from './distance'
@@ -195,7 +204,13 @@ function evaluate(
   let score = 0
   // One failed condition can be relaxed. Two distinct failures cannot be fixed by one edit.
   let blocker: Constraint | null | undefined
+  // A distance and its destination share a priority, as do all items in a nearby-places filter.
+  let priorityBlocker: keyof Criteria | null | undefined
   function failed(key: Constraint) {
+    const field =
+      typeof key === 'number' ? 'proximity' : key === 'maxMiles' ? (criteria.near ? 'near' : 'anchor') : key
+    if (priorityBlocker === undefined) priorityBlocker = field
+    else if (priorityBlocker !== field) priorityBlocker = null
     if (blocker === undefined) blocker = key
     else if (blocker !== key) blocker = null
   }
@@ -428,7 +443,7 @@ function evaluate(
       }
     }
   }
-  return { match, score, blocker }
+  return { match, score, blocker, priorityBlocker }
 }
 
 function compare(saved: Match[], criteria: Criteria, preferences: Criteria): Result['comparison'] {
@@ -552,6 +567,23 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
   }
   const ranked = homes.map((home) => evaluate(home, criteria, state.preferences, byId, reference))
   const dismissed = new Set(state.dismissed)
+  const priorityGains: Partial<Record<PriorityField, number>> = {}
+  const adjustable = new Set<keyof Criteria>(
+    weightedFields.filter(
+      (key) =>
+        criteria[key] != null &&
+        state.preferences[key] == null &&
+        !(key === 'near' && (criteria.anchor || state.preferences.anchor)) &&
+        !(key === 'anchor' && (criteria.near || state.preferences.near)),
+    ),
+  )
+  if (!state.temporary) {
+    for (const { priorityBlocker, match } of ranked) {
+      if (!priorityBlocker || !adjustable.has(priorityBlocker) || dismissed.has(match.home.id)) continue
+      const field = priorityBlocker as PriorityField
+      priorityGains[field] = (priorityGains[field] ?? 0) + 1
+    }
+  }
   const ordered = ranked
     .filter(({ match }) => !match.conflicts.length && !dismissed.has(match.home.id))
     .sort((a, b) => a.match.unknown.length - b.match.unknown.length || b.score - a.score)
@@ -599,6 +631,7 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
   return {
     state,
     criteria,
+    priorityGains,
     matches,
     saved,
     comparison,
