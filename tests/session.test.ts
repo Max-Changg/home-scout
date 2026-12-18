@@ -97,57 +97,49 @@ test('a stale selection outside the latest search syncs instead of disappearing'
   expect(act(homes, { searchId, type: 'sync' }).result.state.viewed).toEqual([])
 })
 
-test('a priority change widens a single filter by the previewed amount and leaves other filters intact', () => {
+test('concrete changes keep the other filters, omit hidden sales, and can be undone', () => {
   const inventory = [
-    { ...homes[0], beds: 2 },
-    { ...homes[1], beds: 4 },
-    { ...homes[0], id: 'c', beds: 4, city: 'Sunnyvale' },
-    { ...homes[0], id: 'd', beds: 2, city: 'Sunnyvale' },
+    { ...homes[0], beds: 4 },
+    { ...homes[1], beds: 4, price: 1520000 },
+    { ...homes[0], id: 'c', beds: 3 },
+    { ...homes[0], id: 'd', beds: 2 },
+    { ...homes[0], id: 'e', beds: 3, price: 1600000 },
+    { ...homes[0], id: 'f', beds: 4, city: 'Sunnyvale' },
+    { ...homes[0], id: 'g', beds: null },
+    { ...homes[0], id: 'h', beds: 3 },
+    // A farther city with more matching sales should not outrank a closer one.
+    { ...homes[0], id: 'i', city: 'San Jose', lat: 37.35, beds: 4 },
+    { ...homes[0], id: 'j', city: 'San Jose', lat: 37.36, beds: 4 },
   ]
-  const first = act(inventory, {
-    type: 'refine',
-    criteria: { cities: ['Palo Alto'], minBeds: 4 },
-    resumeSaved: ['b'],
-  })
-  expect(first.result.confirmed).toBe(1)
-  expect(first.result.priorityGains).toEqual({ cities: 1, minBeds: 1 })
-  const adjust = (revision: number, field: 'cities' | 'minBeds', level: 'high' | 'low' | 'required') =>
-    act(inventory, { type: 'refine', searchId: first.searchId, revision, priority: { field, level } }).result
-  const high = adjust(1, 'minBeds', 'high')
-  expect(high.confirmed).toBe(2)
-  expect(high.matches.map((m) => m.home.id)).toEqual(['b', 'a'])
-  expect(high.state.saved).toEqual(['b'])
-  expect(high.criteria).toEqual({ cities: ['Palo Alto'] })
-  const low = adjust(2, 'cities', 'low')
-  expect(low.state.preferences.weights).toEqual({ minBeds: 5, cities: 1 })
-  expect(low.matches.map((m) => m.home.id)).toEqual(['b', 'c', 'a', 'd'])
-  expect(adjust(3, 'minBeds', 'low').matches.map((m) => m.home.id)).toEqual(['b', 'a', 'c', 'd'])
-  const strict = adjust(4, 'minBeds', 'required')
-  expect(strict.confirmed).toBe(2)
-  expect(strict.state.preferences).toEqual({ cities: ['Palo Alto'], weights: { cities: 1 } })
-  expect(() => adjust(2, 'minBeds', 'high')).toThrow(/changed/)
-})
-
-test('a radius moves with its destination and undo restores both', () => {
-  const place = { name: 'Park', kind: 'park', lat: 37, lng: -122, source: 'test' }
-  const inventory = [
-    { ...homes[0], places: [place] },
-    { ...homes[1], lat: 37.02, places: [place] },
-  ]
-  const criteria = { near: 'park', maxMiles: 0.5 }
-  const first = act(inventory, { type: 'refine', criteria })
-  expect(first.result.priorityGains).toEqual({ near: 1 })
-  const { searchId } = first
-  const next = act(inventory, {
-    type: 'refine',
-    searchId,
-    revision: 1,
-    priority: { field: 'near', level: 'low' },
-  })
-  expect(next.result.confirmed).toBe(2)
-  expect(next.result.state.preferences).toEqual({ ...criteria, weights: { near: 1 } })
-  expect(next.result.criteria).toEqual({})
-  expect(
-    act(inventory, { type: 'recall', searchId, revision: 2, historyRevision: 1 }).result.criteria,
-  ).toEqual(criteria)
+  const criteria = { cities: ['Palo Alto'], minBeds: 4, maxPrice: 1500000 }
+  const { searchId } = act(inventory, { type: 'refine', criteria, resumeSaved: ['a'] })
+  const start = act(inventory, { type: 'dismiss', id: 'h', searchId, revision: 1 }).result
+  expect(start.confirmed).toBe(1)
+  expect(start.criteria).toEqual(criteria)
+  expect(start.alternatives.map((o) => o.action.criteria)).toEqual(
+    expect.arrayContaining([{ minBeds: 3 }, { maxPrice: 1550000 }, { cities: ['Palo Alto', 'Sunnyvale'] }]),
+  )
+  let revision = start.state.revision
+  for (const option of start.alternatives) {
+    expect(option.gain).toBe(1)
+    const changed = act(inventory, {
+      type: 'refine',
+      criteria: option.action.criteria,
+      searchId,
+      revision,
+    }).result
+    expect(changed.criteria).toEqual({ ...criteria, ...option.action.criteria })
+    expect(changed.confirmed).toBe(option.count)
+    expect(changed.state.preferences).toEqual({})
+    expect(changed.state.saved).toEqual(['a'])
+    const restored = act(inventory, {
+      type: 'recall',
+      historyRevision: revision,
+      searchId,
+      revision: changed.state.revision,
+    }).result
+    expect(restored.criteria).toEqual(criteria)
+    expect(restored.confirmed).toBe(1)
+    revision = restored.state.revision
+  }
 })

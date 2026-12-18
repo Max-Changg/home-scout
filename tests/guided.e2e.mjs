@@ -39,10 +39,9 @@ try {
     await noOverflow()
     await button('Edit filters').click()
     await page.getByLabel('Search field').selectOption('minBeds')
-    await button('Low priority').click()
     await button('4+').click()
     await button('Apply').click()
-    await page.getByText('Low priority · 4+ beds', { exact: true }).waitFor()
+    await page.getByText('4+ beds', { exact: true }).waitFor()
     await prompt.waitFor({ state: 'detached' })
     await noOverflow()
     await page.locator('.summary').first().click()
@@ -59,7 +58,7 @@ try {
         width +
         'px ' +
         colorScheme +
-        ' · custom budget, skip, nearby places, priority, comps and similar',
+        ' · custom budget, skip, nearby places, filters, comps and similar',
     )
     await page.close()
   }

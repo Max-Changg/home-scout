@@ -81,18 +81,18 @@ test('multiple destinations keep identical marker and link order by source', asy
   ])
 })
 
-test('ranking choices keep existing weights when adding priorities', () => {
+test('selecting sort options gives them equal weight even with a previous ranking', () => {
   const search = { ...result, state: { ...result.state, preferences: { weights: { maxPrice: 5 } } } }
   const q = questions(search).find((q) => q.key === 'weights')!
   expect(promptAction(q, ['maxPrice', 'minSqft'], true, search)?.preferences).toEqual({
-    weights: { maxPrice: 5, minSqft: 5 },
+    weights: { maxPrice: 1, minSqft: 1 },
   })
 })
 test('a custom priority preserves existing preferred features', () => {
   const search = { ...result, state: { ...result.state, preferences: { keywords: ['Deck'] } } }
   const q = questions(search).find((q) => q.key === 'weights')!
   expect(promptAction(q, ['minYear', 'Townhouse'], true, search)?.preferences).toEqual({
-    weights: { minYear: 5, keywords: 5 },
+    weights: { minYear: 1, keywords: 1 },
     keywords: ['Deck', 'Townhouse'],
   })
 })

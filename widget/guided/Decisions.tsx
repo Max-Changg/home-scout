@@ -1,4 +1,5 @@
-import type { Action, Result } from '../../contract'
+import { Button } from '@openai/apps-sdk-ui/components/Button'
+import type { Action, Criteria, Result } from '../../contract'
 import './decisions.css'
 
 type Props = { result: Result; send: (action: Action) => void }
@@ -104,5 +105,74 @@ export function Tradeoffs({ result, send }: Props) {
         </details>
       )}
     </div>
+  )
+}
+
+function budgetLabel(price: number) {
+  return price % 10000 === 0 ? compact.format(price) : dollars.format(price)
+}
+
+function describeChange(current: Criteria, next: Criteria) {
+  if (next.maxPrice != null && current.maxPrice != null)
+    return 'Budget ' + budgetLabel(current.maxPrice) + ' → ' + budgetLabel(next.maxPrice)
+  if (next.minBeds != null) return 'Bedrooms ' + current.minBeds + '+ → ' + next.minBeds + '+'
+  if (next.minBaths != null) return 'Bathrooms ' + current.minBaths + '+ → ' + next.minBaths + '+'
+  if (next.minSqft != null)
+    return 'Floor area ' + number.format(current.minSqft!) + ' → ' + number.format(next.minSqft) + ' ft²'
+  if (next.minFreewayMiles != null)
+    return 'Freeway distance ' + current.minFreewayMiles + ' → ' + next.minFreewayMiles + ' mi'
+  if (next.maxMiles != null)
+    return (
+      'Distance to ' +
+      [current.near, current.anchor?.name].filter(Boolean).join(' and ') +
+      ' ' +
+      current.maxMiles +
+      ' → ' +
+      next.maxMiles +
+      ' mi'
+    )
+  if (next.cities) return 'Also include ' + next.cities.at(-1)
+}
+
+// Only explicit replacements can be applied. Dropping a filter remains a temporary preview.
+export function flexibleChanges({ alternatives, criteria }: Result) {
+  return alternatives.flatMap(({ action, gain, count }) => {
+    if (!action.criteria || action.remove || !gain || gain <= 0) return []
+    const title = describeChange(criteria, action.criteria)
+    return title ? [{ title, criteria: action.criteria, gain, count }] : []
+  })
+}
+
+export function MoreMatches({
+  changes,
+  send,
+}: {
+  changes: ReturnType<typeof flexibleChanges>
+  send: Props['send']
+}) {
+  return (
+    <details className="more-matches" open>
+      <summary>Want more matches?</summary>
+      <p>Change one filter and keep the rest. You can undo it.</p>
+      {changes.map(({ title, criteria, gain, count }) => (
+        <div key={title} className="between">
+          <div>
+            <strong>{title}</strong>
+            <p>
+              +{number.format(gain)} {gain === 1 ? 'match' : 'matches'} · {number.format(count)} total
+            </p>
+          </div>
+          <Button
+            color="primary"
+            size="sm"
+            variant="outline"
+            aria-label={'Make flexible · ' + title}
+            onClick={() => send({ type: 'refine', criteria })}
+          >
+            Make flexible
+          </Button>
+        </div>
+      ))}
+    </details>
   )
 }

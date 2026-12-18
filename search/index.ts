@@ -1,14 +1,5 @@
 import { matchesDestination } from './destinations'
-import {
-  weightedFields,
-  type Action,
-  type Criteria,
-  type Home,
-  type Match,
-  type Result,
-  type SearchState,
-  type PriorityField,
-} from '../contract'
+import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
 import { suggest } from './suggestions'
 import { miles } from './distance'
@@ -204,13 +195,7 @@ function evaluate(
   let score = 0
   // One failed condition can be relaxed. Two distinct failures cannot be fixed by one edit.
   let blocker: Constraint | null | undefined
-  // A distance and its destination share a priority, as do all items in a nearby-places filter.
-  let priorityBlocker: keyof Criteria | null | undefined
   function failed(key: Constraint) {
-    const field =
-      typeof key === 'number' ? 'proximity' : key === 'maxMiles' ? (criteria.near ? 'near' : 'anchor') : key
-    if (priorityBlocker === undefined) priorityBlocker = field
-    else if (priorityBlocker !== field) priorityBlocker = null
     if (blocker === undefined) blocker = key
     else if (blocker !== key) blocker = null
   }
@@ -443,7 +428,7 @@ function evaluate(
       }
     }
   }
-  return { match, score, blocker, priorityBlocker }
+  return { match, score, blocker }
 }
 
 function compare(saved: Match[], criteria: Criteria, preferences: Criteria): Result['comparison'] {
@@ -523,7 +508,28 @@ function relax(
   let confirmed = 0
   const gains = new Map<Constraint, number>()
   const prices: number[] = []
+  const cityCounts = new Map<string, number>()
+  const selected = new Set(criteria.cities?.map(norm))
+  const center = { lat: 0, lng: 0 }
+  let samples = 0
+  // Only homes failing this one condition can become new confirmed matches.
+  const steps = {
+    minBeds: { value: (criteria.minBeds ?? 0) - 1, column: 'beds', unit: 'beds' },
+    minBaths: { value: (criteria.minBaths ?? 0) - 0.5, column: 'baths', unit: 'baths' },
+    minSqft: { value: (criteria.minSqft ?? 0) - 100, column: 'sqft', unit: 'ft²' },
+    minFreewayMiles: {
+      value: (criteria.minFreewayMiles ?? 0) - 0.25,
+      column: 'freewayMiles',
+      unit: 'mi from freeway',
+    },
+  } as const
+  const stepGains = new Map<Constraint, number>()
   for (const { match, blocker } of ranked) {
+    if (selected.size && selected.has(norm(match.home.city))) {
+      center.lat += match.home.lat
+      center.lng += match.home.lng
+      samples++
+    }
     if (dismissed.has(match.home.id) || blocker === null) continue
     if (blocker === undefined) {
       confirmed++
@@ -531,6 +537,13 @@ function relax(
     }
     if (blocker === 'maxPrice' && match.home.price !== null && match.home.priceType !== 'unknown')
       prices.push(match.home.price)
+    if (blocker === 'cities') cityCounts.set(match.home.city, (cityCounts.get(match.home.city) ?? 0) + 1)
+    if (Object.hasOwn(steps, blocker)) {
+      const { value, column } = steps[blocker as keyof typeof steps]
+      const measured = match.home[column]
+      if (value > 0 && measured != null && measured >= value)
+        stepGains.set(blocker, (stepGains.get(blocker) ?? 0) + 1)
+    }
     gains.set(blocker, (gains.get(blocker) ?? 0) + 1)
   }
   const alternatives: Result['alternatives'] = []
@@ -540,6 +553,34 @@ function relax(
       const proximity = criteria.proximity!.filter((_, i) => i !== key)
       const label = 'Remove ' + criteria.proximity![key].near + ' requirement'
       alternatives.push({ label, count, action: { type: 'explore', criteria: { proximity } } })
+    } else if (stepGains.has(key)) {
+      const { value, unit } = steps[key as keyof typeof steps]
+      alternatives.push({
+        label: numbers.format(value) + '+ ' + unit,
+        count: confirmed + stepGains.get(key)!,
+        action: { type: 'explore', criteria: { [key]: value } },
+      })
+    } else if (key === 'cities' && criteria.cities && criteria.cities.length < 20 && samples) {
+      // Approximate the search center from recorded sales. Offer the city containing
+      // the nearest otherwise-qualifying sale, keeping every originally selected city.
+      center.lat /= samples
+      center.lng /= samples
+      let city = ''
+      let closest = Infinity
+      for (const { match, blocker } of ranked) {
+        if (blocker !== 'cities' || dismissed.has(match.home.id)) continue
+        const distance = miles(center, match.home)
+        if (distance < closest) {
+          city = match.home.city
+          closest = distance
+        }
+      }
+      const extra = cityCounts.get(city)!
+      alternatives.push({
+        label: 'Also include ' + city,
+        count: confirmed + extra,
+        action: { type: 'explore', criteria: { cities: [...criteria.cities, city] } },
+      })
     } else if (key === 'maxPrice' && prices.length) {
       const maxPrice = Math.ceil(prices.reduce((low, p) => Math.min(low, p)) / 50000) * 50000
       alternatives.push({
@@ -567,23 +608,6 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
   }
   const ranked = homes.map((home) => evaluate(home, criteria, state.preferences, byId, reference))
   const dismissed = new Set(state.dismissed)
-  const priorityGains: Partial<Record<PriorityField, number>> = {}
-  const adjustable = new Set<keyof Criteria>(
-    weightedFields.filter(
-      (key) =>
-        criteria[key] != null &&
-        state.preferences[key] == null &&
-        !(key === 'near' && (criteria.anchor || state.preferences.anchor)) &&
-        !(key === 'anchor' && (criteria.near || state.preferences.near)),
-    ),
-  )
-  if (!state.temporary) {
-    for (const { priorityBlocker, match } of ranked) {
-      if (!priorityBlocker || !adjustable.has(priorityBlocker) || dismissed.has(match.home.id)) continue
-      const field = priorityBlocker as PriorityField
-      priorityGains[field] = (priorityGains[field] ?? 0) + 1
-    }
-  }
   const ordered = ranked
     .filter(({ match }) => !match.conflicts.length && !dismissed.has(match.home.id))
     .sort((a, b) => a.match.unknown.length - b.match.unknown.length || b.score - a.score)
@@ -631,7 +655,6 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
   return {
     state,
     criteria,
-    priorityGains,
     matches,
     saved,
     comparison,

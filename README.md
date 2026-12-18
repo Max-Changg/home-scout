@@ -1,6 +1,6 @@
 # Home Scout
 
-Explore historical South Bay home sales in a conversation. Ask for homes near a tennis court, narrow the map and compare the tradeoffs between your favorites. Answer one optional question at a time with presets or a custom value. Filters apply by default. Choose High priority for a strong ranking boost or Low priority for a smaller one. Both allow homes outside that filter.
+Explore historical South Bay home sales in a conversation. Ask for homes near a tennis court, narrow the map and compare the tradeoffs between your favorites. Answer one optional question at a time with presets or a custom value. Filters apply by default. For a narrow search, compare specific filter changes and apply one with **Make flexible**.
 
 The demo includes 11,838 recorded transactions from 45 ZIP codes across Palo Alto, Mountain View, Sunnyvale, Cupertino, Santa Clara and San Jose. It cannot establish current availability, value or public access to a court. This sample spans January 1, 2025 through June 3, 2026. Several sales can share a map location. See [data sources, licenses and refresh](ingestion/README.md).
 
@@ -28,7 +28,7 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 
 ## Try the buyer profile and analysis
 
-1. Ask “Show me Palo Alto sales with at least two bedrooms.” Then say “Being near a school is very important, but I can be flexible.” Expand **What matters to you**. Bedrooms should remain required and school proximity should be a high priority. Undo restores the previous filters and weights. Unconfirmed suggestions and skipped prompts are separate.
+1. Ask “Show me Palo Alto sales with at least two bedrooms.” Then say “Being near a school is very important, but I can be flexible.” Expand **What matters to you**. The bedroom filter stays in place and school proximity appears as a preference. Undo restores the previous search. Unconfirmed suggestions and skipped prompts are separate.
 2. Ask “Of those matches, which two sales had the lowest price per square foot for each home type?” ChatGPT can call `analyze_homes` with the current search ID, revision and this plan.
 
    ```json
@@ -42,9 +42,11 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 
 ### When the search is narrow
 
-With fewer than five confirmed matches, **Want more matches?** shows filters that can bring in additional sales. Each count assumes only that filter becomes flexible. Select High or Low to apply the change. Undo returns to the previous filters. For any result count, expand **What matters to you**, edit a filter and select **Require match** to make it strict again. Destinations keep their distance limits when moved.
+With fewer than five confirmed matches, **Want more matches?** shows concrete changes that add at least one confirmed sale. Choose **Make flexible** to update that filter in the current search. The other filters stay in place. Undo restores the previous search. The separate **Try one change** flow remains a temporary preview.
 
-For example, the demo has two four-bedroom-or-larger sales in Palo Alto up to $1.5M within half a mile of a public school. Making the bedroom count flexible adds 59 matches while preserving the other constraints.
+For example, two sales in Palo Alto meet a $1.5M cap, four or more bedrooms and a public school within half a mile. Moving to three or more bedrooms adds 15 sales. Keeping four bedrooms and raising the cap to $1.85M adds one.
+
+The price suggestion rounds the next qualifying sale up to a $50,000 step. It says nothing about affordability. When adding a city, Home Scout finds the otherwise qualifying sale nearest the average coordinates of sales in the selected cities and offers to include its city.
 
 ## Technical walkthrough
 
@@ -92,7 +94,7 @@ Expand City medians to compare qualifying sales and the median of their individu
 
 ### Coverage and priorities
 
-The widget lists the six covered cities, shows sale dates, and flags unsupported locations. Map position is retained when returning from a property. In Edit filters, choose Priorities to favor lower prices, more space, newer homes or distance from freeways. A custom priority is a property keyword. A keyword with no matching evidence cannot meaningfully change the ranking.
+The widget lists the six covered cities, shows sale dates, and flags unsupported locations. Map position is retained when returning from a property. In Edit filters, choose Sort preferences to favor lower prices, more space, newer homes or distance from freeways. A custom sort preference uses a property keyword. A keyword with no matching evidence cannot meaningfully change the ranking.
 
 ### Scouting near schools
 

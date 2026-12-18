@@ -2,7 +2,7 @@ import { withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
-import { weightedFields, type Home, type Criteria, type SearchState, type Action } from './contract'
+import { weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
 import { search } from './search/index'
 
@@ -36,7 +36,7 @@ const criteria = z
     weights: z
       .partialRecord(z.enum(weightedFields), z.number().int().min(1).max(5))
       .describe(
-        'Use in preferences only. 1 is low priority, 5 is high priority. Use maxPrice, minSqft, minYear or minFreewayMiles alone for directional ranking.',
+        'Use only for an explicit sorting request, with equal weight for all selected directions. Use maxPrice, minSqft, minYear or minFreewayMiles alone for directional ranking.',
       ),
     priceType: z.enum(['asking', 'sold', 'assessed']),
     maxPrice: range,
@@ -89,16 +89,6 @@ export const input = z
       .nonnegative()
       .optional()
       .describe('Zero-based page offset. Use multiples of 12 with results.'),
-    priority: z
-      .object({
-        field: z.enum(weightedFields),
-        level: z.enum(['required', 'high', 'low']),
-      })
-      .strict()
-      .optional()
-      .describe(
-        'On refine only. Change one existing filter after the buyer opts in. Use alone, with searchId and revision.',
-      ),
     historyRevision: z.number().int().positive().optional(),
     reason: text.optional().describe('Optional reason volunteered when hiding a home'),
     resumeSaved: z
@@ -152,33 +142,6 @@ function evaluate(homes: Home[], command: Command) {
     )
   )
     throw Error('Search changed. Refresh to see the latest homes.')
-  if (action.priority) {
-    if (
-      action.type !== 'refine' ||
-      !last ||
-      last.state.temporary ||
-      Object.keys(action).some((k) => k !== 'type' && k !== 'priority')
-    )
-      throw Error('Change one priority on the current search. Return from any preview first.')
-    const { field, level } = action.priority
-    const { base, preferences } = last.state
-    const from = base[field] != null ? base : preferences
-    if (from[field] == null || (base[field] != null && preferences[field] != null))
-      throw Error('Choose one existing filter to adjust.')
-    const patch: Criteria = { [field]: from[field] }
-    if (field === 'near' || field === 'anchor') {
-      const other = field === 'near' ? 'anchor' : 'near'
-      if (base[other] || preferences[other]) throw Error('Edit the two destinations separately.')
-      if (from.maxMiles != null) patch.maxMiles = from.maxMiles
-    }
-    action.remove = [field]
-    if (level === 'required') action.criteria = patch
-    else
-      action.preferences = {
-        ...patch,
-        weights: { ...preferences.weights, [field]: level === 'high' ? 5 : 1 },
-      }
-  }
   if (action.type === 'recall') {
     const prior = last?.state.history?.find((h) => h.revision === action.historyRevision)
     if (!prior) throw Error('That search is no longer in your history.')

@@ -40,13 +40,12 @@ export const weightedFields = [
   'relativeTo',
   'budget',
 ] as const
-export type PriorityField = (typeof weightedFields)[number]
 export type Criteria = {
   budget?: { target: number; ceiling: number; minBeds?: number }
   excludeTypes?: string[]
   anyProximity?: { near: string; maxMiles?: number }[]
   relativeTo?: { id: string; minExtraSqft?: number; minSavings?: number }
-  weights?: Partial<Record<PriorityField, number>>
+  weights?: Partial<Record<(typeof weightedFields)[number], number>>
   proximity?: { near: string; maxMiles?: number }[]
   similarTo?: string
   bounds?: Bounds
@@ -99,7 +98,6 @@ export type Action = {
     | 'recall'
     | 'reset'
   id?: string
-  priority?: { field: PriorityField; level: 'required' | 'high' | 'low' }
   historyRevision?: number
   reason?: string
   resumeSaved?: string[]
@@ -122,7 +120,6 @@ export type Pin = {
   unknown?: boolean
 }
 export type Result = {
-  priorityGains?: Partial<Record<PriorityField, number>>
   total?: number
   confirmed?: number
   offset?: number

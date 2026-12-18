@@ -81,8 +81,8 @@ export function questions({ areas, criteria, state }: Result): Question[] {
     },
     {
       key: 'weights',
-      field: 'Priorities',
-      title: 'What matters most?',
+      field: 'Sort preferences',
+      title: 'What should appear first?',
       choices: Object.keys(priorityLabels).filter(
         (key) =>
           ['maxPrice', 'minSqft', 'minYear', 'minFreewayMiles'].includes(key) || key in state.preferences,
@@ -211,9 +211,7 @@ export function promptAction(
     const keywords = [...new Set([...(previous.keywords ?? []), ...custom])]
     if (keywords.length > 20) return
     const names = choices.map((choice) => (custom.includes(choice) ? 'keywords' : choice))
-    const weights = Object.fromEntries(
-      names.map((name) => [name, previous.weights?.[name as keyof NonNullable<Criteria['weights']>] ?? 5]),
-    )
+    const weights = Object.fromEntries(names.map((name) => [name, 1]))
     patch = { weights, ...(custom.length ? { keywords } : {}) }
   } else if (q.kind === 'number') {
     if (key === 'maxPrice' && first.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(first)) return

@@ -1,11 +1,10 @@
-import { Priority, priorityFor } from './Priority'
 import { SchoolAnswers, schoolTarget } from './SchoolAnswers'
 import { Conditions, conditionFields } from './Conditions'
 import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
 import { Check, ChevronDown, Plus, X } from 'lucide-react'
-import type { Action, Criteria, Result, PriorityField } from '../../contract'
+import type { Action, Criteria, Result } from '../../contract'
 import { label, nextPrompt, promptAction, questions, type Question } from './questions'
 
 type Props = {
@@ -30,9 +29,13 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
   const multi = q.kind === 'multi'
   const [chosen, setChosen] = useState(() => initialValues(q.key, result))
   const { preferences } = result.state
-  const weights: Partial<Record<keyof Criteria, number>> = preferences.weights ?? {}
-  const [priority, setPriority] = useState(() => priorityFor(result, q.key))
-  const prefer = q.key === 'weights' || priority > 0
+  const prefer =
+    q.key === 'weights' ||
+    (!(q.key in result.criteria) && q.key in preferences) ||
+    (q.key === 'maxMiles' &&
+      !result.criteria.near &&
+      !result.criteria.anchor &&
+      !!(preferences.near || preferences.anchor))
   const [custom, setCustom] = useState(false)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -42,14 +45,6 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
     if (!action) {
       setInvalid(true)
       return
-    }
-    if (
-      action.preferences &&
-      q.key !== 'weights' &&
-      q.key !== 'maxMiles' &&
-      (priority > 1 || weights[q.key])
-    ) {
-      action.preferences.weights = { ...weights, [q.key]: priority }
     }
     send(action)
     close()
@@ -129,7 +124,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
           <Input
             size="lg"
             autoFocus
-            aria-label={q.key === 'weights' ? 'Custom priority' : 'Custom ' + q.field.toLowerCase()}
+            aria-label={q.key === 'weights' ? 'Custom sort preference' : 'Custom ' + q.field.toLowerCase()}
             value={text}
             inputMode={q.kind === 'number' ? 'decimal' : 'text'}
             maxLength={150}
@@ -166,12 +161,6 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
           <span>Choose one or more to rank higher. Unknown features stay unverified.</span>
         ) : q.key === 'maxMiles' ? (
           <span>Straight-line distance</span>
-        ) : edit ? (
-          <Priority
-            value={priority}
-            change={setPriority}
-            gain={result.priorityGains?.[q.key as PriorityField]}
-          />
         ) : null}
         {multi && q.key !== 'weights' && <span>Choose any that apply</span>}
       </div>
@@ -233,9 +222,6 @@ export default function Guidance(props: Props) {
               {available.map((item) => (
                 <option key={item.key} value={item.key}>
                   {item.field}
-                  {item.key !== 'weights' &&
-                    item.key in result.state.preferences &&
-                    (priorityFor(result, item.key) >= 4 ? ' · High priority' : ' · Low priority')}
                 </option>
               ))}
             </select>

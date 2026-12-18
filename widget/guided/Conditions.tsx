@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
 import type { Action, Criteria, Result } from '../../contract'
-import { Priority, priorityFor } from './Priority'
 import { label } from './questions'
 
 export const conditionFields = {
@@ -62,7 +61,7 @@ export function conditionLabels(c: Criteria) {
     weights:
       c.weights &&
       Object.entries(c.weights)
-        .map(([key, n]) => (priorities[key as keyof Criteria] ?? key) + ' ×' + n)
+        .map(([key]) => priorities[key as keyof Criteria] ?? key)
         .join(' · '),
   }
 }
@@ -79,7 +78,6 @@ function amount(value: string) {
 export function Conditions({ field, result, send, close }: Props) {
   const c = { ...result.state.preferences, ...result.criteria }
   const [excludeTypes, setExcluded] = useState(c.excludeTypes ?? [])
-  const [priority, setPriority] = useState(() => priorityFor(result, field))
   const [error, setError] = useState('')
   const [count, setCount] = useState(Math.max(2, c.anyProximity?.length ?? 0))
   const homes = new Map([...result.saved, ...result.matches].map((m) => [m.home.id, m.home.address]))
@@ -126,8 +124,8 @@ export function Conditions({ field, result, send, close }: Props) {
     send({
       type: 'refine',
       remove: field === 'budget' ? ['maxPrice', 'budget'] : [field],
-      ...(priority
-        ? { preferences: { ...patch, weights: { ...result.state.preferences.weights, [field]: priority } } }
+      ...(field in result.state.preferences && !(field in result.criteria)
+        ? { preferences: patch }
         : { criteria: patch }),
     })
     close()
@@ -231,7 +229,6 @@ export function Conditions({ field, result, send, close }: Props) {
       )}
       {error && <p role="alert">{error}</p>}
       <div className="strength">
-        <Priority value={priority} change={setPriority} gain={result.priorityGains?.[field]} />
         <Button type="submit" color="primary">
           Apply
         </Button>

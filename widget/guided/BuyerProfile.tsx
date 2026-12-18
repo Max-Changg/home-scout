@@ -1,7 +1,6 @@
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Check, ChevronDown, ChevronUp, Undo2, X } from 'lucide-react'
-import { weightedFields, type Action, type Criteria, type Result } from '../../contract'
-import { priorityFor } from './Priority'
+import type { Action, Criteria, Result } from '../../contract'
 import { conditionFields, conditionLabels } from './Conditions'
 import { label, questions } from './questions'
 
@@ -41,45 +40,6 @@ type Props = {
 
 const starters = { cities: 'City', minBeds: 'Bedrooms', near: 'Near a place' } as const
 
-function MoreMatches({ result, send }: Pick<Props, 'result' | 'send'>) {
-  const { priorityGains, criteria, confirmed } = result
-  if (!priorityGains || confirmed == null || confirmed >= 5) return null
-  const names = labels(criteria)
-  const fields = weightedFields.filter((key) => priorityGains[key] && names[key])
-  if (!fields.length) return null
-  return (
-    <details className="priority-options" open key={result.state.revision}>
-      <summary>Want more matches?</summary>
-      <p>
-        See how many more homes each change adds. High favors matches strongly. Low gives them a small boost.
-      </p>
-      {fields.map((field) => {
-        const radius = (field === 'near' || field === 'anchor') && criteria.maxMiles != null
-        const name = String(names[field]) + (radius ? ' · ' + criteria.maxMiles + ' mi' : '')
-        return (
-          <div key={field} className="between">
-            <span>
-              {name} <b>+{priorityGains[field]!.toLocaleString('en-US')}</b>
-            </span>
-            <div role="group" aria-label={'Adjust ' + name}>
-              {(['high', 'low'] as const).map((level) => (
-                <button
-                  type="button"
-                  key={level}
-                  aria-label={'Make ' + name + ' ' + level + ' priority'}
-                  onClick={() => send({ type: 'refine', priority: { field, level } })}
-                >
-                  {level === 'high' ? 'High' : 'Low'}
-                </button>
-              ))}
-            </div>
-          </div>
-        )
-      })}
-    </details>
-  )
-}
-
 export function BuyerProfile({ result, send, editing, edit }: Props) {
   const { state, criteria } = result
   const { preferences, inferred, temporary } = state
@@ -104,12 +64,7 @@ export function BuyerProfile({ result, send, editing, edit }: Props) {
           weight !== (prior.weights as typeof weights | undefined)?.[key])
       const field = directional ? 'weights' : key
       const editable = editing && (field in conditionFields || choices.some((q) => q.key === field))
-      const title =
-        (preferred
-          ? (directional ? weight : priorityFor(result, key)) >= 4
-            ? 'High priority · '
-            : 'Low priority · '
-          : '') + value
+      const title = (preferred ? 'Prefer · ' : '') + value
       function remove() {
         if (directional) {
           const rest = { ...preferences.weights }
@@ -212,7 +167,6 @@ export function BuyerProfile({ result, send, editing, edit }: Props) {
         {editing && preferred.length > 0 && <strong>Preferences</strong>}
         {preferred}
       </div>
-      {edit && !editing && <MoreMatches result={result} send={send} />}
       {editing && inferred.length > 0 && (
         <div className="between">
           <span className="muted">Unconfirmed · {inferred.join(' · ')}</span>
