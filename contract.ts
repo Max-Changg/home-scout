@@ -132,6 +132,7 @@ export type Result = {
     city: string
     count: number
     medianPrice: number | null
+    middleHalf?: [number, number]
     medianSqft: number | null
     medianPricePerSqft: number | null
     medianFreewayMiles: number | null

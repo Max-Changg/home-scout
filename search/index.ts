@@ -1,3 +1,4 @@
+import { matchesDestination } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
 import { suggest } from './suggestions'
@@ -166,7 +167,7 @@ function nearest(home: Home, near: string) {
   const key = norm(near)
   let closest: { name: string; distance: number } | undefined
   for (const place of home.places) {
-    if (norm(place.kind) !== key && !norm(place.name).includes(key)) continue
+    if (!matchesDestination(place, key)) continue
     const distance = miles(home, place)
     if (!closest || distance < closest.distance) closest = { name: place.name, distance }
   }

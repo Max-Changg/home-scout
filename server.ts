@@ -3,13 +3,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v4.html'
+const uri = 'ui://home-scout/map-v5.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const guidance =
   'Home Scout already displays all results on one interactive map with prices, cards and filters. Do not create another map or repeat the filters and list. Use confirmed city medians to compare areas and offer one precise tradeoff from alternatives when useful. Gain counts are additional confirmed matches. Use the selected checklist for open questions. Ask before applying a suggested preference.' +
   ' ' +
   coverageNote +
+  ' For school searches use near school, elementary school, middle school or high school. If near is vague use a disclosed 0.5 mile starting radius. Do not infer detached from house alone. The widget asks optional home type and school level questions with preset and custom answers. Do not repeat them in chat. For budget exploration, answer immediately from areas.middleHalf (25th to 75th percentile of matching historical sales) and count. Never infer personal affordability, school assignment or walking routes. Sales span Jan 2025 to June 2026.' +
   ' For unsupported places, explain the coverage limit. Never silently substitute another location.'
 function publicCriteria(criteria?: Criteria) {
   if (!criteria) return

@@ -1,3 +1,4 @@
+import { withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
@@ -178,7 +179,10 @@ export function act(homes: Home[], command: Action & { searchId?: string; revisi
         (p) => !p.name.includes('access unverified') && names.has(p.name.toLowerCase()),
       )
     : []
-  const inventory = named.length ? homes.map((h) => ({ ...h, places: [...h.places, ...named] })) : homes
+  const available = withSchools(homes, names)
+  const inventory = named.length
+    ? available.map((h) => ({ ...h, places: [...h.places, ...named] }))
+    : available
   for (const filter of [action.criteria, action.preferences]) {
     if (filter?.budget && filter.maxPrice != null) throw Error('Use budget or maxPrice, not both.')
     if (filter?.similarTo && !homes.some((h) => h.id === filter.similarTo))

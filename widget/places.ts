@@ -1,3 +1,4 @@
+import { matchesDestination } from '../search/destinations'
 import { miles } from '../search/distance'
 import type { Criteria, Home, Place } from '../contract'
 
@@ -6,7 +7,7 @@ export function placesFor(home: Home, near?: string) {
   const key = near?.trim().toLowerCase()
   const unique = new Map<string, Place & { miles: number }>()
   for (const place of home.places) {
-    if (key && place.kind.toLowerCase() !== key && !place.name.toLowerCase().includes(key)) continue
+    if (key && !matchesDestination(place, key)) continue
     const distance = miles(home, place)
     if (!key && distance > 3) continue
     if (!unique.has(place.source)) unique.set(place.source, { ...place, miles: distance })
