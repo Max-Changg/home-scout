@@ -5,3 +5,4 @@ dist/
 .env*
 .dev.vars*
 .DS_Store
+ingestion/street-view-ids.json*

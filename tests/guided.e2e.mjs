@@ -42,6 +42,8 @@ try {
     await button('4+').click()
     await button('Apply').click()
     await page.getByText('4+ beds', { exact: true }).waitFor()
+    // The filter chip updates before the server replaces the previous results.
+    await page.getByText('Updating matches…', { exact: true }).waitFor({ state: 'hidden' })
     await prompt.waitFor({ state: 'detached' })
     await noOverflow()
     await page.locator('.summary').first().click()

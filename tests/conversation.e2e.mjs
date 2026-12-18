@@ -109,6 +109,17 @@ async function immediate(width) {
 async function markers(width) {
   const { page, button, frame, context, close } = await mount(width, 'home_dashboard', { criteria })
   const pins = frame.locator('.home-pin')
+  let lookups = 0
+  await page.route('**/mcp', (route) => {
+    const { id, params } = route.request().postDataJSON()
+    if (params?.name !== 'home_street_view') return route.continue()
+    lookups++
+    const view = { url: 'https://www.google.com/maps/embed/v1/streetview?pano=fixture' }
+    return route.fulfill({ json: { jsonrpc: '2.0', id, result: { content: [], _meta: { view } } } })
+  })
+  await page.route('https://www.google.com/maps/embed/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: 'Panorama fixture' }),
+  )
   const last = pins.filter({ hasText: /^43$/ })
   await last.waitFor()
   // Pause before release to remove inertia. No home should jump when the camera settles.
@@ -202,7 +213,13 @@ async function markers(width) {
   await page.waitForFunction(() => !!window.releaseAction)
   await page.evaluate(() => window.releaseAction())
   await frame.locator('.property-photo').waitFor({ state: 'detached' })
-  await frame.getByText('Street View nearby').waitFor()
+  assert.equal(lookups, 0)
+  await button('Street View').click()
+  await frame.frameLocator('iframe').getByText('Panorama fixture').waitFor()
+  assert.equal(lookups, 1)
+  await button('Close').click()
+  await frame.locator('iframe').waitFor({ state: 'detached' })
+  await button('Street View').waitFor()
   assert.equal((await context()).selected.id, baseline.homeNumbers[43])
   await button('Save ' + address).click()
   await page.waitForFunction(() => window.context?.saved[0]?.number === 43)
