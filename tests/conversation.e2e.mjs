@@ -111,8 +111,43 @@ async function markers(width) {
   const pins = frame.locator('.home-pin')
   const last = pins.filter({ hasText: /^43$/ })
   await last.waitFor()
-  const compact = frame.locator('.home-pin[data-price]:not([data-visible])').first()
-  const edge = frame.locator('.home-pin[data-edge]').first()
+  // Pause before release to remove inertia. No home should jump when the camera settles.
+  const map = await frame.locator('.map-canvas').boundingBox()
+  const centers = () => pins.evaluateAll((items) =>
+    items.map((el) => {
+      const box = el.getBoundingClientRect()
+      return [box.x + box.width / 2, box.y + box.height / 2]
+    }),
+  )
+  const initial = await centers()
+  await page.mouse.move(map.x + 120, map.y + 120)
+  await page.mouse.down()
+  await page.mouse.move(map.x + 200, map.y + 150, { steps: 10 })
+  await page.waitForTimeout(300)
+  const held = await centers()
+  await page.mouse.up()
+  await button('Search this area').waitFor()
+  const released = await centers()
+  assert.equal(released.length, 43)
+  for (const [index, [x, y]] of released.entries()) {
+    assert.ok(Math.abs(held[index][0] - initial[index][0] - 80) <= 1, 'Drag x for home ' + (index + 1))
+    assert.ok(Math.abs(held[index][1] - initial[index][1] - 30) <= 1, 'Drag y for home ' + (index + 1))
+    assert.ok(Math.hypot(x - held[index][0], y - held[index][1]) <= 1, 'Jump on release for home ' + (index + 1))
+  }
+  await button('Fit homes on map').click()
+  await button('Search this area').waitFor({ state: 'hidden' })
+  // Overlapping sales can cover one another. Exercise hover on an exposed circle.
+  const exposed = async (selector) => {
+    const matches = frame.locator(selector)
+    const index = await matches.evaluateAll((items) => items.findIndex((el) => {
+      const box = el.getBoundingClientRect()
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === el
+    }))
+    assert.ok(index >= 0, 'No exposed ' + selector)
+    return matches.nth(index)
+  }
+  const compact = await exposed('.home-pin[data-price]:not([data-visible])')
+  const edge = await exposed('.home-pin[data-edge]')
   await edge.hover()
   assert.ok(
     await edge.evaluate((el) => {
@@ -142,17 +177,25 @@ async function markers(width) {
   const expected = Array.from({ length: 43 }, (_, i) => String(i + 1))
   assert.deepEqual(await pins.allTextContents(), expected)
   assert.deepEqual(await frame.locator('.summary .home-number').allTextContents(), expected.slice(0, 12))
-  await page.waitForFunction(() => {
-    const d = document.querySelector('iframe').contentDocument
-    return [...d.querySelectorAll('.home-pin')].every((el) => {
-      const box = el.getBoundingClientRect()
-      return d.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === el
-    })
-  })
+  // Sales 23 and 42 project within one circle at the initial zoom.
+  const stack = pins.filter({ hasText: /^42$/ })
+  const nearby = pins.filter({ hasText: /^23$/ })
+  const a = await stack.boundingBox()
+  const b = await nearby.boundingBox()
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < a.width / 2)
+  const point = [a.x + a.width / 2, a.y + a.height / 2]
+  if (width === 390) await page.touchscreen.tap(...point)
+  else await page.mouse.click(...point)
+  const choices = frame.locator('.home-choices')
+  for (const number of [23, 42]) {
+    await choices.locator('[data-home-id="' + baseline.homeNumbers[number] + '"]').waitFor()
+  }
+  await page.keyboard.press('Escape')
+  await choices.waitFor({ state: 'hidden' })
   const address = (await last.getAttribute('title')).split(' · ')[0]
   await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
   await page.evaluate(() => (window.delayAction = true))
-  await last.click()
+  await last.press('Enter')
   await button('Open home').waitFor({ timeout: 450 })
   assert.equal(await frame.locator('.detail .home-number').innerText(), '43')
   assert.ok((await frame.locator('.detail .address').innerText()).startsWith(address))
