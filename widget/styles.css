@@ -217,10 +217,12 @@
 .home-pin[data-price][data-visible]::after {
   pointer-events: auto;
 }
-.home-pin[data-price][data-left]::after {
+/* At the right edge keep the circle anchored and read down instead of backwards. */
+.home-pin[data-price][data-edge]::after {
+  top: 100%;
   left: auto;
   right: -2px;
-  padding-inline: 8px calc(100% + 8px);
+  padding-inline: 8px;
 }
 .home-pin[data-price][data-band='below']::after {
   color: #087345;

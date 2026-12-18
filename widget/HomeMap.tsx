@@ -336,20 +336,16 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
         // Allow 64px beyond the number for the compact price and padding.
         const priceHalf = 32
         for (const { pin, x, y, half } of visible) {
-          const offset = half + priceHalf + 1
-          const fits = (side: number) => {
-            const center = x + side * offset
-            return (
-              center > priceHalf + (y < 70 ? 55 : 2) &&
-              center < w - priceHalf - (y < 110 ? 50 : 2) &&
-              !(viewport && y > h - 82 && Math.abs(center - w / 2) < 80 + priceHalf) &&
-              !labels.some((l) => Math.abs(l.x - center) < l.half + priceHalf && Math.abs(l.y - y) < 30)
-            )
-          }
-          const side = showPrices ? [1, -1].find(fits) : undefined
-          pin.toggleAttribute('data-visible', !!side)
-          pin.toggleAttribute('data-left', side ? side < 0 : x > w / 2)
-          if (side) labels.push({ x: x + side * offset, y, half: priceHalf })
+          const center = x + half + priceHalf + 1
+          const atEdge = center + priceHalf >= w - (y < 110 ? 50 : 2)
+          const fits =
+            showPrices &&
+            !atEdge &&
+            !(viewport && y > h - 82 && Math.abs(center - w / 2) < 80 + priceHalf) &&
+            !labels.some((l) => Math.abs(l.x - center) < l.half + priceHalf && Math.abs(l.y - y) < 30)
+          pin.toggleAttribute('data-visible', fits)
+          pin.toggleAttribute('data-edge', atEdge)
+          if (fits) labels.push({ x: center, y, half: priceHalf })
         }
         return
       }

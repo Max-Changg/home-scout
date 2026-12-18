@@ -112,6 +112,15 @@ async function markers(width) {
   const last = pins.filter({ hasText: /^43$/ })
   await last.waitFor()
   const compact = frame.locator('.home-pin[data-price]:not([data-visible])').first()
+  const edge = frame.locator('.home-pin[data-edge]').first()
+  await edge.hover()
+  assert.ok(
+    await edge.evaluate((el) => {
+      const price = getComputedStyle(el, '::after')
+      return price.content !== 'none' && parseFloat(price.top) >= el.clientHeight
+    }),
+  )
+  await page.mouse.move(0, 0)
   const position = await compact.boundingBox()
   const priceText = (el) => getComputedStyle(el, '::after').content
   assert.equal(await compact.evaluate(priceText), 'none')
@@ -162,6 +171,14 @@ async function markers(width) {
   await frame.locator('.maplibregl-ctrl-zoom-in').click()
   await button('Search this area').waitFor()
   await frame.locator('.home-pin[data-visible]').first().waitFor()
+  assert.ok(
+    await frame.locator('.home-pin[data-visible]').evaluateAll((items) =>
+      items.every((el) => {
+        const price = getComputedStyle(el, '::after')
+        return parseFloat(price.left) + parseFloat(price.paddingLeft) >= el.clientWidth
+      }),
+    ),
+  )
   const priced = frame.locator('.home-pin[data-price]').filter({ hasText: /^9$/ })
   await priced.waitFor()
   assert.equal(await priced.getAttribute('data-price'), '$1.92M')
