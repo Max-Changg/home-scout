@@ -79,7 +79,7 @@ async function immediate(width) {
     await p.evaluate(() => window.releaseAction())
   }
   await hold(page)
-  await button('Saved').click()
+  await button('Saved 0').click()
   await frame.getByText('Start your shortlist').waitFor({ timeout: 450 })
   await button('Compare').click()
   await button('Choose homes').waitFor({ timeout: 450 })
@@ -111,6 +111,9 @@ async function markers(width) {
   const pins = frame.locator('.home-pin')
   const last = pins.filter({ hasText: /^43$/ })
   await last.waitFor()
+  assert.equal(await frame.locator('.home-pin[data-price]').count(), 0)
+  const numberStyle = (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]
+  const originalColors = await pins.first().evaluate(numberStyle)
   const baseline = await context()
   const expected = Array.from({ length: 43 }, (_, i) => String(i + 1))
   assert.deepEqual(await pins.allTextContents(), expected)
@@ -122,7 +125,7 @@ async function markers(width) {
       return d.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === el
     })
   })
-  const address = await last.getAttribute('title')
+  const address = (await last.getAttribute('title')).split(' · ')[0]
   await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
   await page.evaluate(() => (window.delayAction = true))
   await last.click()
@@ -143,6 +146,25 @@ async function markers(width) {
   assert.equal(await last.getAttribute('data-status'), 'saved')
   await frame.locator('.maplibregl-ctrl-zoom-in').click()
   await button('Search this area').waitFor()
+  for (let i = 0; i < 2; i++) {
+    await frame.locator('.maplibregl-ctrl-zoom-in').click()
+    await page.waitForTimeout(400)
+  }
+  const priced = frame.locator('.home-pin[data-price]').filter({ hasText: /^9$/ })
+  await priced.waitFor()
+  assert.equal(await priced.getAttribute('data-price'), '$1.92M')
+  // The median of all 43 matching Palo Alto sales is $1.702M.
+  for (const [number, band, color] of [
+    ['1', 'below', 'rgb(8, 115, 69)'],
+    ['4', 'near', 'rgb(180, 75, 0)'],
+    ['9', 'above', 'rgb(192, 43, 49)'],
+  ]) {
+    const pin = pins.filter({ hasText: new RegExp('^' + number + '$') })
+    assert.equal(await pin.getAttribute('data-band'), band)
+    assert.deepEqual(await pin.locator('span').evaluate(numberStyle), originalColors)
+    assert.equal(await pin.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')
+    assert.equal(await pin.evaluate((el) => getComputedStyle(el, '::after').color), color)
+  }
   assert.deepEqual(await pins.allTextContents(), expected)
   assert.deepEqual((await context()).criteria, criteria)
   await close()
@@ -153,7 +175,7 @@ async function individualPin(width) {
   })
   const pin = frame.locator('.home-pin').first()
   await pin.waitFor()
-  const address = await pin.getAttribute('title')
+  const address = (await pin.getAttribute('title')).split(' · ')[0]
   assert.ok((await pin.evaluate((el) => el.offsetHeight)) < 44)
   await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
   await page.evaluate(() => (window.delayAction = true))
@@ -167,7 +189,7 @@ async function individualPin(width) {
 
 async function unseenEdit() {
   const { page, frame, context, button, close } = await mount(1080, 'home_dashboard', { criteria })
-  await button('Saved').click()
+  await button('Saved 0').click()
   await page.waitForFunction(() => window.context?.mode === 'saved')
   const changed = await search(await context(), { type: 'refine', criteria: { maxPrice: 1.5e6 } })
   await page.evaluate(() => (window.delayAction = true))
@@ -235,6 +257,7 @@ async function questions(width) {
   assert.equal(initial.confirmed, 43)
   const dashboard = await mount(width, 'home_dashboard', { searchId })
   await dashboard.frame.getByText(/43 matching sales/).waitFor()
+  await dashboard.button('Filters').click()
   await dashboard.button('Profile').click()
   const card = await mount(width, 'home_question', { searchId })
   await card.button('No').waitFor()
@@ -268,7 +291,8 @@ async function questions(width) {
   await dashboard.button('Back to homes').click()
   await dashboard.page.waitForFunction((revision) => window.context.revision > revision, opened.revision)
   await dashboard.frame.locator('.summary').first().waitFor()
-  assert.equal(await dashboard.button('Explore').getAttribute('aria-current'), 'page')
+  assert.equal(await dashboard.frame.locator('.dash-top nav').count(), 0)
+  await dashboard.button('Saved 0').waitFor()
   const latest = await dashboard.context()
   await dashboard.close()
   const inChat = await search(latest, { type: 'refine', criteria: { maxPrice: 1.5e6 } })
@@ -322,7 +346,7 @@ async function properties(width) {
   assert.equal(cheaper.temporary, undefined)
   assert.equal(cheaper.activeTab, first.id)
   await frame.getByText('Outside your current filters').waitFor()
-  assert.equal(await button('Remove Up to $1,500,000').getAttribute('data-changed'), 'true')
+  assert.equal(await button('Remove Up to $1,500,000').locator('..').getAttribute('data-changed'), 'true')
   await frame.getByText(cheaper.selected.conflicts[0], { exact: true }).first().waitFor()
   await page.waitForFunction(() => window.context.confirmed === 17)
   await panel.close()
@@ -340,6 +364,7 @@ async function properties(width) {
   await reopened.page.waitForFunction((id) => window.context.saved[0]?.id === id, first.id)
   await reopened.button('Back to matching homes').click()
   await reopened.frame.getByText('13–17 of 17').waitFor()
+  await reopened.button('Saved 1').click()
   await reopened.button('Compare').click()
   await reopened.button('Choose homes').waitFor()
   await reopened.button('Saved homes').waitFor()

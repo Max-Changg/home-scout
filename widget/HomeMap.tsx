@@ -16,6 +16,13 @@ type MapProps = {
   select: (match: Match) => void
 }
 
+const money = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 2,
+})
+
 export function homeLabel(match: Match, state: SearchState) {
   if (match.number) return String(match.number)
   const index = state.saved.indexOf(match.home.id)
@@ -242,16 +249,27 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
       const label = homeLabel(match, state)
       pin.className = 'home-pin'
       pin.dataset.status = active ? 'selected' : saved ? 'saved' : viewed ? 'viewed' : 'default'
-      pin.textContent = label ?? '•'
+      const number = document.createElement('span')
+      number.textContent = label ?? '•'
+      pin.append(number)
       pin.title =
         home.address +
         (saved ? ' · Saved' : viewed ? ' · Viewed' : '') +
         (unknown.length ? ' · Needs verification' : '')
+      const price = label && home.price != null ? money.format(home.price) : undefined
+      const median = result?.areas?.find((area) => area.city === home.city)?.medianPrice
+      if (price && home.price != null && home.priceType === 'sold' && median != null && median > 0) {
+        const difference = home.price - median
+        const band = Math.abs(difference) <= median * 0.05 ? 'near' : difference < 0 ? 'below' : 'above'
+        pin.dataset.band = band
+        pin.title += ' · ' + price + ' · ' + (band === 'near' ? 'within 5% of' : band) +
+          ' the ' + money.format(median) + ' median for matching sales in ' + home.city
+      }
       pin.setAttribute('aria-label', 'View home ' + (label ?? '') + ', ' + pin.title)
       pin.setAttribute('aria-pressed', String(active))
       pin.onclick = () => select(match)
       add(pin, home)
-      return { marker: markers.at(-1)!, home, pin }
+      return { marker: markers.at(-1)!, home, pin, price }
     })
     function declutter() {
       if (!selected) {
@@ -260,9 +278,15 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
         leaders.replaceChildren()
         const labels: { x: number; y: number; half: number }[] = []
         const { clientWidth: w, clientHeight: h } = map!.getContainer()
+        // Fit the wider price badges using the same collision pass as numbered pins.
+        const showPrices = map!.getZoom() >= 14
+        for (const { pin, price } of pins) {
+          if (showPrices && price) pin.dataset.price = price
+          else delete pin.dataset.price
+        }
         for (const { home, pin, marker } of pins) {
           const point = map!.project(home)
-          const half = pin.offsetWidth / 2
+          let half = pin.offsetWidth / 2
           let x = point.x,
             y = point.y
           if (x >= 0 && y >= 0 && x <= w && y <= h) {
@@ -270,16 +294,27 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
               x < half + 2 ||
               x > w - half - 2 ||
               y < 17 ||
-              y > h - 35 ||
-              (viewport && y > h - 82 && Math.abs(x - w / 2) < 95) ||
-              (x < 70 && y < 70) ||
-              (x > w - 65 && y < 110) ||
+              y > h - 50 ||
+              (viewport && y > h - 82 && Math.abs(x - w / 2) < 80 + half) ||
+              (x - half < 55 && y < 70) ||
+              (x + half > w - 50 && y < 110) ||
               labels.some((l) => Math.abs(l.x - x) < l.half + half + 2 && Math.abs(l.y - y) < 30)
             // Sample a widening spiral so even identical addresses get distinct targets.
-            for (let i = 1; blocked() && i <= 1600; i++) {
-              const r = 7 * Math.sqrt(i)
-              x = point.x + r * Math.cos(i * 2.4)
-              y = point.y + r * Math.sin(i * 2.4)
+            function place(limit: number) {
+              x = point.x
+              y = point.y
+              for (let i = 1; blocked() && i <= limit; i++) {
+                const r = 7 * Math.sqrt(i)
+                x = point.x + r * Math.cos(i * 2.4)
+                y = point.y + r * Math.sin(i * 2.4)
+              }
+            }
+            // Prefer the number alone if the wider label would move too far.
+            if (pin.dataset.price) place(49)
+            if (blocked()) {
+              delete pin.dataset.price
+              half = pin.offsetWidth / 2
+              place(1600)
             }
             if (blocked()) {
               x = point.x
