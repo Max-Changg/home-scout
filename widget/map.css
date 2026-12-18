@@ -55,3 +55,12 @@
     z-index: 1;
   }
 }
+
+.home-pin[data-status='preview'] {
+  z-index: 5;
+  outline: 2px solid var(--color-text);
+}
+.home-pin[data-status='preview'] > span {
+  background: #171717;
+  color: white;
+}

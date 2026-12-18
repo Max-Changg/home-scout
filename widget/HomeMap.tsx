@@ -7,6 +7,7 @@ import './map.css'
 import type { Action, Bounds, Criteria, Match, Result, SearchState } from '../contract'
 
 type MapProps = {
+  dashboard: boolean
   searchId?: string
   result?: Result
   send?: (action: Action) => void
@@ -83,7 +84,7 @@ function applyRoadStyle(map: MapLibre) {
   })
 }
 
-export default function HomeMap({ searchId, rows, state, criteria, select, result, send }: MapProps) {
+export default function HomeMap({ dashboard, searchId, rows, state, criteria, select, result, send }: MapProps) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<MapLibre | null>(null)
   const [failed, setFailed] = useState(false)
@@ -91,7 +92,9 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
   const [placeToggle, setPlaceToggle] = useState<{ layer: string; show: boolean }>()
   const [viewport, setViewport] = useState<Bounds>()
   const [choices, setChoices] = useState<{ matches: Match[]; trigger: HTMLButtonElement }>()
-  const selected = result?.selected ?? rows.find((row) => row.home.id === state.selected)
+  // The dashboard preview shares the results camera. Only a full property needs its own map.
+  const preview = dashboard && !state.activeTab && state.mode === 'results' && !!result?.extent
+  const selected = preview ? undefined : result?.selected ?? rows.find((row) => row.home.id === state.selected)
   const around = selected ? [selected] : rows
   const destinations = destinationsFor(criteria, state.preferences)
   const near = destinations.join(' · ')
@@ -202,7 +205,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
     return () => {
       map.off('moveend', remember)
     }
-  }, [boundsKey, fit, state.selected, storageKey])
+  }, [boundsKey, fit, selected?.home.id, storageKey])
 
   useEffect(() => {
     const map = instance.current
@@ -247,7 +250,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
       const pin = document.createElement('button')
       const label = homeLabel(match, state)
       pin.className = 'home-pin'
-      pin.dataset.status = active ? 'selected' : saved ? 'saved' : viewed ? 'viewed' : 'default'
+      pin.dataset.status = active ? (preview ? 'preview' : 'selected') : saved ? 'saved' : viewed ? 'viewed' : 'default'
       const number = document.createElement('span')
       number.textContent = label ?? '•'
       pin.append(number)

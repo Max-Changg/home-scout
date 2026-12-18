@@ -206,12 +206,24 @@ async function markers(width) {
   const address = (await last.getAttribute('title')).split(' · ')[0]
   await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
   await page.evaluate(() => (window.delayAction = true))
+  const beforePreview = await centers()
+  const checkPreview = async () => {
+    assert.deepEqual(await pins.allTextContents(), expected)
+    assert.equal(await last.getAttribute('data-status'), 'preview')
+    for (const [index, [x, y]] of (await centers()).entries()) {
+      const [left, top] = beforePreview[index]
+      assert.ok(Math.hypot(x - left, y - top) <= 1, 'Preview moved home ' + (index + 1))
+    }
+  }
   await last.press('Enter')
   await button('Open home').waitFor({ timeout: 450 })
   assert.equal(await frame.locator('.detail .home-number').innerText(), '43')
   assert.ok((await frame.locator('.detail .address').innerText()).startsWith(address))
   await page.waitForFunction(() => !!window.releaseAction)
+  await checkPreview()
   await page.evaluate(() => window.releaseAction())
+  await page.waitForFunction(() => window.context?.selected?.number === 43)
+  await checkPreview()
   await frame.locator('.property-photo').waitFor({ state: 'detached' })
   assert.equal(lookups, 0)
   await button('Street View').click()

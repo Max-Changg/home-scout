@@ -439,6 +439,7 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
   )
   const map = (
     <HomeMap
+      dashboard={fullscreen}
       searchId={searchId}
       result={result}
       send={send}
