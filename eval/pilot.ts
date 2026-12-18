@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { planSchema } from '../analytics/plan'
-import { cases } from './cases'
+import { cases as original } from './cases'
+import { challenge } from './challenge'
 import { score } from './score'
 
 // Structured outputs require all keys. Translate null back to omission before MCP validation.
@@ -78,36 +79,48 @@ function generate(input: string) {
 }
 
 const live = process.argv[2] === '--live'
-const wording = Number(process.argv[3] ?? 5)
-if (
-  !['--live', '--replay'].includes(process.argv[2]) ||
-  !Number.isInteger(wording) ||
-  wording < 1 ||
-  wording > 5
-)
-  throw Error('Use --live or --replay and optional wording 1 through 5.')
-const questions = cases.map((c) => c.questions[wording - 1])
-for (const condition of ['baseline', 'yaml']) {
-  const path = new URL(`./${condition}-${wording}.json`, import.meta.url)
-  const input = prompt(condition === 'yaml', questions)
-  const hash = createHash('sha256').update(input).update(schema).digest('hex')
-  if (live && !existsSync(path)) {
-    const version = spawnSync('codex', ['--version'], { encoding: 'utf8' }).stdout.trim()
-    const report = { version, hash, ...generate(input) }
-    writeFileSync(path, JSON.stringify(report, null, 2) + '\n')
+const requested = process.argv[3] ?? '5'
+const all = requested === 'all' && !live
+const batches = ['1', '2', '3', '4', '5', 'challenge']
+if (!['--live', '--replay'].includes(process.argv[2]) || (!all && !batches.includes(requested)))
+  throw Error('Use --live or --replay with 1 through 5 or challenge. Use --replay all for the full report.')
+
+const totals: Record<string, Record<string, number>> = {}
+let provenance: string | undefined
+for (const batchId of all ? batches : [requested]) {
+  const cases = batchId === 'challenge' ? challenge : original
+  const wording = batchId === 'challenge' ? 1 : Number(batchId)
+  const questions = cases.map((c) => c.questions[wording - 1])
+  for (const condition of ['baseline', 'yaml']) {
+    const path = new URL(`./${condition}-${batchId}.json`, import.meta.url)
+    const input = prompt(condition === 'yaml', questions)
+    const hash = createHash('sha256').update(input).update(schema).digest('hex')
+    if (live && !existsSync(path)) {
+      const version = spawnSync('codex', ['--version'], { encoding: 'utf8' }).stdout.trim()
+      const report = { version, hash, ...generate(input) }
+      writeFileSync(path, JSON.stringify(report, null, 2) + '\n')
+    }
+    const report = JSON.parse(readFileSync(path, 'utf8'))
+    const { answers } = batch.parse({ answers: report.answers })
+    if (hash !== report.hash || answers.length !== cases.length)
+      throw Error('Prompt or answer count mismatch')
+    const source = report.model + ' ' + report.version
+    if (provenance && provenance !== source) throw Error('Model or CLI version changed between reports')
+    provenance = source
+    const key = (batchId === 'challenge' ? 'challenge' : 'original') + ' ' + condition
+    const tally = (totals[key] ??= {})
+    for (const [i, { status, plan }] of answers.entries()) {
+      const result = score(cases[i], {
+        status,
+        plan: plan && Object.fromEntries(Object.entries(plan).filter(([, v]) => v !== null)),
+      })
+      tally[result] = (tally[result] ?? 0) + 1
+      if (result !== 'pass') console.log(condition, questions[i], result, answers[i])
+    }
   }
-  const report = JSON.parse(readFileSync(path, 'utf8'))
-  const { answers } = batch.parse({ answers: report.answers })
-  if (hash !== report.hash || answers.length !== cases.length) throw Error('Prompt or answer count mismatch')
-  const tally: Record<string, number> = {}
-  for (const [i, { status, plan }] of answers.entries()) {
-    const result = score(cases[i], {
-      status,
-      plan: plan && Object.fromEntries(Object.entries(plan).filter(([, v]) => v !== null)),
-    })
-    tally[result] = (tally[result] ?? 0) + 1
-    if (result !== 'pass') console.log(condition, questions[i], result, answers[i])
-  }
-  console.log(condition, report.model, report.version, tally)
-  if (tally.pass !== cases.length) process.exitCode = 1
 }
+console.log(provenance, totals)
+// A single batch is a strict accuracy check. Reporting all archived runs also
+// shows historical misses, with malformed or mismatched artifacts still fatal.
+if (!all && Object.values(totals).some((tally) => Object.keys(tally).some((key) => key !== 'pass')))
+  process.exitCode = 1

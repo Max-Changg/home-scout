@@ -1,24 +1,41 @@
-# Home Scout analysis pilot
+# Home Scout analysis evaluation
 
-The same 20 synthetic prompts scored **20/20 with the plan schema alone and 20/20 with the added [YAML](../analytics/homes.yaml)**. The plans and statuses were identical. This pilot found no accuracy gain from YAML.
+The schema alone scored **99/100** on the original prompts. Adding the [YAML guide](../analytics/homes.yaml) scored **100/100**. Both scored **20/20** on a separate challenge. Just one of the 120 paired predictions differed. This is weak evidence for a general improvement.
 
-Each condition used one batch on gpt-6.3-astra through Codex CLI 0.179.0. The fifth wording of each [case](cases.ts) was reserved for this run. The other 80 phrasings have no model scores. Only questions, task instructions, the output schema and optionally the YAML went into the prompt. Candidate sales, expected plans and results stayed local.
+## Where the answers diverged
 
-| Check | Schema | Schema + YAML |
-| --- | ---: | ---: |
-| Calculation, grouping and order on six synthetic sales | 15/15 | 15/15 |
-| Unsupported, including a write request | 3/3 | 3/3 |
-| Needs clarification | 2/2 | 2/2 |
+> Cheapest home per sqft by city?
 
-Run from the repository root to replay the recorded predictions offline and exercise guardrails.
+The [schema-only prediction](baseline-2.json) used a minimum. It returned $700 per square foot for Palo Alto and $600 for San Jose, without identifying either sale. The [YAML prediction](yaml-2.json) ranked each city’s sales by unit price and returned the same numbers with sale IDs `c` and `d`. The distinction matters when a buyer wants to see or save the home.
+
+The question is terse. The reference treats “home” as a request for a specific record. Both calculations executed successfully. A test for SQL errors alone would have missed this difference.
+
+## What we tested
+
+| Set and expected response | Schema | Schema + YAML |
+|---|---:|---:|
+| Original · calculation on confirmed sales | 74/75 | 75/75 |
+| Original · unsupported | 15/15 | 15/15 |
+| Original · clarify | 10/10 | 10/10 |
+| Challenge · calculation on confirmed sales | 9/9 | 9/9 |
+| Challenge · unsupported | 9/9 | 9/9 |
+| Challenge · clarify | 2/2 | 2/2 |
+
+The [original set](cases.ts) contains 20 intents with five phrasings each. The first pilot used wording 5. Four additional batches covered wordings 1–4. The separate [challenge](challenge.ts) probes the guide’s definitions, including asking versus sale price, lot versus floor area, year built versus year sold, and how to handle missing data. We wrote the challenge with knowledge of the guide and fixed its expected answers before running it.
+
+Each condition used six batches of 20 questions on gpt-6.3-astra through Codex CLI 0.179.0. The same task instructions, output schema and question order were used in each pair. Only the YAML differed. The six synthetic sales, expected plans and reference results stayed local. The model saw all 20 questions in each batch together. These are 240 predictions across 12 calls, with no repeated trials of a given batch.
+
+[Scoring](score.ts) checks the expected status and, for supported questions, the actual ordered SQLite results and the expected calculation plan after applying ranking defaults. Numeric tolerance is 1e-8. An incorrect plan that happens to produce the right answer fails separately. Tests with hand-written plans check the fixtures independently of the model.
+
+## Replay offline
+
+From the repository root, run the following commands.
 
 ```sh
-npx tsx eval/pilot.ts --replay
+npx tsx eval/pilot.ts --replay all
 npx vitest run tests/analytics.test.ts
 ```
 
-Replay checks a SHA-256 digest of the exact prompt and output schema in each report. [Scoring](score.ts) requires the correct status and, for supported requests, the expected ordered rows and plan after applying ranking defaults. Numeric tolerance is 1e-8. A different calculation that happens to return the right rows fails separately. Tests with hand-written plans verify the engine independently of the model.
+Full replay checks each prompt and output schema hash, answer count, model and CLI version. It prints historical misses alongside scores. Single-batch replay, for example `npx tsx eval/pilot.ts --replay 2`, exits nonzero for any miss, including the one documented above. Select 1 through 5 or `challenge`. With `--live`, existing reports are replayed and missing reports consume one signed-in Codex generation each.
 
-To evaluate another wording, `npx tsx eval/pilot.ts --live 1` uses the signed-in Codex CLI and consumes model allowance. Choose 1 through 5. Each missing report causes one generation. Existing reports are replayed. Keep fresh comparisons on the same model and CLI version.
-
-These cases measure planning over a prefiltered set. They do not measure filter extraction, ChatGPT tool selection, multi-turn behavior or how the model explains the result. The paired batches share a small set of intents and give no estimate of run-to-run variation.
+These scores measure analytical planning on prefiltered sales. They do not measure ChatGPT tool selection, filter extraction, multi-turn behavior, run-to-run variance or how faithfully the model explains the answer. The next useful check is an end-to-end buyer conversation that starts with a search, changes a constraint, asks for a ranked sale and saves that exact home.

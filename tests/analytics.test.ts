@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { analyze } from '../analytics/engine'
 import { planSchema } from '../analytics/plan'
+import { challenge } from '../eval/challenge'
 import { cases, sales } from '../eval/cases'
 import { score } from '../eval/score'
 
@@ -11,7 +12,12 @@ test('the 100 prompts cover 20 intents with held-out phrasing', () => {
   expect(cases.every((c) => c.questions.length === 5)).toBe(true)
 })
 
-for (const c of cases) {
+test('the separate challenge has twenty new questions', () => {
+  expect(challenge).toHaveLength(20)
+  expect(new Set([...cases, ...challenge].flatMap((c) => c.questions)).size).toBe(120)
+})
+
+for (const c of [...cases, ...challenge]) {
   test(c.questions[0], () => {
     if (c.expected === 'unsupported' || c.expected === 'needs_clarification') {
       expect(score(c, { status: c.expected, plan: null })).toBe('pass')
