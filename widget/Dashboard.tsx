@@ -24,7 +24,7 @@ import {
   Check,
   X,
 } from 'lucide-react'
-import type { Action, Criteria, Result } from '../contract'
+import type { Action, Criteria, Result, Pin } from '../contract'
 import { coverageNote, outsideCoverage } from '../coverage'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
 import { AreaOverview, Tradeoffs, flexibleChanges, MoreMatches } from './guided/Decisions'
@@ -39,6 +39,8 @@ type Props = {
   map: ReactNode
   details: ReactNode
   list: ReactNode
+  group?: Pin
+  closeGroup: () => void
   comparison: ReactNode
   undoHide: ReactNode
   footer: ReactNode
@@ -224,7 +226,7 @@ function PropertyTabs({ result, send }: Pick<Props, 'result' | 'send'>) {
   return (
     <div ref={row} className="property-tabs" role="tablist" aria-label="Open properties">
       <button role="tab" aria-selected={!activeTab} onClick={() => send({ type: 'results' })}>
-        <MapPinned size={15} /> Matching homes
+        <MapPinned size={15} /> Map &amp; list
       </button>
       {result.open.map(({ home }) => (
         <div key={home.id} role="presentation">
@@ -252,6 +254,8 @@ export default function Dashboard({
   map,
   details,
   list,
+  group,
+  closeGroup,
   comparison,
   undoHide,
   footer,
@@ -279,7 +283,12 @@ export default function Dashboard({
   const storageKey = 'scout-scroll-' + searchId + '-' + result.offset
   useLayoutEffect(() => {
     const pane = results.current
-    if (!pane || tab !== 'results' || state.selected) {
+    if (pane && (group || state.selected)) {
+      pane.scrollTop = 0
+      if (matchMedia('(max-width: 799px)').matches) pane.scrollIntoView({ block: 'start' })
+      return
+    }
+    if (!pane || tab !== 'results') {
       window.scrollTo(0, 0)
       return
     }
@@ -302,7 +311,7 @@ export default function Dashboard({
     const target = mobile ? window : pane
     target.addEventListener('scroll', save)
     return () => target.removeEventListener('scroll', save)
-  }, [tab, storageKey, state.selected, state.activeTab])
+  }, [tab, storageKey, state.selected, state.activeTab, group])
   function navigate(key: (typeof tabs)[number][0]) {
     setProfile(key === 'profile')
     setField(undefined)
@@ -417,37 +426,34 @@ export default function Dashboard({
             </div>
           )}
           {!savedMode && canEdit && (
-            <div className="dash-chips">
-              {active.map(([key, value]) => (
-                <button
-                  key={key}
-                  onClick={() => setField(key as Field)}
-                  data-changed={
-                    !!prev &&
-                    state.revision === prev.revision + 1 &&
-                    JSON.stringify(prev.base[key as keyof Criteria]) !==
-                      JSON.stringify(criteria[key as keyof Criteria])
-                  }
-                >
-                  {value}
-                </button>
-              ))}
-              {!active.length &&
-                slots.slice(0, 3).map(([key, name]) => (
-                  <button key={key} onClick={() => setField(key)}>
-                    <Plus size={14} />
-                    {name}
+            <div className="dash-chips active-filters" aria-label="Active filters">
+              {active.map(([key, value]) => {
+                const field = key as keyof Criteria
+                return (
+                  <button
+                    key={key}
+                    aria-label={'Remove ' + value}
+                    onClick={() =>
+                      send({
+                        type: 'refine',
+                        remove: [field],
+                        skip: field,
+                        ...(field in state.preferences ? { preferences: state.preferences } : {}),
+                      })
+                    }
+                    data-changed={
+                      !!prev &&
+                      state.revision === prev.revision + 1 &&
+                      JSON.stringify(prev.base[field]) !== JSON.stringify(criteria[field])
+                    }
+                  >
+                    {value} <X size={14} aria-hidden />
                   </button>
-                ))}
-              <button className="text-link" onClick={() => navigate('profile')}>
-                View profile <ArrowRight size={14} />
+                )
+              })}
+              <button className="add-filter" onClick={() => setField('all')}>
+                <Plus size={15} aria-hidden /> Add filter
               </button>
-              {prev && (
-                <button className="text-link go-back" onClick={() => send({ type: 'back' })}>
-                  <Undo2 size={14} />
-                  Go back
-                </button>
-              )}
             </div>
           )}
           {state.activeTab ? (
@@ -460,26 +466,38 @@ export default function Dashboard({
                 className="dash-results"
                 key={tab + String(result.offset) + String(state.selected)}
               >
-                {details || (
+                {group ? (
                   <>
-                    <h3>
-                      {savedMode
-                        ? 'Your shortlist'
-                        : !result.total
-                          ? 'No matching sales'
-                          : result.offset
-                            ? 'More homes'
-                            : 'Matching homes'}
-                    </h3>
-                    {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
-                    {!result.total && !savedMode && (
-                      <p className="subtle">Try another filter or widen the search area.</p>
-                    )}
+                    <div className="between">
+                      <h3>{group.count.toLocaleString('en-US')} homes here</h3>
+                      <Button color="primary" variant="ghost" size="sm" onClick={closeGroup}>
+                        All results <X size={15} />
+                      </Button>
+                    </div>
                     {list}
-                    {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
-                    {!savedMode && <AreaOverview result={result} send={send} />}
-                    {undoHide}
                   </>
+                ) : (
+                  details || (
+                    <>
+                      <h3>
+                        {savedMode
+                          ? 'Your shortlist'
+                          : !result.total
+                            ? 'No matching sales'
+                            : result.offset
+                              ? 'More homes'
+                              : 'Matching homes'}
+                      </h3>
+                      {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
+                      {!result.total && !savedMode && (
+                        <p className="subtle">Try another filter or widen the search area.</p>
+                      )}
+                      {list}
+                      {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
+                      {!savedMode && <AreaOverview result={result} send={send} />}
+                      {undoHide}
+                    </>
+                  )
                 )}
               </div>
             </section>

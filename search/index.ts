@@ -75,7 +75,7 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
   return next
 }
 
-function update(previous: SearchState | undefined, action: Action): SearchState {
+export function update(previous: SearchState | undefined, action: Action): SearchState {
   const revision = (previous?.revision ?? 0) + (previous && action.type === 'sync' ? 0 : 1)
   const state: SearchState =
     previous && action.type !== 'reset'
@@ -495,7 +495,7 @@ function evaluate(
   return { match, score, blocker }
 }
 
-function compare(saved: Match[], criteria: Criteria, preferences: Criteria): Result['comparison'] {
+export function compare(saved: Match[], criteria: Criteria, preferences: Criteria): Result['comparison'] {
   if (saved.length < 2) return []
   const c = { ...preferences, ...criteria }
   const rows: Result['comparison'] = []

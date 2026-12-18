@@ -121,6 +121,7 @@ export type Action = {
 }
 export type Match = { home: Home; reasons: string[]; unknown: string[]; conflicts: string[] }
 export type Pin = {
+  preview?: Match[]
   lat: number
   lng: number
   count: number

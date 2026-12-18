@@ -6,17 +6,18 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v9.html'
-const dashboardUri = 'ui://home-scout/dashboard-v2.html'
-const questionUri = 'ui://home-scout/question-v1.html'
+const uri = 'ui://home-scout/map-v10.html'
+const dashboardUri = 'ui://home-scout/dashboard-v3.html'
+const questionUri = 'ui://home-scout/question-v2.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
+const resources = [...domains, 'https://imagery.nationalmap.gov', 'blob:']
 const guidance =
-  'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. ' +
+  'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
   coverageNote +
   ' Stated filters are requirements. Only explicitly flexible criteria go in preferences. Use near school, elementary school, middle school or high school. Use excludeTypes for no condos, keywords for accepted home types (OR), anyProximity for OR and proximity for AND. Use budget for a flexible ceiling, relativeTo for cheaper or larger than a home and equal weights for explicit sorting directions. Never silently weaken filters.'
 const answer =
-  'Answer briefly using confirmed historical sales (Jan 2025 to June 2026). Availability unknown. Distances are straight-line. Never infer access, walking routes, school assignment, layout or personal affordability. For budget exploration use areas.middleHalf and sample size. Explain unsupported places or missing evidence. Cite sources. Leave maps, filters and property lists to the dashboard. Never expose searchId. '
+  'Answer briefly using confirmed historical sales (Jan 2025 to June 2026). Availability unknown. Distances are straight-line. Never infer access, walking routes, school assignment, layout or personal affordability. For budget exploration use areas.middleHalf and sample size. Explain unsupported places or missing evidence. Cite sources. The dashboard owns the only map. Do not render any map in chat or repeat the filter list. Never expose searchId. '
 const annotations = {
   readOnlyHint: false,
   destructiveHint: false,
@@ -85,9 +86,9 @@ export function handler(homes: Home[], html: string) {
               },
               ui: {
                 prefersBorder: true,
-                csp: { connectDomains: domains, resourceDomains: [...domains, 'blob:'] },
+                csp: { connectDomains: domains, resourceDomains: resources },
               },
-              'openai/widgetCSP': { connect_domains: domains, resource_domains: [...domains, 'blob:'] },
+              'openai/widgetCSP': { connect_domains: domains, resource_domains: resources },
               'openai/widgetDescription':
                 resourceUri === questionUri
                   ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'

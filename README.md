@@ -24,6 +24,8 @@ Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bed
 
 - **Try a choice.** Of 43 matching sales, 24 are condos. Answer **No** to condos and the dashboard shows 19. Select both single-family homes and townhouses, then apply them together. Dismissing that follow-up leaves condos excluded. Touch devices use a native HTML multi-select. Desktop shows checkboxes. A dismissal lasts until you change cities or the confirmed count changes by at least 25%.
 - **Try a change.** From the original 43, ask “What if I cap the price at $1.5M?” Check **Profile** for the updated limit and 17 matches. **Go back** restores the previous criteria.
+- **Edit the search.** Click a filter to remove it, or use **Add filter** to open the editor. Removing a school filter also clears its distance limit.
+- **Explore the map.** Tap a price to preview that sale. A number opens a group of up to four previews without narrowing the search. For larger groups, choose **Search this area** to filter to that group. **Map & list** returns to results from a property tab.
 - **Inspect a home.** Select a result in **Explore**, then choose **Open home**. Ask “How does this one compare with nearby sales?” Change filters while the tab is open to see why a home falls outside them.
 - **Compare.** Open a second home. Choose between open homes, saved homes or your own selection. Closing a property tab keeps any save.
 
@@ -89,11 +91,13 @@ Set BRAVE to your Brave executable on other platforms. URL overrides the local b
 
 ## Attribution
 
+The sales snapshot has no listing photos or active inventory. An asking-price search needs an active source. Opening a property preview may send the surrounding map bounds to the [USGS imagery service](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer). The labeled aerial shows the area near the recorded coordinates. It cannot identify the exact unit or show its current condition. Property details remain available if imagery fails.
+
 Historical sales © [RealEstateDataset.com](https://realestatedataset.com), filtered and enriched for this noncommercial demonstration under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Map features © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Tiles provided by [OpenFreeMap](https://openfreemap.org/). See the [provenance notes](ingestion/README.md) for the independent layers, Census roads and municipal sources.
 
 ### Returning to a search
 
-Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. An outdated edit, removal or save of a newly hidden home refreshes the widget and asks you to repeat the change. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
+Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. When a chat update arrives during a dashboard edit, Home Scout checks for a conflict before retrying. A conflicting edit leaves the newer search in place. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
 
 ### Flexible searches
 

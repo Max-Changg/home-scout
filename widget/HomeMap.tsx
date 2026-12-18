@@ -8,6 +8,8 @@ import type { Action, Bounds, Criteria, Match, Result, SearchState, Pin } from '
 
 type MapProps = {
   searchId?: string
+  group?: Pin
+  showGroup?: (group: Pin) => void
   result?: Result
   send?: (action: Action) => void
   rows: Match[]
@@ -74,7 +76,17 @@ function applyRoadStyle(map: MapLibre) {
   })
 }
 
-export default function HomeMap({ searchId, rows, state, criteria, select, result, send }: MapProps) {
+export default function HomeMap({
+  searchId,
+  rows,
+  state,
+  criteria,
+  select,
+  result,
+  send,
+  group,
+  showGroup,
+}: MapProps) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<MapLibre | null>(null)
   const [failed, setFailed] = useState(false)
@@ -243,7 +255,10 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
           pin.className = 'scout-cluster'
           pin.textContent = point.count.toLocaleString('en-US')
           pin.setAttribute('aria-label', 'Explore ' + point.count + ' homes in this area')
-          if (point.count === result?.total) {
+          if (showGroup && point.preview?.length) {
+            pin.setAttribute('aria-pressed', String(point === group))
+            pin.onclick = () => showGroup(point)
+          } else if (point.count === result?.total) {
             pin.setAttribute('aria-label', 'View sales at this location')
             pin.onclick = () => document.querySelector<HTMLElement>('.row .summary')?.focus()
           } else pin.onclick = () => send?.({ type: 'refine', criteria: { bounds } })
@@ -307,7 +322,7 @@ export default function HomeMap({ searchId, rows, state, criteria, select, resul
       map.off('moveend', declutter)
       markers.forEach((marker) => marker.remove())
     }
-  }, [rows, state, select, showPlaces, near, anchor])
+  }, [rows, state, select, showPlaces, near, anchor, group, showGroup])
 
   return (
     <div className="map-shell">

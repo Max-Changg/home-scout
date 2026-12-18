@@ -409,9 +409,6 @@
   }
 }
 @media (max-width: 515px) {
-  .dash-chips .go-back {
-    order: -1;
-  }
   .dash-top nav button svg {
     display: none;
   }
@@ -548,5 +545,54 @@
 @media (max-width: 799px) {
   .dashboard .property {
     display: block;
+  }
+}
+
+.dashboard .active-filters {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.active-filters button {
+  min-height: 34px;
+  padding: 7px 11px;
+  max-width: 100%;
+  white-space: normal;
+}
+.active-filters svg {
+  flex-shrink: 0;
+}
+.active-filters button:not(.add-filter) svg {
+  color: var(--muted);
+}
+.active-filters .add-filter {
+  background: transparent;
+  color: var(--pine);
+  border: 1px dashed var(--line);
+}
+.property-photo {
+  position: relative;
+  background: var(--soft);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 0 0 14px;
+}
+.detail .property-photo img {
+  display: block;
+  height: clamp(138px, 21vh, 200px);
+  margin: 0;
+}
+.property-photo figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  color: white;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: rgb(0 0 0 / 72%);
+  font-size: 11px;
+}
+@media (pointer: coarse) {
+  .active-filters button {
+    min-height: 44px;
   }
 }

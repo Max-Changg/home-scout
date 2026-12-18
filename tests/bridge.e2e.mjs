@@ -47,7 +47,6 @@ try {
   const newest = await p.evaluate(() => window.context.revision)
   await p.evaluate(() => window.releaseAction())
 
-  await frame.getByRole('button', { name: '4+ beds', exact: true }).click()
   await frame.getByRole('button', { name: 'Remove 4+ beds' }).click()
   await p.waitForFunction((revision) => window.context.revision > revision, newest)
   assert.equal(await p.evaluate(() => window.context.criteria.minBeds), undefined)
