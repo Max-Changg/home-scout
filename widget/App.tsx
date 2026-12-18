@@ -49,7 +49,7 @@ function nearby(home: Home) {
     return (
       <>
         <MapPin aria-hidden size={14} />
-        {home.freewayMiles.toFixed(1)} mi from freeway
+        {home.freewayMiles.toFixed(1)} mi from a highway
       </>
     )
   return home.type || home.date
@@ -237,7 +237,7 @@ function Details({
       <div>
         {expanded && map}
         {home.freewayMiles != null && (
-          <p className="muted">{home.freewayMiles.toFixed(2)} mi from the freeway · straight line</p>
+          <p className="muted">{home.freewayMiles.toFixed(2)} mi from the nearest highway · straight line</p>
         )}
         {places.length > 0 && (
           <>

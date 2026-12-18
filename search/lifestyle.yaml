@@ -1,0 +1,11 @@
+quiet:
+  keywords: [quiet, quiet neighborhood, quiet neighbourhood, quiet area, quiet street, peaceful, peaceful neighborhood, low noise, less traffic noise]
+  title: How far do you want to live from the nearest highway?
+  detail: We measure straight-line distance to mapped highways. Traffic noise is unknown.
+combined:
+  title: What does “quiet and walkable” mean to you?
+  detail: Choose one or more to preview the matches.
+walkable:
+  keywords: [walkable, walkability, walkable lifestyle, walkable neighborhood, walkable neighbourhood, pedestrian friendly, car free, walk to errands]
+  title: What would you like within half a mile?
+  detail: We measure straight-line distance. Walking routes and sidewalks are unverified.

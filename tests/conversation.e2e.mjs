@@ -173,6 +173,55 @@ async function unseenEdit() {
   assert.equal(actual.criteria.maxPrice, 1.5e6)
   await close()
 }
+async function lifestyle(width) {
+  const start = await search(
+    {},
+    {
+      type: 'refine',
+      criteria: { ...criteria, keywords: ['quiet neighborhood', 'walkable lifestyle'] },
+    },
+  )
+  assert.equal(start.confirmed, 43)
+  assert.deepEqual(start.criteria, criteria)
+  const card = await mount(width, 'home_question', { searchId: start.searchId })
+  await card.button('Away from highways').waitFor()
+  assert.equal(await card.button('1–2 mi').count(), 0)
+  await card.button('Groceries nearby').click()
+  await card.button('Show 20 homes').waitFor()
+  await card.button('Away from highways').click()
+  await card.button('0–1 mi').click()
+  await card.button('Show 11 homes').waitFor()
+  await card.button('1–2 mi').click()
+  await card.button('Show 9 homes').waitFor()
+  await card.button('2–5 mi').click()
+  await card.frame.getByText(/No matches/).waitFor()
+  assert.equal(await card.button('Don’t care').count(), 0)
+  await card.button('Away from highways').click()
+  await card.button('Show 20 homes').waitFor()
+  await card.button('Away from highways').click()
+  await card.button('1–2 mi').click()
+  await card.button('Show 9 homes').click()
+  await card.page.waitForFunction(() => window.context?.confirmed === 9)
+  const final = await card.context()
+  assert.deepEqual(final.criteria, {
+    ...criteria,
+    roadRange: '1-2',
+    proximity: [{ near: 'supermarket', maxMiles: 0.5 }],
+  })
+  assert.deepEqual(final.inferred, [])
+  await card.button('Go back').click()
+  await card.button('Away from highways').waitFor()
+  const restored = await card.context()
+  assert.equal(restored.confirmed, 43)
+  assert.deepEqual(restored.criteria, criteria)
+  await card.button('Other').click()
+  await card.frame.getByRole('textbox', { name: 'Custom answer' }).fill('more space between homes')
+  await card.button('Send to chat').click()
+  await card.page.waitForFunction(() => window.chatMessage?.includes('more space between homes'))
+  assert.deepEqual((await card.context()).criteria, criteria)
+  await card.close()
+}
+
 async function questions(width) {
   const initial = await search()
   const { searchId } = initial
@@ -310,6 +359,8 @@ async function properties(width) {
 try {
   await unseenEdit()
   for (const width of [390, 1080]) {
+    await lifestyle(width)
+    console.log('Pass', width, 'lifestyle previews, combined filters, undo and custom chat')
     await individualPrice(width)
     await markers(width)
     console.log('Pass', width, 'stable map targets, exact property preview and unavailable imagery')

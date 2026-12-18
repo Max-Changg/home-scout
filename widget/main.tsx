@@ -79,7 +79,7 @@ function ChatCard({ result }: { result: Result }) {
         </div>
       ) : null}
       <div hidden={!!pending.length || sendingPrompt}>
-        <QuestionCard result={result} question={result.question} send={send} />
+        <QuestionCard result={result} question={result.question} send={send} promptChat={promptChat} />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
         {prompts.map(([label, text]) => (

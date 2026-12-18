@@ -33,7 +33,7 @@ try {
     await button('Tennis').click()
     await button('Groceries').click()
     await button('Apply').click()
-    await prompt.getByText('How far should homes be from a freeway?').waitFor()
+    await prompt.getByText('How far do you want to live from the nearest highway?').waitFor()
     await button('Skip').click()
     await prompt.waitFor({ state: 'detached' })
     await noOverflow()

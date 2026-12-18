@@ -202,3 +202,24 @@ it('explains unsupported asking prices without erasing the current sales search'
   const current = await call('home_dashboard', { searchId })
   expect(current.structuredContent).toMatchObject({ revision, confirmed: 8, criteria: { minBeds: 2 } })
 })
+
+it('uses whole lifestyle phrases, preserves property types and leaves unrelated terms alone', async () => {
+  const open = (keywords: string[]) =>
+    rpc('tools/call', { name: 'home_dashboard', arguments: { criteria: { keywords } } })
+  const first = await open(['Condo', 'Quiet NEIGHBORHOOD!', 'pedestrian-friendly'])
+  const { criteria, question, searchId, revision } = first.structuredContent
+  expect(criteria.keywords).toEqual(['Condo'])
+  expect(question.kind).toBe('lifestyle')
+  expect(first.content[0].text).toContain('unconfirmed')
+  const dismiss = await rpc('tools/call', {
+    name: 'home_search',
+    arguments: { type: 'refine', searchId, revision, skip: question.key },
+  })
+  expect(dismiss.structuredContent.criteria).toEqual(criteria)
+  expect(dismiss.structuredContent.question?.kind).not.toBe('lifestyle')
+  expect(dismiss.structuredContent.inferred).toEqual([])
+  const unrelated = ['unwalkable', 'not quiet', 'quiet dishwasher']
+  const other = await open(unrelated)
+  expect(other.structuredContent.criteria.keywords).toEqual(unrelated)
+  expect(other.structuredContent.inferred).toEqual([])
+})

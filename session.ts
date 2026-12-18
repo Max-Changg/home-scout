@@ -2,8 +2,9 @@ import { withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
-import { weightedFields, type Home, type SearchState, type Action } from './contract'
+import { roadRanges, weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
+import { clarifyLifestyle, lifestyleQuestion } from './search/lifestyle'
 import { nextQuestion } from './search/questions'
 import { search } from './search/index'
 
@@ -49,7 +50,12 @@ const criteria = z
     downstairs: z.boolean(),
     near: text,
     maxMiles: range,
-    minFreewayMiles: range,
+    minFreewayMiles: range.describe('Explicit minimum distance to a mapped highway in miles.'),
+    roadRange: z
+      .enum(roadRanges)
+      .describe(
+        'Straight-line miles to the nearest mapped highway. Exactly 1 and 2 go in the farther range. Replaces minFreewayMiles.',
+      ),
     keywords: z.array(text).max(20),
     anchor: z.object({ name: text, lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
   })
@@ -181,6 +187,7 @@ function evaluate(homes: Home[], command: Command) {
     const ids = new Set(homes.map((h) => h.id))
     action.resumeSaved = [...new Set(action.resumeSaved)].filter((id) => ids.has(id))
   }
+  clarifyLifestyle(action, last?.state.inferred)
   const key = searchId ?? crypto.randomUUID()
   // Place exports only include each home's closest amenity of a kind.
   // An explicit name can point to a different park or supermarket.
@@ -216,6 +223,8 @@ function evaluate(homes: Home[], command: Command) {
       throw Error(
         'Home Scout has historical sales only. Active listings and asking prices are unavailable. No filters were changed. Offer to search recorded sales instead.',
       )
+    if (filter?.roadRange && filter.minFreewayMiles != null)
+      throw Error('Choose a highway distance range or a minimum, not both.')
     if (filter?.budget && filter.maxPrice != null) throw Error('Use budget or maxPrice, not both.')
     if (filter?.similarTo && !homes.some((h) => h.id === filter.similarTo))
       throw Error('Select a home from this inventory to find similar sales.')
@@ -234,13 +243,15 @@ export function analysisScope(homes: Home[], scope: Pick<Command, 'searchId' | '
   if (!scope.searchId && scope.revision != null) throw Error('A revision requires a search ID.')
   const { result, stale } = evaluate(homes, { ...scope, type: scope.searchId ? 'sync' : 'refine' })
   if (stale) throw Error('Search changed. Sync before analyzing the latest results.')
+  if (!scope.searchId && lifestyleQuestion(result))
+    throw Error('Clarify the lifestyle request with home_dashboard before analyzing sales.')
   return result
 }
 
 export function act(homes: Home[], command: Command) {
   const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command)
   const result = pageResult(full, requested)
-  result.question = nextQuestion(full)
+  result.question = lifestyleQuestion(full) ?? nextQuestion(full)
   const prior = result.state.history?.[0]
   if (last && prior?.revision === last.state.revision) prior.offset = last.offset
   if (stale && action.type === 'select') {

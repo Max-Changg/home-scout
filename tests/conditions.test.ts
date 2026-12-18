@@ -215,3 +215,43 @@ it('prohibits weights in hard criteria and conflicting budget instructions', () 
   expect(() => act(sample, { type: 'refine', criteria: { weights: { minBeds: 3 } } })).toThrow()
   expect(() => act(sample, { type: 'refine', criteria: { budget, maxPrice: 2e6 } })).toThrow()
 })
+
+it('applies custom lifestyle answers only on confirmation and preserves existing places', () => {
+  const criteria = { maxPrice: 2e6, proximity: [{ near: 'school', maxMiles: 1 }] }
+  const { result, searchId } = act(sample, {
+    type: 'refine',
+    criteria: { ...criteria, keywords: ['low-noise'] },
+  })
+  expect(result.criteria).toEqual(criteria)
+  expect(answerQuestion(result, result.question!, ['-1'])).toBeUndefined()
+  const custom = answerQuestion(result, result.question!, ['0.75 miles'])!
+  const next = act(sample, {
+    ...custom,
+    searchId,
+    revision: result.state.revision,
+    criteria: { ...custom.criteria, keywords: ['walkable'] },
+  }).result
+  expect(next.criteria).toEqual({ ...criteria, minFreewayMiles: 0.75 })
+  expect(next.question?.kind).toBe('walkable')
+  const park = answerQuestion(next, next.question!, ['Tennis court'])!
+  const last = act(sample, { ...park, searchId, revision: next.state.revision }).result
+  expect(last.criteria.proximity).toEqual([...criteria.proximity, { near: 'tennis', maxMiles: 0.5 }])
+  expect(last.state.inferred).toEqual([])
+})
+
+it('keeps road ranges distinct at shared boundaries and leaves unknown distances unverified', () => {
+  const inventory = [0, 0.999, 1, 1.999, 2, 5, 5.001, null].map((freewayMiles, i) => ({
+    ...base,
+    id: String(i),
+    freewayMiles,
+  }))
+  const { result } = act(inventory, { type: 'refine', criteria: { keywords: ['quiet neighborhood'] } })
+  const q = result.question!
+  expect(q.options.map((o) => o.label)).toEqual(['0–1 mi', '1–2 mi', '2–5 mi'])
+  for (const [i, { label }] of q.options.entries()) {
+    const action = answerQuestion(result, q, [label])!
+    const next = act(inventory, action).result
+    expect(ids(next)).toEqual([String(2 * i), String(2 * i + 1)])
+    expect(next.matches.find((m) => m.home.id === '7')?.unknown).toHaveLength(1)
+  }
+})

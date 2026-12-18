@@ -24,7 +24,7 @@ export function conditionLabels(c: Criteria) {
     maxPrice: 'Price',
     minSqft: 'Space',
     minYear: 'Year',
-    minFreewayMiles: 'Freeway distance',
+    minFreewayMiles: 'Highway distance',
     minBeds: 'Beds',
     minBaths: 'Baths',
     keywords: 'Features',

@@ -39,7 +39,7 @@ export function AreaOverview({ result, send, expanded = false }: Props & { expan
           .filter(Boolean)
           .join(' · ')}
       </small>
-      {a.medianFreewayMiles != null && <small>Freeway · {a.medianFreewayMiles.toFixed(2)} mi</small>}
+      {a.medianFreewayMiles != null && <small>Highway · {a.medianFreewayMiles.toFixed(2)} mi</small>}
       {a.amenities?.map((p) => (
         <small key={p.name}>
           {p.name} · {p.medianMiles.toFixed(2)} mi{p.count < a.count && ' (' + p.count + ' measured)'}
@@ -120,7 +120,7 @@ function describeChange(current: Criteria, next: Criteria) {
   if (next.minSqft != null)
     return 'Floor area ' + number.format(current.minSqft!) + ' → ' + number.format(next.minSqft) + ' ft²'
   if (next.minFreewayMiles != null)
-    return 'Freeway distance ' + current.minFreewayMiles + ' → ' + next.minFreewayMiles + ' mi'
+    return 'Highway distance ' + current.minFreewayMiles + ' → ' + next.minFreewayMiles + ' mi'
   if (next.maxMiles != null)
     return (
       'Distance to ' +
