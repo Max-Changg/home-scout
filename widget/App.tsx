@@ -132,29 +132,38 @@ function Save({ home, saved, send }: { home: Home; saved: boolean; send: Send })
   )
 }
 
-function PropertyPhoto({ home }: { home: Home }) {
-  const [failed, setFailed] = useState(false)
-  const [ready, setReady] = useState(false)
-  if (failed) return null
-  const { lat, lng } = home
-  const box = [lng - 0.00065, lat - 0.00029, lng + 0.00065, lat + 0.00029].map((n) => n.toFixed(6)).join(',')
-  const src =
-    home.image ??
-    'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=' +
-      box +
-      '&bboxSR=4326&imageSR=3857&format=jpg&size=480,270&f=image'
+function PropertyPhoto({
+  home,
+  galleries = [],
+  thumbnail = false,
+}: {
+  home: Home
+  galleries?: Gallery[]
+  thumbnail?: boolean
+}) {
+  const [failed, setFailed] = useState<string[]>([])
+  const candidates = galleries.flatMap(({ photos, year }) =>
+    photos.map(({ url, room }) => ({ url, label: year ? room + ' · ' + year + ' listing' : room + ' · Listing photo' })),
+  )
+  if (home.image) candidates.push({ url: home.image, label: 'Property photo' })
+  const photo = candidates.find(({ url }) => !failed.includes(url))
+  if (!photo) return thumbnail ? null : <div className="muted">No property photo available</div>
+
+  const image = (
+    <img
+      key={photo.url}
+      src={photo.url}
+      alt={thumbnail ? '' : home.address + ' · ' + photo.label}
+      loading={thumbnail ? 'lazy' : 'eager'}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed((urls) => [...urls, photo.url])}
+    />
+  )
+  if (thumbnail) return image
   return (
     <figure className="property-photo">
-      <img
-        src={src}
-        referrerPolicy="no-referrer"
-        alt={home.image ? home.address : 'Aerial view of the area near ' + home.address}
-        onError={() => setFailed(true)}
-        onLoad={() => setReady(true)}
-      />
-      <figcaption>
-        {ready ? (home.image ? 'Property photo' : 'Aerial view nearby · USDA / USGS') : 'Loading image…'}
-      </figcaption>
+      {image}
+      <figcaption>{photo.label}</figcaption>
     </figure>
   )
 }
@@ -243,11 +252,7 @@ function Details({
           </Button>
           <Save home={home} saved={saved} send={send} />
         </div>
-        {dashboard ? (
-          <PropertyPhoto home={home} />
-        ) : (
-          home.image && <img src={home.image} alt={home.address} />
-        )}
+        <PropertyPhoto home={home} galleries={galleries} />
         <Facts home={home} label={homeLabel(match, result.state)} />
         <div className="muted">
           {[home.type, home.year && 'Built in ' + home.year, home.date].filter(Boolean).join(' · ')}
@@ -520,7 +525,7 @@ export default function App({
             {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
             <article className="row">
               <button className="summary" onClick={() => select(match)}>
-                {home.image && <img src={home.image} alt="" />}
+                <PropertyPhoto home={home} galleries={state.galleries?.[home.id]} thumbnail />
                 <div>
                   <Facts home={home} label={homeLabel(match, state)} />
                   <div className="hint">

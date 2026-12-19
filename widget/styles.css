@@ -941,3 +941,17 @@ footer {
   width: 13px;
   height: 13px;
 }
+
+.summary > img {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+  background: var(--soft);
+}
+.dashboard .summary > img {
+  width: clamp(60px, 6vw, 84px);
+  height: 76px;
+}
+.dashboard .summary:has(> img) {
+  gap: 10px;
+}
