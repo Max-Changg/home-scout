@@ -4,6 +4,8 @@ Explore historical South Bay home sales in a conversation. Ask for homes near a 
 
 The demo includes 11,838 recorded transactions from 45 ZIP codes across Palo Alto, Mountain View, Sunnyvale, Cupertino, Santa Clara and San Jose. It cannot establish current availability, value or public access to a court. This sample spans January 1, 2025 through June 3, 2026. Several sales can share a map location. See [data sources, licenses and refresh](ingestion/README.md).
 
+See the [interview guide](INTERVIEW.md) for a short walkthrough and the limits of amenity coverage.
+
 ## Run locally
 
 Use Node.js 22.13+ or 24. Run these commands from this directory.

@@ -1,23 +1,10 @@
 import type { Map as MapLibre, Marker } from 'maplibre-gl'
 import { createPortal } from 'react-dom'
-import {
-  FerrisWheel, Footprints, GraduationCap, MapPin, ShoppingBasket, TableTennis, TennisBall, Trees, Waves,
-} from 'lucide-react'
+import { MapPin } from 'lucide-react'
+import { amenityFor } from './amenities'
 import { schoolKind } from '../search/destinations'
 import { miles } from '../search/distance'
 import type { Match, Place } from '../contract'
-
-const categories = {
-  school: [GraduationCap, '#7836c4'],
-  supermarket: [ShoppingBasket, '#095fd2'],
-  park: [Trees, '#188034'],
-  pool: [Waves, '#00768a'],
-  trail: [Footprints, '#92601e'],
-  playground: [FerrisWheel, '#bb3e75'],
-  tennis: [TennisBall, '#b54511'],
-  pickleball: [TableTennis, '#a0246e'],
-  place: [MapPin, '#525866'],
-} as const
 
 function category(place: Place, destinations: string[]) {
   if (schoolKind(place.kind)) return 'school'
@@ -25,12 +12,12 @@ function category(place: Place, destinations: string[]) {
   const targets = destinations.map((name) => name.trim().toLowerCase())
   if (targets.includes('park') && !targets.includes(place.kind) && /\bpark\b/i.test(place.name))
     return 'park'
-  return Object.hasOwn(categories, place.kind) ? place.kind as keyof typeof categories : 'place'
+  return place.kind
 }
 
 export function placePin(place: Place, destinations: string[], match?: Match, letter?: string) {
   const kind = category(place, destinations)
-  const [Icon, color] = categories[kind]
+  const { Icon, color } = amenityFor(kind) ?? { Icon: MapPin, color: '#525866' }
   const pin = document.createElement('a')
   pin.className = 'place-pin'
   pin.style.color = color

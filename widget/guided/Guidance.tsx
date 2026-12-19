@@ -1,3 +1,4 @@
+import { amenityFor } from '../amenities'
 import { SchoolAnswers, schoolTarget } from './SchoolAnswers'
 import { Conditions, conditionFields } from './Conditions'
 import { useState } from 'react'
@@ -20,6 +21,7 @@ function initialValues(key: keyof Criteria, result: Result) {
   if (key === 'weights') return Object.keys(c.weights ?? {})
   if (key === 'proximity') return c.proximity?.map((p) => p.near.toLowerCase()) ?? []
   const value = c[key]
+  if (key === 'near' && typeof value === 'string' && amenityFor(value)) return [value.trim().toLowerCase()]
   if (typeof value === 'boolean') return [value ? 'Yes' : 'No']
   if (Array.isArray(value)) return value.map(String)
   return value === undefined ? [] : [String(value)]
@@ -76,6 +78,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
       </div>
       <div className="choices">
         {options.map((value) => {
+          const amenity = q.key === 'proximity' || q.key === 'near' ? amenityFor(value) : undefined
           const active = chosen.includes(value) && (multi || !custom)
           return (
             <Button
@@ -94,7 +97,7 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
                 } else apply([value])
               }}
             >
-              {active && <Check />}
+              {active ? <Check aria-hidden /> : amenity && <amenity.Icon aria-hidden />}
               <span className="chip-label">{label(q.key, value)}</span>
             </Button>
           )

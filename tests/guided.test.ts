@@ -35,6 +35,21 @@ test('skips completed, skipped and already preferred topics while respecting cha
   )
 })
 
+test('both place pickers offer every mapped amenity and accept all eight together', () => {
+  const kinds = ['school', 'supermarket', 'park', 'pool', 'trail', 'playground', 'tennis', 'pickleball']
+  const prompts = questions(result)
+  const single = prompts.find((q) => q.key === 'near')!
+  const multi = prompts.find((q) => q.key === 'proximity')!
+  expect(single.choices).toEqual(kinds)
+  expect(multi.choices).toEqual(kinds)
+  for (const near of kinds) {
+    expect(promptAction(single, [near], false, result)).toMatchObject({ criteria: { near } })
+  }
+  expect(promptAction(multi, kinds, false, result)).toMatchObject({
+    criteria: { proximity: kinds.map((near) => ({ near })) },
+  })
+})
+
 test('a multi-place preference keeps existing radii and discounts duplicates', () => {
   const search = {
     ...result,
