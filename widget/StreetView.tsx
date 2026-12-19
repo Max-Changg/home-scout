@@ -3,7 +3,7 @@ import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { PersonStanding } from 'lucide-react'
 import type { Home } from '../contract'
 
-type View = { url: string; date?: string } | { error: string }
+type View = { url: string; date?: string; distanceMeters?: number } | { error: string; unavailable?: boolean }
 export type LoadView = (id: string) => Promise<View>
 
 export function StreetView({ home, load }: { home: Home; load: LoadView }) {
@@ -26,6 +26,13 @@ export function StreetView({ home, load }: { home: Home; load: LoadView }) {
       setLoading(false)
     }
   }
+
+  if (view && 'error' in view && view.unavailable)
+    return (
+      <span role="status" className="muted">
+        {view.error}
+      </span>
+    )
 
   return (
     <>
@@ -59,7 +66,8 @@ export function StreetView({ home, load }: { home: Home; load: LoadView }) {
               referrerPolicy="strict-origin-when-cross-origin"
             />
             <div className="muted">
-              Nearby panorama{view.date && ' · ' + view.date}. The exact home may be out of view.
+              Nearby street view{view.distanceMeters != null && ' · ' + view.distanceMeters + ' m away'}
+              {view.date && ' · ' + view.date}. The exact home may be out of view.
             </div>
           </>
         )}
