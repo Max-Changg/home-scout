@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { galleriesFor, roadRanges, weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
 import { clarifyLifestyle, lifestyleQuestion } from './search/lifestyle'
+import { introSteps, starterQuestion, type Intro } from './search/intro'
+import { areaSearch, memoryQuestion, type Buyer } from './search/memory'
 import { nextQuestion } from './search/questions'
 import { search } from './search/index'
 
@@ -129,18 +131,24 @@ export const input = z
   })
   .strict()
 
-const sessions = new Map<string, { state: SearchState; expires: number; offset: number }>()
+const sessions = new Map<
+  string,
+  { owner?: string; state: SearchState; expires: number; offset: number; intro?: Intro }
+>()
 // A visible dashboard can check for changes without renewing a session or rescanning the inventory.
-export function currentRevision(searchId: string) {
+export function currentRevision(searchId: string, owner?: string) {
   const session = sessions.get(searchId)
-  return session && session.expires > Date.now() ? session.state.revision : undefined
+  return session && session.owner === owner && session.expires > Date.now()
+    ? session.state.revision
+    : undefined
 }
 
 // A photo search can finish after the buyer has selected or saved a different home.
-export function attachPhotos(homes: Home[], request: z.infer<typeof photoInput>) {
+export function attachPhotos(homes: Home[], request: z.infer<typeof photoInput>, owner?: string) {
   const { searchId, id } = request
   const session = sessions.get(searchId)
-  if (!session || session.expires <= Date.now()) throw Error('This search expired.')
+  if (!session || session.owner !== owner || session.expires <= Date.now())
+    throw Error('This search expired.')
   const { state } = session
   const home = homes.find((h) => h.id === id)
   if (!home || !(state.viewed.includes(id) || state.saved.includes(id))) throw Error('Open this home first.')
@@ -159,12 +167,12 @@ export function attachPhotos(homes: Home[], request: z.infer<typeof photoInput>)
 
 type Command = Action & { searchId?: string; revision?: number }
 
-function evaluate(homes: Home[], command: Command) {
+function evaluate(homes: Home[], command: Command, buyer?: Buyer) {
   const { searchId, revision, ...action } = input.parse(command)
   const now = Date.now()
   for (const [key, value] of sessions) if (value.expires <= now) sessions.delete(key)
   const last = searchId ? sessions.get(searchId) : undefined
-  if (searchId && !last)
+  if (searchId && (!last || last.owner !== buyer?.owner))
     throw Error('This search expired. Start a new search with the last confirmed criteria.')
   const stale = last && revision !== last.state.revision
   if (stale && action.type === 'results') action.type = 'sync'
@@ -235,7 +243,11 @@ function evaluate(homes: Home[], command: Command) {
     if (homes.some((home) => home.places.some((place) => place.name.toLowerCase() === name))) continue
     const choices = Object.values(amenityLabels).join(', ').toLowerCase()
     throw Error(
-      coveragePrefix + '“' + name + '”. No filters changed. You can search for ' + choices +
+      coveragePrefix +
+        '“' +
+        name +
+        '”. No filters changed. You can search for ' +
+        choices +
         ', or give the exact name of a mapped place.',
     )
   }
@@ -259,24 +271,58 @@ function evaluate(homes: Home[], command: Command) {
     action.type === 'sync'
       ? (last?.offset ?? 0)
       : (action.offset ?? (action.type === 'reset' || action.criteria?.similarTo ? 0 : (last?.offset ?? 0)))
-  return { key, last, requested, stale, action, now, result: search(inventory, last?.state, action) }
+  const previous = buyer && last ? { ...last.state, saved: buyer.saved } : last?.state
+  if (buyer && (!previous || action.type === 'reset')) action.resumeSaved = buyer.saved
+  return { key, last, requested, stale, action, now, result: search(inventory, previous, action) }
 }
 
 // Analytics must see all results before pagination and must never save edits or renew a search.
-export function analysisScope(homes: Home[], scope: Pick<Command, 'searchId' | 'revision' | 'criteria'>) {
+export function analysisScope(
+  homes: Home[],
+  scope: Pick<Command, 'searchId' | 'revision' | 'criteria'>,
+  buyer?: Buyer,
+) {
   if (scope.searchId && scope.criteria) throw Error('Refine the search before analyzing it.')
   if (!scope.searchId && scope.revision != null) throw Error('A revision requires a search ID.')
-  const { result, stale } = evaluate(homes, { ...scope, type: scope.searchId ? 'sync' : 'refine' })
+  const { result, stale } = evaluate(homes, { ...scope, type: scope.searchId ? 'sync' : 'refine' }, buyer)
   if (stale) throw Error('Search changed. Sync before analyzing the latest results.')
   if (!scope.searchId && lifestyleQuestion(result))
     throw Error('Clarify the lifestyle request with home_dashboard before analyzing sales.')
   return result
 }
 
-export function act(homes: Home[], command: Command) {
-  const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command)
+// After explicit account linking, start a separate owned search. Never transfer
+// history, saved IDs, or access to an existing session across identities.
+export function pendingGuestSearch(id: string) {
+  const prior = sessions.get(id)
+  if (!prior || prior.owner || prior.expires <= Date.now() || !prior.intro?.offerLink) return
+  return { criteria: prior.state.base, preferences: prior.state.preferences }
+}
+
+export function act(
+  homes: Home[],
+  command: Command,
+  view?: 'start' | 'dashboard' | 'question',
+  buyer?: Buyer,
+  returningGuest?: () => boolean,
+) {
+  const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command, buyer)
   const result = pageResult(full, requested)
-  result.question = lifestyleQuestion(full) ?? nextQuestion(full)
+  const previous = last?.intro
+  const steps = introSteps(previous, action, view)
+  function recall() {
+    if (!buyer || action.type === 'back') return
+    return memoryQuestion(full, buyer.areas, (candidate) => {
+      const { result } = evaluate(homes, { type: 'refine', criteria: candidate })
+      return result.matches.filter((m) => !m.unknown.length).length
+    })
+  }
+  const starter = steps && starterQuestion(full, steps, recall)
+  const returning = !buyer && !last && action.type === 'refine' && returningGuest?.()
+  const offerLink = !steps?.length && (previous?.offerLink || returning)
+  const intro =
+    starter && steps ? { answered: steps, current: starter.kind as Intro['current'], offerLink } : undefined
+  result.question = starter ?? lifestyleQuestion(full) ?? nextQuestion(full)
   const prior = result.state.history?.[0]
   if (last && prior?.revision === last.state.revision) prior.offset = last.offset
   if (stale && action.type === 'select') {
@@ -285,6 +331,40 @@ export function act(homes: Home[], command: Command) {
       throw Error('Search changed. Refresh to see the latest homes.')
   }
   if (!last && sessions.size >= 500) sessions.delete(sessions.keys().next().value!)
-  sessions.set(key, { state: result.state, offset: result.offset ?? 0, expires: now + 2 * 60 * 60 * 1000 })
-  return { searchId: key, result, ...(stale && command.type === 'results' ? { resynced: true } : {}) }
+  if (buyer) {
+    if (
+      (action.type === 'save' || action.type === 'unsave') &&
+      result.state.saved.length !== buyer.saved.length
+    ) {
+      buyer.commit({ saved: result.state.saved })
+      // Other dashboards poll the revision. Keep their filters and expiration unchanged.
+      for (const [id, session] of sessions) {
+        if (id === key || session.owner !== buyer.owner) continue
+        session.state = { ...session.state, saved: buyer.saved, revision: session.state.revision + 1 }
+      }
+    }
+    const changed =
+      (action.type === 'refine' && (action.criteria || action.remove)) ||
+      action.type === 'back' ||
+      action.type === 'recall'
+    const finishedIntro = previous && !intro && (action.type === 'refine' || view === 'dashboard')
+    if ((changed || finishedIntro) && !intro && result.confirmed && !result.state.temporary) {
+      const area = areaSearch(result.state.base)
+      if (area) buyer.commit({ areas: [area, ...buyer.areas.filter((a) => a.city !== area.city)] })
+    }
+  }
+  sessions.set(key, {
+    owner: buyer?.owner,
+    intro,
+    state: result.state,
+    offset: result.offset ?? 0,
+    expires: now + 2 * 60 * 60 * 1000,
+  })
+  return {
+    searchId: key,
+    result,
+    ...(intro?.offerLink && { offerLink: true }),
+    ...(previous && !intro && view !== 'dashboard' ? { openDashboard: true } : {}),
+    ...(stale && command.type === 'results' ? { resynced: true } : {}),
+  }
 }

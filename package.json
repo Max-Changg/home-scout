@@ -5,6 +5,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "vite build && tsc --noEmit",
+    "demo": "SCOUT_DEMO_MEMORY=1 npm start",
     "start": "node --env-file-if-exists=.env.street-view --import tsx local.ts",
     "street-view": "node --env-file-if-exists=.env.street-view --import tsx ingestion/streetView.ts",
     "refresh:photos": "tsx ingestion/listingPhotos.ts",
@@ -23,6 +24,7 @@
     "@openai/apps-sdk-ui": "^0.2.2",
     "@tailwindcss/vite": "^4.3.5",
     "cheerio": "^1.2.0",
+    "jose": "^6.3.1",
     "lucide-react": "^1.92.0",
     "maplibre-gl": "^5.24.2",
     "react": "^19.3.1",

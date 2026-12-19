@@ -79,7 +79,7 @@ export function update(previous: SearchState | undefined, action: Action): Searc
           inferred: [],
           viewed: [],
           open: [],
-          saved: previous || action.type === 'reset' ? [] : (action.resumeSaved ?? []),
+          saved: action.resumeSaved ?? [],
           mode: 'results',
           revision,
         }

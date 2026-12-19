@@ -61,6 +61,35 @@ async function mount(width, tool, initial) {
   return { page, frame, button, context, close }
 }
 
+async function introduction(width) {
+  const args = { type: 'refine', criteria: { cities: ['Palo Alto'] } }
+  const start = await search({}, args)
+  assert.equal(start.question.key, 'intro:budget')
+  assert.equal(start.top, undefined)
+  const card = await mount(width, 'home_question', { searchId: start.searchId })
+  const { page, frame, button } = card
+  await button('Show homes now').waitFor()
+  assert.equal(await frame.locator('canvas, nav').count(), 0)
+  await button('Other').click()
+  await frame.getByRole('textbox', { name: 'Custom answer' }).fill('$2M')
+  await button('Apply').click()
+  await button('No preference').waitFor()
+  await frame.getByRole('button', { name: /^3\+/ }).click()
+  await page.waitForFunction(() => window.chatMessage?.includes('dashboard'), null, { timeout: 5000 })
+  assert.equal((await card.context()).criteria.minBeds, 3)
+  assert.equal((await card.context()).criteria.maxPrice, 2000000)
+  const panel = await mount(width, 'home_dashboard', { searchId: start.searchId })
+  await panel.frame.locator('.summary').first().waitFor()
+  await panel.close()
+  await card.close()
+  const start2 = await search({}, args)
+  const skip = await mount(width, 'home_question', { searchId: start2.searchId })
+  await skip.button('Show homes now').click()
+  await skip.page.waitForFunction(() => window.chatMessage?.includes('dashboard'), null, { timeout: 5000 })
+  assert.deepEqual((await skip.context()).criteria, args.criteria)
+  await skip.close()
+}
+
 // Hold the MCP response to distinguish local feedback from a fast backend.
 async function immediate(width) {
   const panel = await mount(width, 'home_dashboard', { criteria })
@@ -657,6 +686,8 @@ async function properties(width) {
 try {
   await unseenEdit()
   for (const width of [390, 1080]) {
+    await introduction(width)
+    console.log('Pass', width, 'chat-first search, custom budget, bedrooms, dashboard handoff and skip')
     await lifestyle(width)
     console.log('Pass', width, 'lifestyle previews, combined filters, undo and custom chat')
     await individualPin(width)

@@ -3,14 +3,15 @@ import { streetView } from './streetView'
 import { z } from 'zod'
 import { researchTennis, tennisParks, tennisEvidence } from './ingestion/evidence'
 import { registerAnalytics } from './analytics/tool'
-import { coverageNote } from './coverage'
+import type { MemoryConfig } from './memoryAuth'
+import { coverageCities, coverageNote, outsideCoverage } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { act, input, currentRevision, attachPhotos } from './session'
+import { act, input, currentRevision, attachPhotos, pendingGuestSearch } from './session'
 import { galleriesFor, listingPhoto, photoReplyGuidance, type Home, type Match, type Criteria } from './contract'
-const uri = 'ui://home-scout/map-v29.html'
-const dashboardUri = 'ui://home-scout/dashboard-v22.html'
-const questionUri = 'ui://home-scout/question-v10.html'
+const uri = 'ui://home-scout/map-v30.html'
+const dashboardUri = 'ui://home-scout/dashboard-v23.html'
+const questionUri = 'ui://home-scout/question-v12.html'
 const photoUri = 'ui://home-scout/photos-v2.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
@@ -25,7 +26,7 @@ const resources = [
   'blob:',
 ]
 const guidance =
-  'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
+  'For a new location without an explicit request to keep existing filters, start a fresh search without searchId. For a broad first request (city alone or one general filter), call home_search with type refine and follow its instruction. Never apply remembered filters without the buyer’s agreement. On acceptance, pass only the accepted filters in criteria and skip intro:show. For Start fresh use skip intro:memory. For explicit browse, map or dashboard requests or a detailed search, use home_dashboard immediately. If no area is known, ask for the location in chat. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
   'Use maxMonthlyHoa for a monthly HOA cap. HOA amounts are historical. Missing fees or billing periods are unknown, never zero. Report only documented coverage. ' +
   'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not assume a tradeoff, distance limits, noise or walking access. Distance is measured to mapped primary highways only. It cannot verify noise, lot spacing or privacy. Use home_question for clarification. ' +
   'Pass nearby places as requested in near, proximity or anyProximity, never as property keywords. On a location coverage error, explain the missing data, offer the supported choices and wait for the buyer. Do not report zero matches, drop a requirement, invent coordinates or substitute a place. A park cannot confirm basketball courts. ' +
@@ -61,7 +62,14 @@ function summary({ home, reasons, unknown, conflicts, number }: Match) {
     places: places.map((p) => ({ name: p.name, kind: p.kind, source: p.source, tennis: tennisEvidence(p) })),
   }
 }
-export function handler(homes: Home[], html: string, panoramaIds: Record<string, string> = {}) {
+export function handler(
+  homes: Home[],
+  html: string,
+  panoramaIds: Record<string, string> = {},
+  config?: MemoryConfig,
+) {
+  const memory = config && 'verify' in config ? config : undefined
+  const demo = config && 'demoOwner' in config ? config : undefined
   const viewFor = (id: string) => {
     const home = homes.find((item) => item.id === id)
     return home ? streetView(home, panoramaIds[id]) : { error: 'Unknown home' }
@@ -91,7 +99,30 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
         return Response.json({ error: e instanceof Error ? e.message : 'Invalid request' }, { status: 400 })
       }
     }
+    if (
+      memory &&
+      ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'].includes(
+        url.pathname,
+      )
+    )
+      return Response.json(memory.metadata)
     if (url.pathname !== '/mcp') return new Response('Not found', { status: 404 })
+    let owner: string | undefined
+    if (memory && request.headers.has('authorization')) {
+      try {
+        owner = await memory.verify(request.headers.get('authorization')!)
+      } catch {
+        return new Response('Sign in again to access Home Scout memory.', {
+          status: 401,
+          headers: { 'WWW-Authenticate': memory.challenge },
+        })
+      }
+    }
+    const ownerFor = (meta?: Record<string, unknown>) => owner ?? demo?.demoOwner(meta)
+    const account = (meta?: Record<string, unknown>) => {
+      const id = ownerFor(meta)
+      return id ? config?.store.forBuyer(id) : undefined
+    }
     const server = new McpServer({ name: 'home-scout', version: '1.0.0' })
     const frames = ['https://www.google.com']
     // The chat card and dashboard share the same bundle and search session.
@@ -109,7 +140,10 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
             text: html,
             _meta: {
               'openai/ui': {
-                availableDisplayModes: resourceUri === questionUri || resourceUri === photoUri ? ['inline'] : ['inline', 'fullscreen'],
+                availableDisplayModes:
+                  resourceUri === questionUri || resourceUri === photoUri
+                    ? ['inline']
+                    : ['inline', 'fullscreen'],
                 preferredDisplayMode,
               },
               ui: {
@@ -130,16 +164,28 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
                   ? 'Verified listing photo links with room labels and gallery year. Keep original links in the reply.'
                   : resourceUri === questionUri
                     ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'
-                    : 'Home Scout displays the map, buyer profile, property tabs and comparisons. Do not add a map.',
+                    : 'Home Scout displays the map, search filters, property tabs and comparisons. Do not add a map.',
             },
           },
         ],
       }))
-    function respond(command: z.infer<typeof input>, view?: 'dashboard' | 'question') {
+    function respond(
+      command: z.infer<typeof input>,
+      view?: 'dashboard' | 'question',
+      meta?: Record<string, unknown>,
+    ) {
       try {
-        const packet = act(homes, command)
+        const packet = act(
+          homes,
+          command,
+          view ??
+            (!command.searchId && command.type === 'refine' && !command.resumeSaved ? 'start' : undefined),
+          account(meta),
+          () => memory?.returningGuest(meta) ?? false,
+        )
         const { state, matches, saved, comparison, criteria, alternatives } = packet.result
         const { selected, open, compared, question } = packet.result
+        const starting = question?.key.startsWith('intro:')
         const structuredContent = {
           searchId: packet.searchId,
           revision: state.revision,
@@ -219,24 +265,28 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
           alternatives,
         }
         const next =
-          view === 'question'
-            ? 'The card has the next choices. Do not repeat the question or call another tool.'
-            : !view && !command.searchId
-              ? 'Now call home_dashboard once with this searchId to display results.'
-              : question
-                ? 'Call home_question once with this searchId to offer the next useful choice. Do not repeat it in prose.'
-                : 'When useful, offer a concrete tradeoff from alternatives or a next step.'
-        const clarification =
-          question?.key.startsWith('lifestyle:')
-            ? 'The lifestyle request is unconfirmed. Do not claim these homes are quiet or walkable. '
-            : ''
+          outsideCoverage(criteria).length && !packet.result.total
+            ? 'Explain coverage and ask which supported city to explore. Do not open another view or suggest remembered filters.'
+            : view === 'question'
+              ? 'The card has the next choices. Do not repeat the question or call another tool.'
+              : starting
+                ? 'Call home_question with this searchId now. Wait for the answer in chat before opening the dashboard. Do not list homes or repeat the question.'
+                : packet.openDashboard || (!view && !command.searchId)
+                  ? 'Now call home_dashboard once with this searchId to display results.'
+                  : question
+                    ? 'Call home_question once with this searchId to offer the next useful choice. Do not repeat it in prose.'
+                    : 'When useful, offer a concrete tradeoff from alternatives or a next step.'
+        const clarification = question?.key.startsWith('lifestyle:')
+          ? 'The lifestyle request is unconfirmed. Do not claim these homes are quiet or walkable. '
+          : ''
         return {
           content: [{ type: 'text' as const, text: answer + clarification + next }],
           structuredContent:
-            view === 'question'
+            view === 'question' || starting
               ? {
                   searchId: packet.searchId,
                   revision: state.revision,
+                  criteria: publicCriteria(criteria),
                   confirmed: packet.result.confirmed,
                   question,
                 }
@@ -255,18 +305,19 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
       {
         title: 'Open Home Scout',
         description:
-          'Start here on the first request. Open one dashboard with criteria and preferences. To explicitly reopen the same dashboard, pass searchId alone. For subsequent edits use home_search without reopening. ' +
+          'Open one dashboard for explicit browsing or a detailed request. For a broad initial search use home_search first. To explicitly reopen the same dashboard, pass searchId alone. For subsequent edits use home_search without reopening. ' +
           guidance,
         inputSchema: input.pick({ searchId: true, criteria: true, preferences: true }),
         annotations,
         _meta: {
+          ...memory?.optional,
           ui: { resourceUri: dashboardUri },
           'openai/ui': { entrypoints: [{ type: 'thread' }] },
           'openai/outputTemplate': dashboardUri,
           'openai/widgetAccessible': true,
         },
       },
-      async ({ searchId, criteria, preferences }) => {
+      async ({ searchId, criteria, preferences }, extra) => {
         if (searchId && (criteria || preferences))
           return {
             isError: true,
@@ -280,6 +331,7 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
         return respond(
           searchId ? { type: 'sync', searchId } : { type: 'refine', criteria, preferences },
           'dashboard',
+          extra._meta,
         )
       },
     )
@@ -288,29 +340,30 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
       {
         title: 'Update Home Scout',
         description:
-          'Follow-ups only. Use latest searchId and revision from the widget. Use sync to refresh. Apply changes including what-ifs immediately with refine and only changed fields. Offer back to undo or recall with historyRevision. Preserve answered choices and respect dismissals. Use selected for “this home”, compared for comparison order, saved for shortlist order or top for page order. Use open with id for a property tab, comps for comparable sales, criteria.similarTo for similar homes. For compare set scope open or saved only if explicitly requested, choose with ids for specific homes, otherwise omit scope so the buyer chooses. Use analyze_homes for custom rankings and groupings. ' +
+          'Start broad searches here with type refine. For follow-ups use latest searchId and revision from the widget. Use sync to refresh. Apply changes including what-ifs immediately with refine and only changed fields. Offer back to undo or recall with historyRevision. Preserve answered choices and respect dismissals. Use selected for “this home”, compared for comparison order, saved for shortlist order or top for page order. Use open with id for a property tab, comps for comparable sales, criteria.similarTo for similar homes. For compare set scope open or saved only if explicitly requested, choose with ids for specific homes, otherwise omit scope so the buyer chooses. Use analyze_homes for custom rankings and groupings. ' +
           guidance,
         inputSchema: input.extend({ type: input.shape.type.exclude(['explore']) }),
         annotations,
-        _meta: { ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true },
+        _meta: { ...memory?.optional, ui: { visibility: ['model', 'app'] }, 'openai/widgetAccessible': true },
       },
-      async (command) => respond(command),
+      async (command, extra) => respond(command, undefined, extra._meta),
     )
     server.registerTool(
       'home_question',
       {
         title: 'Refine your search',
         description:
-          'After answering the buyer, show one compact choice card for the current search when a question is available, or when the buyer asks for next steps. Do not repeat the question in prose. Does not open a dashboard or change filters.',
+          'Before opening the dashboard when home_search directs you, or after answering the buyer, show one compact choice card for the current search when a question is available, or when the buyer asks for next steps. Do not repeat the question in prose. Does not open a dashboard or change filters.',
         inputSchema: z.object({ searchId: z.string().uuid() }).strict(),
         annotations: { ...annotations, readOnlyHint: true, idempotentHint: true },
         _meta: {
+          ...memory?.optional,
           ui: { resourceUri: questionUri },
           'openai/outputTemplate': questionUri,
           'openai/widgetAccessible': true,
         },
       },
-      async ({ searchId }) => respond({ type: 'sync', searchId }, 'question'),
+      async ({ searchId }, extra) => respond({ type: 'sync', searchId }, 'question', extra._meta),
     )
     server.registerTool(
       'dashboard_status',
@@ -323,11 +376,11 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
           openWorldHint: false,
           idempotentHint: true,
         },
-        _meta: { ui: { visibility: ['app'] } },
+        _meta: { ...memory?.optional, ui: { visibility: ['app'] } },
       },
-      async ({ searchId }) => ({
+      async ({ searchId }, extra) => ({
         content: [],
-        structuredContent: { revision: currentRevision(searchId) ?? null },
+        structuredContent: { revision: currentRevision(searchId, ownerFor(extra._meta)) ?? null },
       }),
     )
     server.registerTool(
@@ -338,14 +391,16 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
           'After a buyer requests photo search, use native web and image search. Open the exact listing and verify photos, street, unit, city and ZIP. For each match on Redfin, Zillow, Compass, Homes.com or Coldwell Banker Homes call this with its source URL and the original home ID. Never guess URLs or use neighboring homes. Does not add a home to Saved. ' +
           photoReplyGuidance,
         inputSchema: photoInput,
-        _meta: { ui: { resourceUri: photoUri }, 'openai/outputTemplate': photoUri },
+        _meta: { ...memory?.optional, ui: { resourceUri: photoUri }, 'openai/outputTemplate': photoUri },
         annotations,
       },
-      async (request) => {
+      async (request, extra) => {
         try {
-          const result = attachPhotos(homes, request)
+          const result = attachPhotos(homes, request, ownerFor(extra._meta))
           return {
-            content: [{ type: 'text', text: 'Keep the original photo links and dated gallery link in your reply.' }],
+            content: [
+              { type: 'text', text: 'Keep the original photo links and dated gallery link in your reply.' },
+            ],
             structuredContent: result,
             _meta: { photoCard: { address: result.address, gallery: result.gallery } },
           }
@@ -365,11 +420,94 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
         title: 'Find a nearby outdoor panorama',
         inputSchema: z.object({ id: z.string() }).strict(),
         annotations: { ...annotations, readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-        _meta: { ui: { visibility: ['app'] } },
+        _meta: { ...memory?.optional, ui: { visibility: ['app'] } },
       },
       async ({ id }) => ({ content: [], _meta: { view: await viewFor(id) } }),
     )
-    registerAnalytics(server, homes)
+    registerAnalytics(server, homes, account, memory?.optional)
+    if (config) {
+      const unavailable = {
+        isError: true,
+        content: [
+          {
+            type: 'text' as const,
+            text: memory
+              ? 'Connect your Home Scout account to remember saved homes and confirmed filters by city.'
+              : 'No ChatGPT subject was supplied. This search stays in the current chat.',
+          },
+        ],
+        _meta: memory ? { 'mcp/www_authenticate': [memory.challenge] } : undefined,
+      }
+      server.registerTool(
+        'home_memory',
+        {
+          title: 'Review Home Scout memory',
+          description: demo
+            ? 'Only on explicit request to review remembered filters and saved homes across chats for this demo.'
+            : 'Only on explicit request. When the buyer asks to connect to check saved filters for this search, pass the current guest searchId as continueSearchId. Follow the new search instructions and discard the old ID. Omit continueSearchId only to review all saved homes and remembered filters. Never require sign-in for browsing.',
+          inputSchema: demo
+            ? z.object({}).strict()
+            : z.object({ continueSearchId: z.string().uuid().optional() }).strict(),
+          annotations,
+          _meta: memory?.required,
+        },
+        async (args, extra) => {
+          const buyer = account(extra._meta)
+          if (!buyer) return unavailable
+          const continueSearchId = 'continueSearchId' in args ? args.continueSearchId : undefined
+          if (memory && typeof continueSearchId === 'string') {
+            const fresh = pendingGuestSearch(continueSearchId)
+            if (!fresh)
+              return {
+                isError: true,
+                content: [
+                  {
+                    type: 'text' as const,
+                    text: 'This prompt is no longer available. Start a new search with the current criteria.',
+                  },
+                ],
+              }
+            return respond({ type: 'refine', ...fresh })
+          }
+          const saved = homes
+            .filter((h) => buyer.saved.includes(h.id))
+            .map(({ id, address, city }) => ({ id, address, city }))
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: 'These saved homes and confirmed filters are available across chats. Ask before applying filters.',
+              },
+            ],
+            structuredContent: { areas: buyer.areas, saved },
+          }
+        },
+      )
+      server.registerTool(
+        'forget_area',
+        {
+          title: 'Forget remembered filters for one city',
+          description:
+            'Only when the buyer explicitly asks to forget their remembered filters in a named city. Keeps saved homes and current searches.',
+          inputSchema: z.object({ city: z.enum(coverageCities) }).strict(),
+          annotations: { ...annotations, destructiveHint: true, idempotentHint: true },
+          _meta: memory?.required,
+        },
+        async ({ city }, extra) => {
+          const buyer = account(extra._meta)
+          if (!buyer) return unavailable
+          buyer.commit({ areas: buyer.areas.filter((item) => item.city !== city) })
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: 'Forgot saved filters for ' + city + '. Saved homes and open searches are unchanged.',
+              },
+            ],
+          }
+        },
+      )
+    }
     server.registerTool(
       'research_tennis',
       {

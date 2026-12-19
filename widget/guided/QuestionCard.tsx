@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { Input } from '@openai/apps-sdk-ui/components/Input'
 import { Check, Plus, Undo2, X } from 'lucide-react'
-import { roadRanges, type Action, type Result, type RoadRange } from '../../contract'
+import { roadRanges, type Action, type Criteria, type Result, type RoadRange } from '../../contract'
 import { roadLabel } from '../../search/distance'
 import { answerQuestion, lifestylePreview, type ChatQuestion } from '../../search/questions'
 import { labels } from './BuyerProfile'
@@ -26,12 +26,96 @@ const examples = {
   walkable: 'Nearby place, e.g. tennis court',
 }
 
+function MemoryChoices({ question: q, send }: { question: ChatQuestion; send: Props['send'] }) {
+  const { filters, sameArea } = q.memory!
+  const [editing, setEditing] = useState(false)
+  const [selected, setSelected] = useState(filters)
+  const entries = Object.entries(labels(filters))
+    .filter(([k, value]) => k !== 'maxMiles' && value)
+    .map(([k, value]) => ({
+      key: k as keyof Criteria,
+      label:
+        String(value) +
+        (k === 'near' && filters.maxMiles != null ? ' within ' + filters.maxMiles + ' mi' : ''),
+    }))
+  const fresh = () => send({ type: 'refine', skip: q.key })
+  return (
+    <div className="answer">
+      <div className="between">
+        <h3>{editing ? 'Which filters should we keep?' : q.title}</h3>
+        <Button size="sm" color="primary" variant="ghost" uniform aria-label="Dismiss" onClick={fresh}>
+          <X />
+        </Button>
+      </div>
+      {editing ? (
+        <div className="choices memory-edit">
+          {entries.map(({ key, label }) => {
+            const active = key in selected
+            return (
+              <Button
+                key={key}
+                color="primary"
+                variant={active ? 'solid' : 'outline'}
+                size="md"
+                aria-pressed={active}
+                onClick={() => {
+                  const next = { ...selected }
+                  for (const field of key === 'near' ? (['near', 'maxMiles'] as const) : [key]) {
+                    if (active) delete next[field]
+                    else if (field in filters) Object.assign(next, { [field]: filters[field] })
+                  }
+                  setSelected(next)
+                }}
+              >
+                {active && <Check />}
+                {label}
+              </Button>
+            )
+          })}
+        </div>
+      ) : (
+        <p>
+          {entries.map((e) => e.label).join(' · ')}
+          <br />
+          <span className="muted">{q.detail}</span>
+        </p>
+      )}
+      <div className="choices">
+        <Button
+          color="primary"
+          size="md"
+          disabled={!Object.keys(selected).length}
+          onClick={() => send({ type: 'refine', criteria: selected, skip: 'intro:show' })}
+        >
+          {editing ? 'Apply filters' : sameArea ? 'Restore filters' : 'Use filters'}
+        </Button>
+        <Button
+          color="primary"
+          variant="outline"
+          size="md"
+          onClick={() => {
+            setSelected(filters)
+            setEditing(!editing)
+          }}
+        >
+          {editing ? 'Cancel' : 'Edit filters'}
+        </Button>
+        <Button color="secondary" variant="ghost" size="md" onClick={fresh}>
+          Start fresh
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function Choices({ result, question: q, send, promptChat }: Props & { question: ChatQuestion }) {
   const [chosen, setChosen] = useState<string[]>([])
   const [custom, setCustom] = useState(false)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
   const [range, setRange] = useState<RoadRange>()
+  if (q.kind === 'memory') return <MemoryChoices question={q} send={send} />
+  const starter = q.key.startsWith('intro:')
   const lifestyle = q.kind === 'lifestyle'
   const freeway = chosen.includes('freeway')
   const other = custom && text.trim()
@@ -135,9 +219,17 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
             ))}
           </>
         ) : (
-          q.options.map(({ label }) => (
+          q.options.map(({ label, count }) => (
             <Button size="md" color="primary" variant="outline" key={label} onClick={() => apply([label])}>
+              {starter && q.kind === 'budget' ? 'Up to ' : ''}
               {label}
+              {starter && q.kind === 'beds' ? ' beds' : ''}
+              {starter && count != null && (
+                <span className="muted">
+                  {' '}
+                  · {count.toLocaleString('en-US')} {count === 1 ? 'sale' : 'sales'}
+                </span>
+              )}
             </Button>
           ))
         )}
@@ -155,6 +247,16 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
           >
             <Plus />
             Other
+          </Button>
+        )}
+        {starter && (
+          <Button
+            size="md"
+            color="secondary"
+            variant="ghost"
+            onClick={() => send({ type: 'refine', skip: q.key })}
+          >
+            {q.kind === 'budget' ? 'Not sure' : 'No preference'}
           </Button>
         )}
       </div>
@@ -240,9 +342,10 @@ export function QuestionCard({ result, question, send, promptChat }: Props) {
     'answered:condo': 'Yes, include condos',
     'answered:year': 'Yes, include older homes',
   }
-  const summary = acknowledged
-    ? (replies[reply.skip] ?? 'Dismissed · You can still ask in chat')
-    : changed.join(' · ')
+  const summary =
+    acknowledged && !reply.skip.startsWith('intro:')
+      ? (replies[reply.skip] ?? 'Dismissed · You can still ask in chat')
+      : changed.join(' · ')
   return (
     <section className="chat-question" aria-label="Clarifying question">
       {(summary || prior || !question) && (
@@ -254,13 +357,15 @@ export function QuestionCard({ result, question, send, promptChat }: Props) {
                 {summary}
               </strong>
             )}
-            <span className="muted">
-              {confirmed} {confirmed === 1 ? 'match' : 'matches'}
-              {result.total != null &&
-                confirmed != null &&
-                result.total > confirmed &&
-                ' · ' + (result.total - confirmed) + ' unverified'}
-            </span>
+            {!question?.key.startsWith('intro:') && (
+              <span className="muted">
+                {confirmed} {confirmed === 1 ? 'match' : 'matches'}
+                {result.total != null &&
+                  confirmed != null &&
+                  result.total > confirmed &&
+                  ' · ' + (result.total - confirmed) + ' unverified'}
+              </span>
+            )}
           </span>
           {prior && (
             <Button color="primary" variant="ghost" size="sm" onClick={() => send({ type: 'back' })}>

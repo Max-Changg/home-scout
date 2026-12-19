@@ -7,3 +7,4 @@ dist/
 .DS_Store
 ingestion/street-view-ids.json*
 ingestion/sale-features.local.json
+scout-memory.sqlite*
