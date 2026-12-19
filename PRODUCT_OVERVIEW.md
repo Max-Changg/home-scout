@@ -5,12 +5,12 @@ A buyer can ask ChatGPT for “a quiet neighborhood where I can walk to grocerie
 ## A two-minute walkthrough
 
 1. Ask “Show me Palo Alto homes sold for up to $2 million with 3+ bedrooms within half a mile of a public school.” The snapshot has **43 matches**. Select a numbered pin and ask “How does this home compare with similar sales nearby?”
-2. Save a home. Start a new chat in [demo mode](README.md#optional-cross-chat-memory) and say “I’m looking for houses in Palo Alto.” Try **Edit filters** to remove just the school requirement, or **Restore filters** to return to the 43 sales. Check **Saved** for the same home.
+2. Save a home. Start a new chat in [demo mode](GUIDE.md#optional-cross-chat-memory) and say “I’m looking for houses in Palo Alto.” Try **Edit filters** to remove just the school requirement, or **Restore filters** to return to the 43 sales. Check **Saved** for the same home.
 3. Ask for a quiet, walkable neighborhood. Preview highway distance and nearby groceries or parks. The buyer decides which measures to use.
 
 ## Product decisions
 
-- **Ask one question at a time.** Broad city searches can start with up to two optional questions. Buyers can choose, type, skip or show homes now. [Detailed searches](README.md#open-the-dashboard-in-chatgpt) and direct map requests open the dashboard immediately.
+- **Ask one question at a time.** Broad city searches can start with up to two optional questions. Buyers can choose, type, skip or show homes now. [Detailed searches](GUIDE.md#open-the-dashboard-in-chatgpt) and direct map requests open the dashboard immediately.
 - **Keep one map.** Chat handles questions and changes. The dashboard shows editable filters, previews and comparisons. Numbers link pins to results. Opening a home leaves the shortlist alone.
 - **Keep requirements firm.** Below five confirmed matches, show how many sales a specific change adds. **Make flexible** applies that change. “Go back” restores the prior search and keeps saves.
 - **Use YAML for two jobs.** [Lifestyle phrases](search/lifestyle.yaml) trigger questions. [Analytics definitions](analytics/homes.yaml) guide ChatGPT’s calculation plan. The server validates it and generates constrained SQL. Only one of [120 paired predictions](eval/README.md) changed with YAML, too little to claim a general accuracy gain.
