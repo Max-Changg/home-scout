@@ -1,51 +1,42 @@
 # Home Scout | Product overview
 
-Home Scout helps a buyer explore historical South Bay home sales through conversation. The buyer describes a tradeoff in chat, checks locations and prices on the map, then saves homes to compare. The [demo dataset](ingestion/README.md#scope) contains 11,838 sales across six California cities from January 2025 through June 3, 2026. It cannot tell a buyer which homes are available today.
+A buyer can ask ChatGPT for “a quiet neighborhood where I can walk to groceries” before they know which streets or prices to consider. Home Scout helps them translate that goal into a search, compare past sales and build a shortlist.
 
 ## A two-minute walkthrough
 
-1. Ask for Palo Alto sales up to $2 million with at least three bedrooms within half a mile of a public school. Zoom in to see school names alongside home numbers and sale prices.
-2. Select a home and hover over or focus a school icon. The distance is measured directly between coordinates. School assignment and a safe walking route require separate checks.
-3. Ask chat to add a supermarket and a park within half a mile. Open **Edit filters**, choose the supermarket and change its radius to one mile. Check that the school and park limits stay at half a mile.
-4. Start a fresh search for Palo Alto sales within half a mile of a swimming pool. Inspect the place names. Why do the results cluster around one park?
+1. Ask “Show me Palo Alto homes sold for up to $2 million with 3+ bedrooms within half a mile of a public school.” The snapshot has **43 matches**. Select a numbered pin and ask “How does this home compare with similar sales nearby?”
+2. Save a home. Start a new chat in [demo mode](README.md#optional-cross-chat-memory) and say “I’m looking for houses in Palo Alto.” Try **Edit filters** to remove just the school requirement, or **Restore filters** to return to the 43 sales. Check **Saved** for the same home.
+3. Ask for a quiet, walkable neighborhood. Preview highway distance and nearby groceries or parks. The buyer decides which measures to use.
 
-## Why the pool results cluster
+## Product decisions
 
-The December 2026 snapshot lists a pool at **Rinconada Park**. That is the only pool in this dataset. The search therefore answers “Which sales are near Rinconada Park’s mapped location?” A buyer asking about all pools in Palo Alto could miss homes near facilities outside the sample.
-
-The eight choices share a search interface, but their sources cover different areas.
-
-| Amenity | Evidence in this snapshot | What a buyer still needs to verify |
-| --- | --- | --- |
-| Public schools | 347 school records in the [California public school extract](ingestion/README.md#public-schools) | Attendance boundaries, eligibility and the route to campus |
-| Groceries and parks | Named supermarkets and parks in [OpenStreetMap](ingestion/README.md#rebuild-the-optional-map-layer), plus six Palo Alto park pages | Smaller shops, missing features and the nearest entrance |
-| Tennis and pickleball | Mapped courts and municipal park listings | Public access, reservations and closures. [Additional tennis evidence](ingestion/README.md#palo-alto-tennis-evidence) covers selected Palo Alto parks. |
-| Pools, trails and playgrounds | Only [six City of Palo Alto park pages](ingestion/parks.json). One lists a pool, five list trails and six list playgrounds. | Facilities beyond those parks, exact entrances and whether the amenity is open |
-
-## When a buyer asks for something we can’t verify
-
-Try asking “Can I live within half a mile of a basketball court?” while a search is open. Home Scout has no basketball court inventory. It keeps the previous filters and shortlist, and gives chat the supported options. For example, chat could respond like this.
-
-> I don’t have basketball court data. Your search is unchanged. I can check schools, groceries, parks, pools, trails, playgrounds, tennis or pickleball. Would you like to see parks nearby? I can’t confirm which have a basketball court.
-
-The place pickers show only those eight categories. Chat also accepts exact place names in the data, such as Greer Park. A search for Greer Park measures distance to the park marker. It says nothing about basketball facilities there.
-
-If a buyer asks for both a lower budget and a basketball court in one edit, neither change is applied. Chat can offer to apply the budget separately. This keeps the map from appearing to satisfy a requirement the app cannot check.
-
-## How to interpret a missing match
-
-**Zero confirmed matches** means the search ran with supported criteria and no recorded sale could be verified against all of them. **Unsupported** means the requested category or named place could not be checked. In that case Home Scout returns a coverage message and leaves the existing search alone.
-
-A missing record means **unknown**. A mapped facility outside the requested radius can also leave a home out of the results even if a closer facility is missing from the dataset. Comparing match counts across cities would conflate differences in coverage with differences in neighborhood amenities.
-
-Home Scout stores the nearest sampled place of each kind within roughly three miles for most searches. That keeps the local search small, but the map cannot serve as a directory of every nearby facility. A named destination can be resolved separately. The [ingestion notes](ingestion/README.md) describe the sources, refresh process and licensing.
+- **Ask one question at a time.** Broad city searches can start with up to two optional questions. Buyers can choose, type, skip or show homes now. [Detailed searches](README.md#open-the-dashboard-in-chatgpt) and direct map requests open the dashboard immediately.
+- **Keep one map.** Chat handles questions and changes. The dashboard shows editable filters, previews and comparisons. Numbers link pins to results. Opening a home leaves the shortlist alone.
+- **Keep requirements firm.** Below five confirmed matches, show how many sales a specific change adds. **Make flexible** applies that change. “Go back” restores the prior search and keeps saves.
+- **Use YAML for two jobs.** [Lifestyle phrases](search/lifestyle.yaml) trigger questions. [Analytics definitions](analytics/homes.yaml) guide ChatGPT’s calculation plan. The server validates it and generates constrained SQL. Only one of [120 paired predictions](eval/README.md) changed with YAML, too little to claim a general accuracy gain.
 
 ## What carries over to a new chat
 
-In [demo mode](README.md#optional-cross-chat-memory), the same ChatGPT subject gets one shortlist across chats while the server runs. For a broad search, Home Scout offers to restore, edit or skip filters by city. The buyer’s latest criteria take priority. A different or missing subject starts fresh.
+One shortlist spans cities. Home Scout remembers successful filters by city. It offers only missing criteria that still yield matches, even when borrowing from another city. New instructions take priority. Starting fresh skips the suggestion and keeps saves.
 
-We observed the same [`openai/subject`](https://developers.openai.com/plugins/reference) in three chats across a ChatGPT web app restart and a Home Scout reconnect. Each chat had a different `openai/session`. The subject can change and callers can supply it themselves. Use sample data for the demo. Restarting the Home Scout server clears demo memory.
+In three chats, the [ChatGPT subject](https://developers.openai.com/plugins/reference) stayed the same even after we reopened the web app and reconnected the plugin. Each chat had a different session ID. A separate live test restored all 43 Palo Alto matches and the saved home.
 
-## What to improve next
+Demo subjects are unverified and can change. A new or missing subject starts fresh. Use sample data because callers can supply the identifier. Restarting the Home Scout server clears demo memory.
 
-Measure coverage by city and category against municipal inventories. Start with pools, where one missing facility can change the apparent geography of the whole search. Show the source and coverage limit alongside sparse results so buyers can judge when to check another source.
+## What the data supports
+
+The brief allows off-market homes, so buyers can compare recorded prices without a paid listing feed. The original 45 RealEstateDataset.com ZIP files held 427,677 rows. [Filtering](ingestion/README.md#scope) left **11,838 sales** across six South Bay cities from January 1, 2025 through June 3, 2026. Multiple records can share an address. Current availability and value are unknown.
+
+| Buyer question | Evidence and limits |
+| --- | --- |
+| What did it look like? | [9,598 MLSListings cover links and two archived galleries](ingestion/README.md#listing-photos) provide images for 9,600 sales. Photos may predate the sale, show shared areas or stop loading. |
+| What were the dues? | [Optional local details](ingestion/README.md#local-property-details) include garages and historical HOA fees. Monthly comparisons require a known billing period. Missing dues stay unknown. |
+| Is it near a school or highway? | [347 public school records](ingestion/README.md#public-schools) and [Census road segments](ingestion/README.md#sources-and-reuse) support straight-line distances. Assignment, walking routes and noise remain unverified. |
+| Can I walk to groceries or play tennis? | [OpenStreetMap](ingestion/README.md#rebuild-the-optional-map-layer) covers sampled supermarkets, parks and courts. [City evidence](ingestion/README.md#palo-alto-tennis-evidence) adds detail for selected tennis parks. Check entrances, access and reservations. |
+| Why do pool results cluster? | [Six Palo Alto park pages](ingestion/parks.json) supply one pool at Rinconada Park, five parks with trails and six with playgrounds. Distances use park markers. A missing facility can change the apparent geography of a search. |
+
+**Zero confirmed matches** means we couldn’t verify a sale that met every requirement. **Unsupported** means a check is unavailable. A request for a basketball court and a lower budget leaves the whole search unchanged. Chat can offer the budget change separately. Compare amenity counts cautiously because coverage varies by city.
+
+## What to test next
+
+Watch whether a first-time buyer can explain a match and change one filter without help. Check sparse amenity coverage against municipal inventories. Then test whether buyers want alternatives such as a lower price in a nearby city. Show a real example and ask before changing the search.
