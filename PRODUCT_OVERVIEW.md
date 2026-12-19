@@ -1,4 +1,4 @@
-# Home Scout | Interview guide
+# Home Scout | Product overview
 
 Home Scout helps a buyer explore historical South Bay home sales through conversation. The buyer describes a tradeoff in chat, checks locations and prices on the map, then saves homes to compare. The [demo dataset](ingestion/README.md#scope) contains 11,838 sales across six California cities from January 2025 through June 3, 2026. It cannot tell a buyer which homes are available today.
 
