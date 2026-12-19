@@ -106,6 +106,48 @@ async function immediate(width) {
   await panel.close()
 }
 
+async function amenities(width) {
+  const { page, frame, button, close } = await mount(width, 'home_dashboard', {
+    criteria: {
+      cities: ['Palo Alto'], minBeds: 3, maxPrice: 2e6,
+      proximity: ['school', 'supermarket', 'park'].map((near) => ({ near, maxMiles: 0.45 })),
+    },
+  })
+  await button('Hide places').waitFor()
+  const pins = frame.locator('.place-pin')
+  const colors = new Set()
+  for (const icon of ['graduation-cap', 'shopping-basket', 'trees']) {
+    const pin = frame.locator('.place-pin:visible:has(.lucide-' + icon + ')').first()
+    colors.add(await pin.evaluate((el) => getComputedStyle(el).color))
+    assert.match(await pin.getAttribute('href'), /^https:\/\//)
+  }
+  assert.equal(colors.size, 3)
+  const names = frame.locator('.place-pin[data-name] .place-name:visible')
+  if (width === 390) {
+    assert.equal(await names.count(), 0)
+    await button('Zoom in').click()
+  }
+  await names.first().waitFor()
+  await button('Fit homes on map').click()
+  await button('Hide places').click()
+  await pins.first().waitFor({ state: 'detached' })
+  await button('Show places').click()
+  await frame.locator('.home-pin').filter({ hasText: /^4$/ }).press('Enter')
+  await page.waitForFunction(() => window.context?.selected?.number === 4)
+  const store = frame.locator('.place-pin:visible[aria-label*="Grocery Outlet"]').first()
+  if (width === 390) await store.focus()
+  else await store.hover()
+  const tip = await store.evaluate((el) => getComputedStyle(el, '::after').content)
+  assert.match(tip, /Grocery Outlet · 0.23 mi from #4 \(straight line\)/)
+  await button('Open home').click()
+  await frame.locator('.place-letter').first().waitFor()
+  assert.deepEqual(
+    await frame.locator('.place-letter').allTextContents(),
+    await frame.locator('.place-index').allTextContents(),
+  )
+  await close()
+}
+
 async function markers(width) {
   const { page, button, frame, context, close } = await mount(width, 'home_dashboard', { criteria })
   const pins = frame.locator('.home-pin')
@@ -495,6 +537,7 @@ try {
     await lifestyle(width)
     console.log('Pass', width, 'lifestyle previews, combined filters, undo and custom chat')
     await individualPin(width)
+    await amenities(width)
     await markers(width)
     console.log('Pass', width, 'stable map targets, exact property preview and unavailable imagery')
     await immediate(width)

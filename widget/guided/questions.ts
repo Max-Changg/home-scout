@@ -1,3 +1,4 @@
+import { amenityChoices, amenityFor } from '../amenities'
 import { numericAnswer } from '../../search/questions'
 import { roadRanges, type Action, type Criteria, type Result } from '../../contract'
 import { roadLabel } from '../../search/distance'
@@ -71,7 +72,7 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       key: 'proximity',
       field: 'Nearby places',
       title: 'What would you like to live near?',
-      choices: ['park', 'tennis', 'pickleball', 'supermarket'],
+      choices: amenityChoices,
       kind: 'multi',
     },
     {
@@ -151,7 +152,7 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       key: 'near',
       field: 'Destination',
       title: 'What should be close by?',
-      choices: ['school', 'Park', 'Tennis', 'Pickleball', 'Supermarket'],
+      choices: amenityChoices,
       kind: 'single',
       editOnly: true,
     },
@@ -175,7 +176,7 @@ export function nextPrompt(result: Result) {
 }
 
 export function label(key: keyof Criteria, value: string | number) {
-  if (key === 'near' && value === 'school') return 'School'
+  if (key === 'near' || key === 'proximity') return amenityFor(String(value))?.label ?? String(value)
   if (key === 'weights') return priorityLabels[value] ?? String(value)
   if (key === 'maxPrice')
     return (
@@ -192,12 +193,6 @@ export function label(key: keyof Criteria, value: string | number) {
     return range ? roadLabel(range) : value + '+ mi'
   }
   if (key === 'maxMiles') return value + ' mi'
-  if (key === 'proximity')
-    return value === 'supermarket'
-      ? 'Groceries'
-      : value === 'park'
-        ? 'Parks'
-        : String(value).charAt(0).toUpperCase() + String(value).slice(1)
   return String(value)
 }
 

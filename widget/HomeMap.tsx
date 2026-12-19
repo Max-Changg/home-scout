@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Map as MapLibre, Marker, LngLatBounds, NavigationControl } from 'maplibre-gl'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { LocateFixed } from 'lucide-react'
 import { destinationsFor, matchingPlaces } from './places'
+import { placePin, layoutPlaces } from './PlacePins'
 import './map.css'
 import type { Action, Bounds, Criteria, Match, Result, SearchState } from '../contract'
 
@@ -95,8 +96,8 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
   // The dashboard preview shares the results camera. Only a full property needs its own map.
   const preview = dashboard && !state.activeTab && state.mode === 'results' && !!result?.extent
   const selected = preview ? undefined : result?.selected ?? rows.find((row) => row.home.id === state.selected)
-  const around = selected ? [selected] : rows
-  const destinations = destinationsFor(criteria, state.preferences)
+  const around = useMemo(() => selected ? [selected] : rows, [selected, rows])
+  const destinations = useMemo(() => destinationsFor(criteria, state.preferences), [criteria, state.preferences])
   const near = destinations.join(' · ')
   const overview = !selected && state.mode === 'results' && result?.extent ? result : undefined
   const mapped = overview
@@ -106,8 +107,17 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
   const showPlaces =
     placeToggle?.layer === layer ? placeToggle.show : !!(selected || (near && rows.length === result?.total))
   const anchor = criteria.anchor ?? state.preferences.anchor
-  const places = new Map(
-    around.flatMap(({ home }) => matchingPlaces(home, destinations)).map((place) => [place.source, place]),
+  const places = useMemo(() => {
+    const matches = around.flatMap(({ home }) => matchingPlaces(home, destinations))
+    return [...new Map(matches.map((place) => [place.source, place])).values()]
+  }, [around, destinations])
+  const canShowPlaces = places.length > 0 && (!overview || rows.length === result?.total)
+  const focus = selected ?? result?.selected
+  const placePins = useMemo(
+    () => showPlaces && canShowPlaces
+      ? places.map((place, i) => placePin(place, destinations, focus, selected ? placeLabel(i) : undefined))
+      : [],
+    [places, destinations, showPlaces, canShowPlaces, focus, selected],
   )
 
   useEffect(() => {
@@ -151,7 +161,7 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
   } else for (const { home } of around) bounds.extend([home.lng, home.lat])
   if (anchor) bounds.extend([anchor.lng, anchor.lat])
   if (showPlaces && (selected || (near && rows.length === result?.total))) {
-    for (const place of places.values()) bounds.extend([place.lng, place.lat])
+    for (const place of places) bounds.extend([place.lng, place.lat])
   }
   const boundsKey = bounds.toString()
   type Camera = { key: string; center: [number, number]; zoom: number; viewport?: Bounds }
@@ -211,30 +221,14 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
     const map = instance.current
     if (!map) return
     const markers: Marker[] = []
-    const numbered: Marker[] = []
     function add(element: HTMLElement, point: { lng: number; lat: number }) {
-      markers.push(
-        new Marker({ element, offset: element.dataset.status === 'selected' ? [0, -21] : [0, 0] })
-          .setLngLat(point)
-          .addTo(map!),
-      )
+      const marker = new Marker({ element, offset: element.dataset.status === 'selected' ? [0, -21] : [0, 0] })
+        .setLngLat(point)
+        .addTo(map!)
+      markers.push(marker)
+      return marker
     }
-    if (showPlaces && (!overview || rows.length === result?.total)) {
-      let index = 0
-      for (const place of places.values()) {
-        const pin = document.createElement('a')
-        pin.className = 'place-pin'
-        pin.title = place.name
-        pin.href = place.source
-        pin.target = '_blank'
-        pin.rel = 'noopener noreferrer'
-        pin.textContent = selected ? placeLabel(index++) : ''
-        if (!selected) pin.classList.add('dot')
-        pin.setAttribute('aria-label', place.name)
-        add(pin, place)
-        if (selected) numbered.push(markers.at(-1)!)
-      }
-    }
+    const nearby = placePins.map(({ pin, place }) => add(pin, place))
     if (anchor) {
       const pin = document.createElement('span')
       pin.className = 'anchor-pin'
@@ -296,9 +290,12 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
       return { match, pin }
     })
     function declutter() {
-      if (!selected) {
-        const labels: { pin?: HTMLElement; x: number; y: number; half: number }[] = []
-        const { clientWidth: w, clientHeight: h } = map!.getContainer()
+      const labels: { pin?: HTMLElement; x: number; y: number; half: number }[] = []
+      const { clientWidth: w, clientHeight: h } = map!.getContainer()
+      if (selected) {
+        const center = map!.project(selected.home)
+        labels.push({ x: center.x, y: center.y - 21, half: 42 })
+      } else {
         const visible: { pin: HTMLElement; x: number; y: number; half: number }[] = []
         for (const { match, pin } of pins) {
           const { x, y } = map!.project(match.home)
@@ -329,30 +326,8 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
           pin.toggleAttribute('data-edge', atEdge)
           if (fits) labels.push({ x: center, y, half: priceHalf })
         }
-        return
       }
-      // Keep each numbered label tied to the actual place when two schools are close together.
-      const center = map!.project(selected.home)
-      const placed: { x: number; y: number }[] = []
-      for (const marker of numbered) {
-        const point = map!.project(marker.getLngLat())
-        let { x, y } = point
-        let shift = 0
-        while (
-          (Math.abs(center.x - x) < 54 && Math.abs(center.y - 21 - y) < 28) ||
-          placed.some((p) => Math.abs(p.x - x) < 26 && Math.abs(p.y - y) < 26)
-        ) {
-          const distance = 26 * (1 + Math.floor(shift / 4))
-          const angle = (shift++ * Math.PI) / 2
-          x = point.x + Math.round(Math.sin(angle) * distance)
-          y = point.y + Math.round(Math.cos(angle) * distance)
-        }
-        placed.push({ x, y })
-        marker.setOffset([x - point.x, y - point.y])
-        const style = marker.getElement().style
-        style.setProperty('--leader-angle', Math.atan2(point.y - y, point.x - x) + 'rad')
-        style.setProperty('--leader-length', Math.max(0, Math.hypot(point.x - x, point.y - y) - 12) + 'px')
-      }
+      layoutPlaces(map!, nearby, labels, !!selected)
     }
     declutter()
     map.on('moveend', declutter)
@@ -360,7 +335,7 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
       map.off('moveend', declutter)
       markers.forEach((marker) => marker.remove())
     }
-  }, [rows, state, select, showPlaces, near, anchor, viewport])
+  }, [rows, state, select, placePins, anchor, viewport])
 
   const mapView = (
     <div className="map-shell" data-dense={mapped.length > 24}>
@@ -369,6 +344,7 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
           Homes {mapped[0].number}–{mapped.at(-1)?.number} of {overview.total?.toLocaleString('en-US')}
         </span>
       )}
+      {placePins.map(({ content }) => content)}
       <div ref={container} className="map-canvas" />
       {viewport && overview && (
         <button
@@ -402,7 +378,7 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
           >
             <LocateFixed />
           </Button>
-          {places.size > 0 && (!overview || rows.length === result?.total) && (
+          {canShowPlaces && (
             <Button
               color="primary"
               variant="ghost"
@@ -410,8 +386,7 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
               aria-pressed={showPlaces}
               onClick={() => setPlaceToggle({ layer, show: !showPlaces })}
             >
-              <span className="place-key" />
-              <span className="chip-label">{near || 'Nearby'}</span>
+              {showPlaces ? 'Hide places' : 'Show places'}
             </Button>
           )}
         </div>

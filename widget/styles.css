@@ -71,9 +71,6 @@
 .place-pin {
   max-width: 150px;
 }
-.map-tools .chip-label {
-  max-width: min(130px, 25vw);
-}
 .notice {
   margin-bottom: 10px;
   padding-left: 10px;
@@ -111,15 +108,6 @@
   background: var(--gray-0);
   box-shadow: 0 1px 6px #0002;
   text-transform: capitalize;
-}
-.map-tools button[aria-pressed='false'] .place-key {
-  background: #888;
-}
-.place-key {
-  background: #097760;
-  border-radius: 50%;
-  width: 9px;
-  height: 9px;
 }
 .map-canvas .maplibregl-ctrl-group {
   border-radius: 24px;
@@ -261,35 +249,32 @@
 .scout .map-shell[data-dense='true'] {
   min-height: 356px;
 }
-.place-pin,
 .anchor-pin {
-  background: #097760;
   color: white;
   font-size: 11px;
-  padding: 6px;
   border: 1.5px solid white;
   z-index: 1;
 }
-.place-pin,
-.place-index {
+.place-index,
+.place-letter {
   background: #097760;
   color: white;
-  font-size: 12px;
   font-weight: 600;
   display: grid;
   place-items: center;
-  padding: 0;
-  width: 24px;
-  height: 24px;
   border-radius: 50%;
   flex-shrink: 0;
 }
-.place-pin.dot {
-  width: 11px;
-  height: 11px;
-  border: 1px solid white;
+.place-pin {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  z-index: 1;
+  box-shadow: 0 1px 4px #14242e42, 0 0 0 1px #0001;
 }
-.place-pin:not(.dot)::before {
+.place-pin::before {
   content: '';
   position: absolute;
   height: 1px;
@@ -297,8 +282,63 @@
   left: 50%;
   transform-origin: left;
   transform: rotate(var(--leader-angle, 0rad)) translateX(12px);
-  background: #097760;
+  background: currentColor;
   pointer-events: none;
+}
+.place-letter {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  font-size: 10px;
+  min-width: 14px;
+  height: 14px;
+}
+.place-name {
+  position: absolute;
+  visibility: hidden;
+  top: 26px;
+  width: max-content;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 16px;
+  text-shadow: 0 0 2px white, 0 0 3px white, 0 0 4px white, 0 1px 3px white;
+  pointer-events: none;
+}
+[data-theme='dark'] .place-name {
+  background: #fffffff2;
+  border-radius: 5px;
+  padding: 0 4px;
+  text-shadow: none;
+}
+.place-pin[data-name]:not(:hover, :focus-visible) .place-name {
+  visibility: visible;
+}
+.place-pin:is(:hover, :focus-visible) {
+  z-index: 7;
+  outline: 2px solid currentColor;
+}
+.place-pin:is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 30px;
+  width: max-content;
+  max-width: var(--tip-width);
+  transform: translateX(var(--tip-offset));
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: white;
+  color: #212a32;
+  box-shadow: 0 1px 6px #0002;
+  font: 600 12px/1.4 var(--font-sans);
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+}
+.place-pin[data-below]::after {
+  bottom: auto;
+  top: 30px;
 }
 .place-index {
   width: 18px;

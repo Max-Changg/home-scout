@@ -438,6 +438,14 @@
   flex-wrap: wrap;
   overflow: visible;
 }
+.active-filters .dash-pill {
+  max-width: 100%;
+}
+.active-filters .dash-pill button:first-child {
+  flex-shrink: 1;
+  min-width: 0;
+  white-space: normal;
+}
 .active-filters button {
   min-height: 34px;
   padding: 7px 11px;

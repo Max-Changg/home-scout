@@ -30,6 +30,15 @@ try {
     await button('Remove 3+ beds').waitFor()
     await prompt.getByText('Which cities are you open to?').waitFor()
     await button('Skip').click()
+    const places = ['Schools', 'Groceries', 'Parks', 'Pools', 'Trails', 'Playgrounds', 'Tennis', 'Pickleball']
+    for (const name of places) {
+      const option = prompt.getByRole('button', { name, exact: true })
+      await option.locator('svg').waitFor()
+      await option.click()
+      assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    }
+    await noOverflow()
+    for (const name of places) await prompt.getByRole('button', { name, exact: true }).click()
     await button('Tennis').click()
     await button('Groceries').click()
     await button('Apply').click()
