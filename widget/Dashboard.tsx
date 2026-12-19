@@ -37,7 +37,6 @@ type Props = {
   details: ReactNode
   list: ReactNode
   comparison: ReactNode
-  undoHide: ReactNode
   footer: ReactNode
 }
 type Field = keyof Criteria | 'all'
@@ -74,8 +73,7 @@ function Profile({ result, send, edit }: Pick<Props, 'result' | 'send'> & { edit
           </Button>
         </div>
         <p className="subtle">
-          {state.viewed.length} viewed · {state.saved.length} saved · {state.dismissed.length} hidden in this
-          search
+          {state.viewed.length} viewed · {state.saved.length} saved in this search
         </p>
         <div className="profile-fields">
           {displayFields.map(([key, title, Icon]) => {
@@ -248,7 +246,6 @@ export default function Dashboard({
   details,
   list,
   comparison,
-  undoHide,
   footer,
 }: Props) {
   const { state, criteria, saved } = result
@@ -457,7 +454,6 @@ export default function Dashboard({
                     {list}
                     {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
                     {!savedMode && <AreaOverview result={result} send={send} />}
-                    {undoHide}
                   </>
                 )}
               </div>

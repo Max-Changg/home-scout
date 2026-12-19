@@ -135,8 +135,8 @@ describe('Revising a search over multiple turns', () => {
       { type: 'compare', scope: 'saved' },
       { type: 'back' },
       { type: 'refine', criteria: { maxPrice: 2_000_000 } },
-      { type: 'dismiss', id: 'ash' },
-      { type: 'restore', id: 'ash' },
+      { type: 'unsave', id: 'ash' },
+      { type: 'save', id: 'ash' },
       { type: 'refine', preferences: { near: 'tennis' } },
       { type: 'select', id: 'oak' },
       { type: 'save', id: 'oak' },
@@ -344,29 +344,13 @@ describe('Learning only with confirmation', () => {
     expect(result.suggestions?.some((s) => s.action.preferences?.cities)).toBe(false)
     expect(result.state.preferences.cities).toEqual(['Mountain View'])
   })
-  it('keeps a volunteered reason until undo and offers a freeway preference', () => {
-    const result = run({ type: 'dismiss', id: 'oak', reason: 'Too close to freeway' })
-    expect(result.state.dismissalReasons?.oak).toBe('Too close to freeway')
-    expect(result.suggestions?.[0].action.preferences?.minFreewayMiles).toBeGreaterThan(0.25)
-    expect(result.state.preferences).toEqual({})
-    const restored = search(homes, result.state, { type: 'restore', id: 'oak' })
-    expect(restored.state.dismissalReasons?.oak).toBeUndefined()
-    expect(restored.suggestions).toEqual([])
-  })
-  it('suggests more space after an explicit size concern and forgets it on re-save', () => {
-    const result = run({ type: 'dismiss', id: 'pine', reason: 'Too small' })
-    expect(result.suggestions?.[0].action.preferences?.minSqft).toBeGreaterThan(1050)
-    const saved = search(homes, result.state, { type: 'save', id: 'pine' })
-    expect(saved.state.dismissalReasons?.pine).toBeUndefined()
-  })
-  it('keeps a skipped price suggestion hidden after a later refinement', () => {
-    const result = run({ type: 'dismiss', id: 'ash', reason: 'Too expensive' })
-    const label = result.suggestions?.[0].label
-    expect(result.suggestions?.[0].action.preferences?.maxPrice).toBeLessThan(2_150_000)
+  it('keeps a skipped home type suggestion hidden after a later refinement', () => {
+    const result = run({ type: 'save', id: 'oak' }, { type: 'save', id: 'elm' })
+    const label = result.suggestions!.find((s) => s.action.preferences?.keywords)!.label
     const skipped = search(homes, result.state, { type: 'refine', skip: label })
     const updated = search(homes, skipped.state, { type: 'refine', criteria: { minBeds: 2 } })
     expect(updated.state.skipped).toContain(label)
-    expect(updated.suggestions).toEqual([])
+    expect(updated.suggestions?.map((s) => s.label)).not.toContain(label)
   })
   it('skips a question without cancelling the current temporary budget', () => {
     const result = run(
@@ -378,14 +362,6 @@ describe('Learning only with confirmation', () => {
     expect(result.state.skipped).toEqual(['minBeds'])
     expect(result.criteria.maxPrice).toBe(2e6)
     expect(search(homes, result.state, { type: 'back' }).criteria.maxPrice).toBe(1_800_000)
-  })
-  it('keeps unrecognized dismissal text without manufacturing a criterion', () => {
-    const result = run({ type: 'dismiss', id: 'ash', reason: 'The fireplace looks strange' })
-    expect(result.suggestions).toEqual([])
-    expect(result.state.dismissalReasons?.ash).toBe('The fireplace looks strange')
-    const reset = search(homes, result.state, { type: 'reset' })
-    expect(reset.state.dismissalReasons).toBeUndefined()
-    expect(reset.state.dismissed).toEqual([])
   })
 })
 

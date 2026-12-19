@@ -85,8 +85,6 @@ export const input = z
       'comps',
       'save',
       'unsave',
-      'dismiss',
-      'restore',
       'compare',
       'saved',
       'results',
@@ -101,7 +99,6 @@ export const input = z
       .optional()
       .describe('Zero-based page offset. Use multiples of 12 with results.'),
     historyRevision: z.number().int().positive().optional(),
-    reason: text.optional().describe('Optional reason volunteered when hiding a home'),
     resumeSaved: z
       .array(text)
       .max(500)
@@ -156,7 +153,6 @@ function evaluate(homes: Home[], command: Command) {
       revision &&
       revision < last.state.revision &&
       action.id &&
-      !last.state.dismissed.includes(action.id) &&
       (action.type === 'save' ||
         (action.type === 'select' && last.state.mode !== 'compare' && !last.state.activeTab))
     )
@@ -179,7 +175,7 @@ function evaluate(homes: Home[], command: Command) {
   if (action.ids && new Set(action.ids).size !== action.ids.length) throw Error('Choose distinct homes.')
   if (
     (action.type !== 'select' || action.id) &&
-    ['select', 'open', 'close', 'save', 'unsave', 'dismiss', 'restore'].includes(action.type) &&
+    ['select', 'open', 'close', 'save', 'unsave'].includes(action.type) &&
     !homes.some((h) => h.id === action.id)
   )
     throw Error('Choose a valid home ID from the current inventory.')

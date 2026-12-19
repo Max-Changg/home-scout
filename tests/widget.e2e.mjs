@@ -65,9 +65,10 @@ try {
       .first()
       .locator('.summary')
       .click()
-    await button('Hide home').click()
-    await button('Undo hide').click()
-    await button('Undo hide').waitFor({ state: 'detached' })
+    await page.getByRole('link', { name: 'Property source' }).waitFor()
+    assert.equal(await button('Hide home').count(), 0)
+    assert.equal(await page.getByLabel('Reason for hiding').count(), 0)
+    await button('Back to homes').click()
     await button('Saved 2').click()
     await page.getByRole('heading', { name: 'Saved homes' }).waitFor()
     assert.equal(await page.locator('.summary').count(), 2)
@@ -84,7 +85,7 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
     console.log(
-      'Pass · ' + width + 'px · map selection, saves, comparison, fullscreen, dismiss, undo and restart',
+      'Pass · ' + width + 'px · map selection, saves, comparison, fullscreen, property details and restart',
     )
   }
 } finally {

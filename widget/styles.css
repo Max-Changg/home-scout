@@ -445,7 +445,6 @@ footer {
   margin-top: 14px;
   border-top: 1px solid var(--line);
   padding-top: 12px;
-  flex-wrap: wrap;
 }
 .placeholder {
   padding: 20px;
@@ -661,16 +660,6 @@ footer {
   padding: 12px;
   border-radius: 12px;
   background: var(--soft);
-}
-.hide-reason {
-  flex: 1;
-  min-width: 120px;
-  font-size: 14px;
-  padding: 8px 0;
-  max-width: 155px;
-}
-.actions .choices {
-  gap: 12px;
 }
 .pagination {
   margin-top: 14px;

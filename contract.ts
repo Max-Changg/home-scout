@@ -84,10 +84,7 @@ export type SearchState = {
   inferred: string[]
   saved: string[]
   viewed: string[]
-  dismissed: string[]
-  dismissalReasons?: Record<string, string>
   skipped?: string[]
-  dismissedSaved?: string[]
   selected?: string
   open: string[]
   activeTab?: string
@@ -108,8 +105,6 @@ export type Action = {
     | 'comps'
     | 'save'
     | 'unsave'
-    | 'dismiss'
-    | 'restore'
     | 'compare'
     | 'saved'
     | 'results'
@@ -120,7 +115,6 @@ export type Action = {
   scope?: ComparisonScope
   ids?: string[]
   historyRevision?: number
-  reason?: string
   resumeSaved?: string[]
   skip?: string
   offset?: number

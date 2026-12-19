@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { act } from '../session'
+import { act, input } from '../session'
 import type { Home } from '../contract'
 const homes: Home[] = ['a', 'b'].map((id, i) => ({
   id,
@@ -22,7 +22,7 @@ test('isolate searches, reject stale cards and restore the shortlist after explo
   const { searchId } = first
   const saved = act(homes, { searchId, revision: first.result.state.revision, type: 'save', id: 'a' })
   expect(() =>
-    act(homes, { searchId, revision: first.result.state.revision, type: 'dismiss', id: 'a' }),
+    act(homes, { searchId, revision: first.result.state.revision, type: 'unsave', id: 'a' }),
   ).toThrow(/changed/)
   const preview = act(homes, {
     searchId,
@@ -84,11 +84,9 @@ test('history bounded and cleared by reset', () => {
   expect(r.result.state.revision).toBe(21)
   expect(act(homes, { searchId, revision: 21, type: 'reset' }).result.state.history).toBeUndefined()
 })
-test('a stale save never un-hides a home dismissed in a newer widget', () => {
-  const { searchId } = act(homes, { type: 'results' })
-  act(homes, { searchId, revision: 1, type: 'dismiss', id: 'a' })
-  expect(() => act(homes, { searchId, revision: 1, type: 'save', id: 'a' })).toThrow(/changed/)
-  expect(act(homes, { searchId, type: 'sync' }).result.state.dismissed).toEqual(['a'])
+test('home actions reject hide and undo hide', () => {
+  for (const type of ['dismiss', 'restore'])
+    expect(input.safeParse({ type, id: 'a' }).success).toBe(false)
 })
 test('a stale selection outside the latest search syncs instead of disappearing', () => {
   const { searchId } = act(homes, { type: 'results' })
@@ -97,7 +95,7 @@ test('a stale selection outside the latest search syncs instead of disappearing'
   expect(act(homes, { searchId, type: 'sync' }).result.state.viewed).toEqual([])
 })
 
-test('concrete changes keep the other filters, omit hidden sales, and can be undone', () => {
+test('concrete changes keep the other filters and can be undone', () => {
   const inventory = [
     { ...homes[0], beds: 4 },
     { ...homes[1], beds: 4, price: 1520000 },
@@ -106,14 +104,13 @@ test('concrete changes keep the other filters, omit hidden sales, and can be und
     { ...homes[0], id: 'e', beds: 3, price: 1600000 },
     { ...homes[0], id: 'f', beds: 4, city: 'Sunnyvale' },
     { ...homes[0], id: 'g', beds: null },
-    { ...homes[0], id: 'h', beds: 3 },
     // A farther city with more matching sales should not outrank a closer one.
     { ...homes[0], id: 'i', city: 'San Jose', lat: 37.35, beds: 4 },
     { ...homes[0], id: 'j', city: 'San Jose', lat: 37.36, beds: 4 },
   ]
   const criteria = { cities: ['Palo Alto'], minBeds: 4, maxPrice: 1500000 }
   const { searchId } = act(inventory, { type: 'refine', criteria, resumeSaved: ['a'] })
-  const start = act(inventory, { type: 'dismiss', id: 'h', searchId, revision: 1 }).result
+  const start = act(inventory, { type: 'sync', searchId }).result
   expect(start.confirmed).toBe(1)
   expect(start.criteria).toEqual(criteria)
   expect(start.alternatives.map((o) => o.action.criteria)).toEqual(

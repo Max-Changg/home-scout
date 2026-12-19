@@ -8,7 +8,6 @@ import {
   ArrowRotateCcw,
   Compare,
   ExternalLink,
-  EyeOff,
   Heart,
   HeartFilled,
   Expand,
@@ -180,7 +179,6 @@ function Details({
   const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
   const recommendation = result.recommendations?.find((item) => item.id === home.id)
   const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
-  const [reason, setReason] = useState('')
   const expanded = dashboard && !!result.state.activeTab
   const preview = dashboard && !expanded
   return (
@@ -273,31 +271,10 @@ function Details({
             </ul>
           </>
         )}
-        <div className="between actions">
-          <div className="choices">
-            <a href={home.source} target="_blank" rel="noreferrer">
-              Property source <ExternalLink />
-            </a>
-          </div>
-          <div className="choices">
-            <input
-              className="hide-reason"
-              value={reason}
-              maxLength={150}
-              placeholder="Why hide? (optional)"
-              aria-label="Reason for hiding"
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <Button
-              size="lg"
-              color="primary"
-              variant="outline"
-              onClick={() => send({ type: 'dismiss', id: home.id, reason: reason.trim() || undefined })}
-            >
-              <EyeOff />
-              Hide home
-            </Button>
-          </div>
+        <div className="actions">
+          <a href={home.source} target="_blank" rel="noreferrer">
+            Property source <ExternalLink />
+          </a>
         </div>
       </div>
     </article>
@@ -521,20 +498,6 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
       )}
     </>
   )
-  const undoHide = (
-    <>
-      {state.dismissed.length > 0 && (
-        <Button
-          color="primary"
-          variant="ghost"
-          onClick={() => send({ type: 'restore', id: state.dismissed.at(-1) })}
-        >
-          <ArrowRotateCcw />
-          Undo hide
-        </Button>
-      )}
-    </>
-  )
   if (fullscreen)
     return (
       <Dashboard
@@ -545,7 +508,6 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
         map={selected || rows.length ? map : null}
         details={details}
         list={list}
-        undoHide={undoHide}
         comparison={<Comparison result={result} send={send} />}
         footer={footer}
       />
@@ -631,8 +593,7 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
         <details className="memory">
           <summary>Search memory</summary>
           <p className="muted">
-            This search only · {state.viewed.length} viewed · {state.dismissed.length} hidden ·{' '}
-            {state.saved.length} saved
+            This search only · {state.viewed.length} viewed · {state.saved.length} saved
           </p>
           {!!state.history?.length && <h3>Previous searches</h3>}
           {state.history?.map((h) => {
@@ -698,7 +659,6 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
                 {list}
               </>
             )}
-            {undoHide}
           </section>
         </div>
       )}

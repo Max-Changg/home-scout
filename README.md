@@ -76,7 +76,7 @@ The price suggestion rounds the next qualifying sale up to a $50,000 step. It sa
 
 - Start broad. Look for one map in the dashboard. Try a custom budget and dismiss a question. Ask for tennis and groceries together.
 - Pick the second result and ask “How does this one compare with sales nearby?” Verify that the address follows the selection and each comparison links to a recorded sale. Sparse results should explain missing evidence.
-- Hide a home with a reason. Check any suggested preference before applying it. Ask for similar sales, pan the map, search this area, then go back. Verify the original filters and saves.
+- Ask for similar sales, pan the map, search this area, then go back. Verify the original filters and saves.
 - Try a search outside coverage and a question about walking time. Neither should produce invented results.
 
 The tool returns a page of 12 detailed rows plus any selected home, with totals and confirmed counts for the whole search. The map shows up to four consecutive pages at once (48 homes). Numbers follow the current search order, continue across pages and can change after filtering or sorting. A saved home outside the search gets an S prefix. Lines connect displaced labels to their recorded coordinates. City medians use confirmed matches only. Comparable sales use the same home type, at most 25% difference in square footage, at most one bedroom and one bathroom difference, within three miles and up to 365 days before the reference sale. These are historical comparisons, not appraisals.
@@ -108,7 +108,7 @@ Historical sales © [RealEstateDataset.com](https://realestatedataset.com), filt
 
 ### Returning to a search
 
-Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. When a chat update arrives during a dashboard edit, Home Scout checks for a conflict before retrying. A conflicting edit leaves the newer search in place. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
+Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. When a chat update arrives during a dashboard edit, Home Scout checks for a conflict before retrying. A conflicting edit leaves the newer search in place. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
 
 ### Flexible searches
 
