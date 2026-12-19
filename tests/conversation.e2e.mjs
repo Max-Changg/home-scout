@@ -627,7 +627,7 @@ async function properties(width) {
   const panel = await mount(width, 'home_dashboard', { criteria })
   const { frame, button, context, page } = panel
   await frame.getByText(/43 matching sales/).waitFor()
-  await button('Next').click()
+  await frame.locator('.pagination').scrollIntoViewIfNeeded()
   await page.waitForFunction(() => window.context?.offset === 12)
   const { searchId, top } = await context()
   const [first, second] = top.filter((home) => home.price > 1.5e6)

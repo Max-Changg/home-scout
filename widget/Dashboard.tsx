@@ -77,7 +77,7 @@ export default function Dashboard({
   }
   const results = useRef<HTMLDivElement>(null)
   const position = useRef(0)
-  const storageKey = 'scout-scroll-' + searchId + '-' + result.offset
+  const storageKey = 'scout-scroll-' + searchId + '-' + (state.history?.[0]?.revision ?? 'initial') + (state.temporary ? '-preview' : '')
   useLayoutEffect(() => {
     const pane = results.current
     if (pane && state.selected) {
@@ -208,7 +208,7 @@ export default function Dashboard({
             <div
               ref={results}
               className="dash-results"
-              key={tab + String(result.offset) + String(state.selected)}
+              key={tab + storageKey + String(state.selected)}
             >
               {details || (
                 <>
@@ -226,9 +226,9 @@ export default function Dashboard({
                   {!result.total && !savedMode && (
                     <p className="subtle">Try another filter or widen the search area.</p>
                   )}
-                  {list}
-                  {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
                   {!savedMode && <AreaOverview result={result} send={send} />}
+                  {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
+                  {list}
                 </>
               )}
             </div>

@@ -279,6 +279,7 @@ describe('Reviewing recommendations and area trends', () => {
       medianPrice: 1_875_000,
       medianSqft: 1675,
       medianPricePerSqft: (1950000 / 1700 + 1800000 / 1650) / 2,
+      averagePricePerSqft: (1950000 / 1700 + 1800000 / 1650) / 2,
       medianFreewayMiles: 0.775,
       amenities: [],
     })

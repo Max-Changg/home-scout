@@ -2,7 +2,7 @@ import { hoaLabel } from '../search/hoa'
 import { PropertyDetails } from './PropertyDetails'
 import { coverageNote, outsideCoverage } from '../coverage'
 import './styles.css'
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { StreetView, type LoadView } from './StreetView'
 import {
@@ -26,6 +26,9 @@ import { Research } from './guided/Research'
 import { AreaOverview, Tradeoffs, MoreMatches, flexibleChanges } from './guided/Decisions'
 
 type Props = {
+  loaded: Match[]
+  busy: boolean
+  autoLoad: boolean
   searchId?: string
   result: Result
   send: (action: Action) => void
@@ -386,7 +389,42 @@ function Details({
   )
 }
 
+function MoreHomes({ start, length, total, busy, autoLoad, send }: Pick<Props, 'busy' | 'autoLoad' | 'send'> & {
+  start: number
+  length: number
+  total: number
+}) {
+  const end = start + length
+  const marker = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!marker.current || busy || !autoLoad || length >= 36 || end >= total) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect()
+        send({ type: 'results', offset: end })
+      }
+    }, { rootMargin: '0px 0px 180px' })
+    observer.observe(marker.current)
+    return () => observer.disconnect()
+  }, [busy, autoLoad, length, end, total, send])
+  return (
+    <div ref={marker} className="between pagination">
+      <span aria-live="polite">
+        {start > 0 && (start + 1).toLocaleString() + '–'}{end.toLocaleString()} of {total.toLocaleString()} homes
+      </span>
+      {end < total && (
+        <Button color="primary" variant="outline" disabled={busy} onClick={() => send({ type: 'results', offset: end })}>
+          Load more
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export default function App({
+  loaded,
+  busy,
+  autoLoad,
   searchId,
   result,
   send,
@@ -404,7 +442,7 @@ export default function App({
   const isSaved = state.mode === 'saved' || state.mode === 'compare'
   const rows = isSaved ? saved : matches
   const selected = result.selected
-  const offset = isSaved ? 0 : (result.offset ?? 0)
+  const offset = isSaved ? 0 : (loaded[0]?.number ?? 1) - 1
   const total = isSaved ? saved.length : (result.total ?? matches.length)
   const verified = result.confirmed ?? rows.filter((m) => !m.unknown.length).length
   const heading = isSaved
@@ -440,16 +478,24 @@ export default function App({
       }
     />
   )
+  const inlinePosition = useRef<number | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!fullscreen && !selected && inlinePosition.current != null) {
+      window.scrollTo(0, inlinePosition.current)
+      inlinePosition.current = undefined
+    }
+  }, [fullscreen, selected])
   const select = (match: Match) => {
     if (choosing) return toggle(match.home.id)
+    if (!fullscreen && !selected) inlinePosition.current = window.scrollY
     const target = match.number && !isSaved ? Math.floor((match.number - 1) / 12) * 12 : undefined
     send({ type: 'select', id: match.home.id, offset: target })
   }
-  const page = isSaved ? saved : rows.slice(0, 12)
-  const visible = fullscreen || choosing ? page : page.slice(0, limit)
+  const page = isSaved ? saved : loaded
+  const visible = fullscreen || choosing || !isSaved ? page : page.slice(0, limit)
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
   const canGuide = !isSaved && !selected && !state.temporary
-  const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
+  const changes = canGuide && !editing && verified < 5 ? flexibleChanges(result) : []
   const footer = (
     <footer>
       Sales ©{' '}
@@ -492,6 +538,11 @@ export default function App({
   )
   const list = (
     <>
+      {offset > 0 && (
+        <Button color="primary" variant="outline" disabled={busy} onClick={() => send({ type: 'results', offset: offset - 12 })}>
+          Show earlier homes
+        </Button>
+      )}
       {visible.map((match, i) => {
         const { home } = match
         const photoYear = listingPhoto(home)?.year
@@ -533,35 +584,8 @@ export default function App({
           Show more homes
         </Button>
       )}
-      {!isSaved && (offset > 0 || offset + page.length < total) && visible.length === page.length && (
-        <div className="between pagination">
-          <Button
-            color="primary"
-            variant="outline"
-            disabled={!offset}
-            onClick={() => {
-              setLimit(3)
-              send({ type: 'results', offset: Math.max(0, offset - 12) })
-            }}
-          >
-            Previous
-          </Button>
-          <span>
-            {(offset + 1).toLocaleString()}–{(offset + page.length).toLocaleString()} of{' '}
-            {total.toLocaleString()}
-          </span>
-          <Button
-            color="primary"
-            variant="outline"
-            disabled={offset + page.length >= total}
-            onClick={() => {
-              setLimit(3)
-              send({ type: 'results', offset: offset + 12 })
-            }}
-          >
-            Next
-          </Button>
-        </div>
+      {!isSaved && total > 12 && (
+        <MoreHomes start={offset} length={page.length} total={total} busy={busy} autoLoad={autoLoad && !editing} send={send} />
       )}
     </>
   )
@@ -671,8 +695,8 @@ export default function App({
             details
           ) : (
             <>
-              {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
-              {canGuide && !editing && verified > 0 && offset === 0 && (
+              {!isSaved && !editing && <AreaOverview result={result} send={send} />}
+              {canGuide && !editing && verified > 0 && (
                 <Guidance edit={false} result={result} send={send} close={() => setEditor(undefined)} />
               )}
               {!rows.length && (
@@ -682,7 +706,7 @@ export default function App({
                     : 'No homes match all of your requirements.'}
                 </div>
               )}
-              {!isSaved && !editing && offset === 0 && !changes.length && (
+              {!isSaved && !editing && !changes.length && (
                 <Tradeoffs result={result} send={send} />
               )}
               {list}

@@ -190,6 +190,7 @@ export type Result = {
     middleHalf?: [number, number]
     medianSqft: number | null
     medianPricePerSqft: number | null
+    averagePricePerSqft: number | null
     medianFreewayMiles: number | null
     amenities: { name: string; count: number; medianMiles: number }[]
   }[]

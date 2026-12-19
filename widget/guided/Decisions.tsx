@@ -24,23 +24,27 @@ export function AreaOverview({ result, send, expanded = false }: Props & { expan
       key={a.city}
       className="city-sale"
       onClick={() => send({ type: 'refine', criteria: { cities: [a.city] } })}
-      aria-label={'Explore ' + a.city + ' sales'}
+      title={'Show only ' + a.city + ' sales'}
     >
       <span className="between">
         <b>{a.city}</b>
-        <strong>{a.medianPrice === null ? 'Unknown' : dollars.format(a.medianPrice)}</strong>
+        <strong>{a.medianPrice === null ? 'Unknown' : (expanded ? dollars : compact).format(a.medianPrice)}</strong>
       </span>
-      <small>
-        {[
-          number.format(a.count) + (a.count === 1 ? ' sale' : ' sales'),
-          a.medianSqft != null && number.format(a.medianSqft) + ' ft²',
-          a.medianPricePerSqft != null && dollars.format(a.medianPricePerSqft) + '/ft²',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </small>
-      {a.medianFreewayMiles != null && <small>Highway · {a.medianFreewayMiles.toFixed(2)} mi</small>}
-      {a.amenities?.map((p) => (
+      {expanded ? (
+        <small>
+          {[
+            number.format(a.count) + (a.count === 1 ? ' sale' : ' sales'),
+            a.medianSqft != null && number.format(a.medianSqft) + ' ft²',
+            a.medianPricePerSqft != null && dollars.format(a.medianPricePerSqft) + '/ft²',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
+      ) : (
+        <small>Avg. per sq ft: {a.averagePricePerSqft == null ? '—' : dollars.format(a.averagePricePerSqft)}</small>
+      )}
+      {expanded && a.medianFreewayMiles != null && <small>Highway · {a.medianFreewayMiles.toFixed(2)} mi</small>}
+      {expanded && a.amenities?.map((p) => (
         <small key={p.name}>
           {p.name} · {p.medianMiles.toFixed(2)} mi{p.count < a.count && ' (' + p.count + ' measured)'}
         </small>
@@ -63,48 +67,47 @@ export function AreaOverview({ result, send, expanded = false }: Props & { expan
       </>
     )
   return (
-    <details className="city-summary">
-      <summary>
-        City medians
-        <span>
-          {areas
-            .slice(0, 2)
-            .map((a) => a.city + ' ' + (a.medianPrice === null ? '—' : compact.format(a.medianPrice)))
-            .join(' · ')}
-          {areas.length > 2 ? ' · +' + (areas.length - 2) : ''}
-        </span>
-      </summary>
-      {body}
-    </details>
+    <section className="city-summary">
+      <h3>Median sale price by city</h3>
+      <p className="muted">Based on sales matching your filters.</p>
+      <div className="city-grid">{rows}</div>
+    </section>
   )
 }
 
 export function Tradeoffs({ result, send }: Props) {
-  const { alternatives } = result
-  if (!alternatives.length) return null
-  const [first, ...rest] = alternatives
-  const option = ({ count, gain, label, action }: Result['alternatives'][number]) => (
-    <button key={label} className="between" onClick={() => send(action)}>
-      <span>{label}</span>
-      <b>
-        {number.format(count)} {count === 1 ? 'match' : 'matches'}
-        {gain != null && count > gain ? ' (+' + number.format(gain) + ')' : ''}
-      </b>
-    </button>
+  const { alternatives, state, criteria } = result
+  const undo = !state.temporary && !!state.history?.length
+  const radius = alternatives.find(({ action }) => action.criteria?.maxMiles != null)
+  const destination = [criteria.near, criteria.anchor?.name].filter(Boolean).join(' and ')
+  // Relaxing the radius is a subset of removing it. Equal gains mean the same homes.
+  const options = alternatives.filter(({ action, gain }) =>
+    !(action.remove?.includes('maxMiles') && radius && radius.gain === gain),
   )
+  if (!options.length && !undo) return null
   return (
-    <div className="alternatives">
-      <h3>Try one change</h3>
-      {option(first)}
-      {!!rest.length && (
-        <details>
-          <summary>
-            {rest.length} more {rest.length === 1 ? 'option' : 'options'}
-          </summary>
-          {rest.map(option)}
-        </details>
-      )}
-    </div>
+    <section className="alternatives">
+      <div className="between">
+        <h3>{options.length ? 'Expand your search' : 'Search updated'}</h3>
+        {undo && (
+          <Button color="primary" variant="ghost" size="sm" onClick={() => send({ type: 'back' })}>
+            Undo
+          </Button>
+        )}
+      </div>
+      <div className="change-options">
+        {options.map(({ label, gain, count, action }) => (
+          <button key={label} onClick={() => send(action)}>
+            {action.remove?.includes('maxMiles') && destination
+              ? 'Any distance to ' + destination
+              : action.criteria?.maxPrice != null
+                ? 'Up to ' + budgetLabel(action.criteria.maxPrice)
+                : label}
+            <b>{number.format(gain ?? count)} {gain != null ? 'more' : 'matches'}</b>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 

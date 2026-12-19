@@ -12,7 +12,12 @@ try {
   const pin = page.locator('.home-pin').first()
   await pin.waitFor()
   const pos = () =>
-    pin.evaluate((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().y)])
+    pin.evaluate((el) => {
+      // Returning restores the list scroll position, so measure the camera within the map.
+      const map = el.closest('.map-shell').getBoundingClientRect()
+      const marker = el.getBoundingClientRect()
+      return [Math.round(marker.x - map.x), Math.round(marker.y - map.y)]
+    })
   const before = await pos()
   const box = await page.locator('.maplibregl-canvas').boundingBox()
   await page.mouse.move(box.x + 90, box.y + 70)
@@ -24,12 +29,16 @@ try {
   await page.waitForTimeout(350)
   const pan = await pos()
   assert.notDeepEqual(pan, before)
-  await page.locator('.summary').first().click()
+  const first = page.locator('.summary').first()
+  await first.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const listPosition = await page.evaluate(() => window.scrollY)
+  await first.click()
   await button('Back to homes').click()
   await pin.waitFor()
   await page.waitForTimeout(350)
   assert.ok((await pos()).every((coord, i) => Math.abs(coord - pan[i]) <= 1))
   await button('Search this area').waitFor()
+  assert.equal(await page.evaluate(() => window.scrollY), listPosition)
   await page.locator('.summary time').first().waitFor()
   await page.getByText('Viewed', { exact: true }).first().waitFor()
   await button('Edit filters').click()

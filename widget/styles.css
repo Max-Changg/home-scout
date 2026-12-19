@@ -451,12 +451,6 @@ footer {
   border-radius: 14px;
   text-align: center;
 }
-.alternatives button {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-  width: 100%;
-  text-align: left;
-}
 .alternatives b {
   white-space: nowrap;
 }
