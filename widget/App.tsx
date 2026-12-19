@@ -14,9 +14,9 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { MapPin, SlidersHorizontal } from 'lucide-react'
+import { Images, MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
-import type { Action, Criteria, Home, Match, Result } from '../contract'
+import { photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
 import Dashboard from './Dashboard'
 import HomeMap, { homeLabel, placeLabel } from './HomeMap'
 import { BuyerProfile } from './guided/BuyerProfile'
@@ -31,6 +31,7 @@ type Props = {
   fullscreen: boolean
   panel: boolean
   loadView: LoadView
+  findPhotos?: (prompt: string) => void
   expand: () => void
 }
 type Send = Props['send']
@@ -162,6 +163,49 @@ function PropertyPhoto({ home }: { home: Home }) {
   )
 }
 
+function RoomPhoto({ photo }: { photo: Gallery['photos'][number] }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <a className="room-photo" href={photo.url} target="_blank" rel="noreferrer" aria-label={photo.room}>
+      {failed ? (
+        <span>Preview unavailable</span>
+      ) : (
+        <img src={photo.url} alt={photo.room} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      )}
+      <span className="room-label">{photo.room} <ExternalLink /></span>
+    </a>
+  )
+}
+
+export function ListingPhotos({ gallery }: { gallery: Gallery }) {
+  const { source, year, photos } = gallery
+  return (
+    <div className="listing-photos">
+      <a href={source} target="_blank" rel="noreferrer">
+        {new URL(source).hostname.replace(/^www\./, '')} · {year || 'Year unknown'} <ExternalLink />
+      </a>
+      {photos.length > 0 && (
+        <div className="room-grid">
+          {photos.map((photo) => <RoomPhoto key={photo.url} photo={photo} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function photoPrompt(home: Home) {
+  const zip = home.source.match(/\/(\d{5})\/?$/)?.[1]
+  const address = [home.address, home.city, [home.state, zip].filter(Boolean).join(' ')].join(', ')
+  return (
+    'Find interior photos of ' +
+    address +
+    '. Start with just that address in image and web search. ' +
+    'Check the exact address and unit, then open the listing gallery and inspect the photos. Flag older photos and never substitute nearby homes or generated images. ' +
+    photoReplyGuidance +
+    ' Keep the photo links with this home in Home Scout. If there are no confirmed photos, say so.'
+  )
+}
+
 function Details({
   result,
   match,
@@ -169,6 +213,7 @@ function Details({
   send,
   dashboard,
   loadView,
+  findPhotos,
   map,
 }: {
   result: Result
@@ -176,10 +221,12 @@ function Details({
   saved: boolean
   send: Send
   loadView: LoadView
+  findPhotos?: (prompt: string) => void
   dashboard: boolean
   map: ReactNode
 }) {
   const { home, reasons, unknown, conflicts } = match
+  const galleries = result.state.galleries?.[home.id]
   const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
   const recommendation = result.recommendations?.find((item) => item.id === home.id)
   const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
@@ -224,7 +271,23 @@ function Details({
             </Button>
           )}
           <StreetView home={home} load={loadView} />
+          <Button
+            color="secondary"
+            variant="outline"
+            disabled={!findPhotos}
+            onClick={() => findPhotos?.(photoPrompt(home))}
+          >
+            <Images size={16} /> Find photos
+          </Button>
         </div>
+        {galleries && (
+          <section aria-label="Listing photos" className="photo-sources">
+            <strong>{saved ? 'Photo links saved with this home' : 'Listing photos'}</strong>
+            {galleries.map((gallery) => (
+              <ListingPhotos key={gallery.source + gallery.year} gallery={gallery} />
+            ))}
+          </section>
+        )}
         {recommendation && (
           <p className="why">
             <strong>{recommendation.label}</strong> {recommendation.reason}
@@ -375,7 +438,16 @@ function Comparison({ result, send }: { result: Result; send: Send }) {
   )
 }
 
-export default function App({ searchId, result, send, fullscreen, panel, expand, loadView }: Props) {
+export default function App({
+  searchId,
+  result,
+  send,
+  fullscreen,
+  panel,
+  expand,
+  loadView,
+  findPhotos,
+}: Props) {
   const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
   const [editor, setEditor] = useState<keyof Criteria | 'all'>()
@@ -439,6 +511,7 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
       saved={state.saved.includes(selected.home.id)}
       send={send}
       loadView={loadView}
+      findPhotos={findPhotos}
       dashboard={fullscreen}
       map={map}
     />
@@ -458,6 +531,7 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
                   <div className="hint">
                     {recommendationHint(result, match)}
                     {state.viewed.includes(home.id) && <span>Viewed</span>}
+                    {state.galleries?.[home.id] && <span>Photos</span>}
                   </div>
                 </div>
               </button>
