@@ -25,8 +25,7 @@
 .dash-tools {
   gap: 6px;
 }
-.dashboard .dash-top h2,
-.dashboard .compare-page h2 {
+.dashboard .dash-top h2 {
   font-size: clamp(23px, 2.6vw, 30px);
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
@@ -193,27 +192,6 @@
   color: var(--muted);
   margin: 0 auto 6px;
 }
-.compare-page {
-  width: 100%;
-  flex: 1;
-  padding: 30px 0;
-}
-.compare-page .comparison {
-  margin-top: 21px;
-}
-.compare-page .comparison :is(td, th) {
-  padding-block: 17px;
-  min-width: 152px;
-}
-.compare-page .comparison thead th {
-  font-size: 15px;
-  background: var(--wash);
-  color: var(--pine);
-}
-.compare-page .comparison th:first-child {
-  padding-inline: 12px;
-  min-width: 114px;
-}
 .dashboard dialog {
   margin: auto;
   padding: 0;
@@ -273,21 +251,6 @@
     font-size: 12px;
   }
 }
-@media (max-width: 515px) {
-  .compare-page .comparison th:first-child {
-    min-width: 90px;
-    padding: 10px;
-  }
-  .compare-page .comparison :is(td, th) {
-    min-width: 124px;
-    padding-inline: 6px;
-  }
-  .compare-page .compare-options button {
-    padding-inline: 8px;
-    font-size: 13px;
-  }
-}
-
 .property-tabs,
 .property-tabs > div,
 .property-tabs button {
