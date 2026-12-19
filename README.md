@@ -26,8 +26,8 @@ Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bed
 
 - **Try a choice.** Of 43 matching sales, 24 are condos. Answer **No** to condos and the dashboard shows 19. Select both single-family homes and townhouses, then apply them together. Dismissing that follow-up leaves condos excluded. Touch devices use a native HTML multi-select. Desktop shows checkboxes. A dismissal lasts until you change cities or the confirmed count changes by at least 25%.
 - **Try a lifestyle request.** Add “I want a quiet neighborhood and a walkable lifestyle.” ChatGPT passes short phrases as separate keywords. [The YAML guide](search/lifestyle.yaml) matches whole phrases and offers one question at a time. When both come up, select any combination of highway distance (0–1, 1–2 or 2–5 miles), groceries nearby and parks nearby. A home exactly 1 or 2 miles away falls in the farther range. See the [road data and coverage](ingestion/README.md). Preview the count before applying, explain another meaning in chat, or dismiss the card. Only confirmed choices filter the search. Straight-line distances cannot establish noise levels, sidewalks or walking times.
-- **Try a change.** From the original 43, ask “What if I cap the price at $1.5M?” Check **Filters → Profile** for the updated limit and 17 matches. **Go back** restores the previous criteria.
-- **Edit the search.** Click a filter to edit it or its × to remove it, or use **Add filter** to open the editor. Removing a school filter also clears its distance limit.
+- **Try a change.** From the original 43, ask “What if I cap the price at $1.5M?” Check the dashboard for the updated limit and 17 matches. Ask chat to go back to the previous search.
+- **Edit the search.** Choose **Edit filters** to see active filters, or tap a chip to edit it directly. In **Beds & baths**, choose either minimum or both, then select **Apply**. Use × to remove a chip. Ask for new filters in chat.
 - **Explore the map.** Match each home’s number to the same number in the list. Hover over a number or focus it with the keyboard to see the price at any zoom. At zoom level 12 and closer, prices appear automatically where they fit. Prices within 5% of the median for matching sales in that city are orange. Lower prices are green and higher prices are red. Tap a number to open that property, even on another page. Nearby places use letters. Pan or zoom, then choose **Search this area** to change the search. **Map & list** returns to results from a property tab.
 - **Inspect a home.** Select a result in **Explore**, then choose **Open home**. Ask “How does this one compare with nearby sales?” Change filters while the tab is open to see why a home falls outside them.
 - **Compare.** Open a second home. Go to **Saved → Compare** and choose between open homes, saved homes or your own selection. Closing a property tab keeps any save.
@@ -44,7 +44,7 @@ The `home_dashboard` tool accepts initial criteria or an existing search ID. Ope
 
 ## Try the buyer profile and analysis
 
-1. Ask “Show me Palo Alto sales with at least two bedrooms.” Then say “Being near a school is very important, but I can be flexible.” Expand **What matters to you**. The bedroom filter stays in place and school proximity appears as a preference. Undo restores the previous search. Unconfirmed suggestions and skipped prompts are separate.
+1. Ask “Show me Palo Alto sales with at least two bedrooms.” Then say “Being near a school is very important, but I can be flexible.” Expand **What matters to you**. The bedroom filter stays in place and school proximity appears as a preference. Ask chat to undo the change. Unconfirmed suggestions and skipped prompts are separate.
 2. Ask “Of those matches, which two sales had the lowest price per square foot for each home type?” ChatGPT can call `analyze_homes` with the current search ID, revision and this plan.
 
    ```json
@@ -58,7 +58,7 @@ The `home_dashboard` tool accepts initial criteria or an existing search ID. Ope
 
 ### When the search is narrow
 
-With fewer than five confirmed matches, **Want more matches?** shows concrete changes that add at least one confirmed sale. Choose **Make flexible** to update that filter in the current search. The other filters stay in place. **Go back** restores the previous search.
+With fewer than five confirmed matches, **Want more matches?** shows concrete changes that add at least one confirmed sale. Choose **Make flexible** to update that filter in the current search. The other filters stay in place. Ask chat to restore the previous search.
 
 For example, two sales in Palo Alto meet a $1.5M cap, four or more bedrooms and a public school within half a mile. Moving to three or more bedrooms adds 15 sales. Keeping four bedrooms and raising the cap to $1.85M adds one.
 
@@ -108,7 +108,7 @@ Historical sales © [RealEstateDataset.com](https://realestatedataset.com), filt
 
 ### Returning to a search
 
-Open **Edit filters → Search memory** to review preferences or restore one of the last eight filter sets. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. When a chat update arrives during a dashboard edit, Home Scout checks for a conflict before retrying. A conflicting edit leaves the newer search in place. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
+Ask chat to restore an earlier search. This keeps the current shortlist and hidden homes. The three most recently selected distinct homes are supplied to chat, newest first. A selection or save from an older widget uses its home ID against current filters. When chat updates the search, the dashboard closes any open filter editor. A conflicting edit leaves the newer search in place. Inactive sessions expire after two hours. Restarting from a widget restores filters and available saves. Views, hides and earlier searches expire with the session.
 
 ### Flexible searches
 
@@ -120,7 +120,7 @@ Expand City medians to compare qualifying sales and the median of their individu
 
 ### Coverage and priorities
 
-The widget lists the six covered cities, shows sale dates, and flags unsupported locations. Map position is retained when returning from a property. In Edit filters, choose Sort preferences to favor lower prices, more space, newer homes or distance from freeways. A custom sort preference uses a property keyword. A keyword with no matching evidence cannot meaningfully change the ranking.
+The widget lists the six covered cities, shows sale dates, and flags unsupported locations. Map position is retained when returning from a property. Ask in chat to prioritize lower prices, more space, newer homes or distance from freeways. A custom sort preference uses a property keyword. A keyword with no matching evidence cannot meaningfully change the ranking.
 
 ### Scouting near schools
 

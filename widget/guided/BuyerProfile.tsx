@@ -1,5 +1,5 @@
 import { Button } from '@openai/apps-sdk-ui/components/Button'
-import { Check, ChevronDown, ChevronUp, Undo2, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import type { Action, Criteria, Result } from '../../contract'
 import { roadLabel } from '../../search/distance'
 import { conditionFields, conditionLabels } from './Conditions'
@@ -123,20 +123,6 @@ export function BuyerProfile({ result, send, editing, edit }: Props) {
             What matters to you
             {editing ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
-          {previous && (
-            <Button
-              color="primary"
-              variant="ghost"
-              size="sm"
-              aria-label="Undo last change"
-              onClick={() => {
-                edit()
-                send({ type: 'recall', historyRevision: previous.revision })
-              }}
-            >
-              <Undo2 aria-hidden /> Undo
-            </Button>
-          )}
           {start && !editing && (
             <Button
               color="primary"

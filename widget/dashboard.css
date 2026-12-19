@@ -12,10 +12,7 @@
 .dash-tools,
 .dash-pill,
 .dash-chips,
-.dash-chips button,
-.text-link,
-.profile-next h3,
-.dashboard .restore {
+.dash-chips button {
   display: flex;
   align-items: center;
 }
@@ -29,7 +26,6 @@
   gap: 6px;
 }
 .dashboard .dash-top h2,
-.dashboard .profile-layout h2,
 .dashboard .compare-page h2 {
   font-size: clamp(23px, 2.6vw, 30px);
   letter-spacing: -0.045em;
@@ -53,7 +49,7 @@
   background: transparent;
   padding-right: 3px;
 }
-.dashboard .dash-pill button + button {
+.dashboard .dash-pill button:last-child {
   padding: 8px 9px 8px 3px;
   color: var(--muted);
 }
@@ -67,26 +63,18 @@
   margin-bottom: 12px;
 }
 .dash-chips button,
-.text-link {
+.dash-pill > span {
   padding: 7px 12px;
   border-radius: 20px;
   font-size: 13px;
   gap: 6px;
-  background: var(--soft);
   font-weight: 500;
   overflow-wrap: anywhere;
   text-align: left;
 }
-.dash-chips .text-link,
-.dashboard .text-link {
-  color: var(--pine);
-  background: none;
-}
 .dash-chips button:hover,
 .dash-chips [data-changed='true'],
-.dashboard .text-link:hover,
-.profile-fields button:hover,
-.dashboard .restore:hover {
+.filter-list button:hover {
   background: var(--wash);
   color: var(--pine);
 }
@@ -152,63 +140,40 @@
   width: min(590px, 100%);
   margin: 16px auto;
 }
-.dashboard .profile-layout {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: clamp(28px, 5vw, 80px);
-  max-width: 1080px;
-  width: 100%;
-  margin: 32px auto;
-  flex: 1;
+.filter-list {
+  margin-top: 14px;
 }
-.profile-layout > section {
-  min-width: 0;
-}
-.profile-fields {
-  margin: 20px 0;
-}
-.profile-fields button {
+.filter-list button {
   display: grid;
   width: 100%;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
   text-align: left;
   align-items: center;
-  gap: 12px;
-  padding: 17px 5px;
-  border-bottom: 1px solid var(--line);
-}
-.profile-fields button svg {
-  color: var(--muted);
-}
-.profile-fields b,
-.restore b {
-  font-weight: 530;
-  color: var(--pine);
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.profile-fields [data-changed='true'] {
-  background: var(--wash);
+.filter-list button span {
+  text-align: right;
+  color: var(--muted);
 }
-.dashboard .profile-next h3 {
+.filter-controls {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  margin-top: 16px;
+}
+.filter-controls legend {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.filter-controls label {
+  display: grid;
   gap: 8px;
-  font-size: 17px;
-  letter-spacing: -0.025em;
-  margin: 24px 0 12px;
-}
-.dashboard .profile-next > h3:first-child {
-  margin-top: 4px;
-}
-.dashboard .restore b {
-  flex-shrink: 0;
-}
-.dashboard .restore {
-  justify-content: space-between;
-  text-align: left;
-  gap: 20px;
-  border-bottom: 1px solid var(--line);
   width: 100%;
-  padding: 12px 0;
-  font-size: 13px;
+}
+.dashboard dialog h2 {
   overflow-wrap: anywhere;
 }
 .dash-empty {
@@ -287,8 +252,7 @@
   .dashboard .dash-top h2 {
     font-size: 21px;
   }
-  .dash-content,
-  .dashboard .profile-layout {
+  .dash-content {
     display: block;
   }
   .dashboard .map-shell {
@@ -300,9 +264,6 @@
     overflow: visible;
     padding: 0;
   }
-  .dashboard .profile-next {
-    margin-top: 26px;
-  }
   .dash-chips {
     gap: 5px;
     margin-bottom: 13px;
@@ -311,25 +272,8 @@
     padding: 6px 10px;
     font-size: 12px;
   }
-  .dashboard .profile-layout {
-    margin: 20px 0;
-  }
-  .profile-fields button {
-    gap: 8px;
-    font-size: 13px;
-  }
 }
 @media (max-width: 515px) {
-  .dash-chips {
-    flex-wrap: nowrap;
-    overflow: auto;
-    scrollbar-width: none;
-  }
-  .dash-pill,
-  .dash-chips button {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
   .compare-page .comparison th:first-child {
     min-width: 90px;
     padding: 10px;
@@ -455,13 +399,13 @@
 .active-filters svg {
   flex-shrink: 0;
 }
-.active-filters button:not(.add-filter) svg {
+.active-filters .dash-pill svg {
   color: var(--muted);
 }
-.active-filters .add-filter {
+.active-filters .edit-filters {
   background: transparent;
   color: var(--pine);
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
 }
 .property-photo {
   position: relative;

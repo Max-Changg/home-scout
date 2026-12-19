@@ -177,6 +177,35 @@ function Answer({ result, send, edit, close, q }: Props & { q: Question }) {
   )
 }
 
+// Edit only the selected group, even when a preference and requirement share a key.
+export function FieldEditor({
+  field,
+  preferred,
+  result,
+  send,
+  close,
+}: Pick<Props, 'result' | 'send' | 'close'> & { field: keyof Criteria; preferred: boolean }) {
+  const scoped = {
+    ...result,
+    criteria: preferred ? {} : result.criteria,
+    state: { ...result.state, preferences: preferred ? result.state.preferences : {} },
+  }
+  // The search engine replaces the supplied fields. A remove would clear both groups.
+  const apply = ({ remove, ...action }: Action) => send(action)
+  if (Object.hasOwn(conditionFields, field))
+    return (
+      <Conditions
+        field={field as keyof typeof conditionFields}
+        result={scoped}
+        fixedPlaces
+        send={apply}
+        close={close}
+      />
+    )
+  const q = questions(scoped).find((item) => item.key === field)
+  return q && <Answer q={q} edit result={scoped} send={apply} close={close} />
+}
+
 export default function Guidance(props: Props) {
   const { result, send, edit, close } = props
   const [field, setField] = useState<keyof Criteria | undefined>(props.initialField)

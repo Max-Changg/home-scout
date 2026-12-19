@@ -95,7 +95,10 @@ export function layoutPlaces(map: MapLibre, markers: Marker[], occupied: Box[], 
   // Reserve all icons before showing names, so text never hides another place.
   for (const { pin, icon } of icons) {
     const { x, y } = icon
-    const half = pin.querySelector<HTMLElement>('.place-name')!.offsetWidth / 2
+    // A filter change can unmount the label before MapLibre's final moveend.
+    const name = pin.querySelector<HTMLElement>('.place-name')
+    if (!name) continue
+    const half = name.offsetWidth / 2
     const cy = y + 22
     const fits =
       map.getZoom() >= 11.6 &&

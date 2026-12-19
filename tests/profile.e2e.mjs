@@ -45,12 +45,14 @@ try {
     await button('What matters to you').click()
     await profile.getByText('Filters', { exact: true }).waitFor()
     await profile.getByText('Unconfirmed · Townhouse').waitFor()
-    await button('Undo last change').click()
+    assert.equal(await button('Undo last change').count(), 0)
+    await button('Done').click()
+    await page.evaluate(() => window.runSearch({ type: 'back' }))
     await page.waitForFunction(() => !window.context.preferences.near)
     assert.deepEqual((await context()).criteria, base.criteria)
     await button('Remove 2+ beds').click()
     await page.waitForFunction(() => !window.context.criteria.minBeds)
-    await button('Undo last change').click()
+    await page.evaluate(() => window.runSearch({ type: 'back' }))
     await page.waitForFunction(() => window.context.criteria.minBeds === 2)
     assert.deepEqual((await context()).criteria, base.criteria)
     await button('What matters to you').click()
@@ -82,7 +84,7 @@ try {
       assert.deepEqual(expanded.criteria, { ...narrow.criteria, ...patch })
       assert.deepEqual(expanded.preferences, narrow.preferences)
       assert.equal(expanded.temporary, undefined)
-      await button('Undo last change').click()
+      await page.evaluate(() => window.runSearch({ type: 'back' }))
       await page.waitForFunction(() => window.context.confirmed === 2)
       assert.deepEqual((await context()).criteria, narrow.criteria)
     }
@@ -91,7 +93,7 @@ try {
       'Pass',
       width,
       colorScheme,
-      'profile starter, custom edits, concrete budget, bedroom and city gains, undo',
+      'profile starter, custom edits, concrete budget, bedroom and city gains, chat revert',
     )
     await page.close()
   }

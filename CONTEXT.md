@@ -8,6 +8,12 @@ Home Scout helps buyers explore homes, refine their search, and compare a shortl
 The buyer’s stated requirements and preferences for their search. Possibilities the buyer is still considering are separate.
 _Avoid_ — user settings
 
+**Beds & baths**
+The buyer’s minimum bedroom and bathroom counts. Either minimum can be left unspecified.
+
+**Nearby place**
+A place or type of place the buyer wants to live near. Each can have its own maximum distance from the home.
+
 **Dashboard**
 The interactive view of the current search, buyer profile, saved homes, and comparisons.
 _Avoid_ — preview, second chat
