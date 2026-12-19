@@ -393,7 +393,6 @@
   margin-top: 2px;
 }
 .detail,
-.comparison,
 .alternatives {
   overflow-wrap: anywhere;
 }
@@ -454,32 +453,6 @@ footer {
 }
 .alternatives b {
   white-space: nowrap;
-}
-.comparison {
-  overflow: auto;
-}
-.comparison table {
-  text-align: left;
-  width: 100%;
-  font-size: 13px;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-.comparison th,
-.comparison td {
-  padding: 12px;
-  border-bottom: 1px solid var(--line);
-  min-width: 125px;
-}
-.comparison th {
-  font-weight: 600;
-}
-.comparison tr th:first-child {
-  position: sticky;
-  left: 0;
-  background: var(--gray-0);
-  min-width: 95px;
-  padding-left: 0;
 }
 .scout footer {
   font-size: 11px;
@@ -777,36 +750,6 @@ footer {
 .mismatch p {
   margin: 3px 0 0;
 }
-.compare-options {
-  margin-block: 16px;
-}
-.compare-choices {
-  max-width: 680px;
-  margin-block: 12px;
-}
-.compare-choices legend {
-  margin-bottom: 14px;
-}
-.compare-choices label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-}
-.compare-choices b {
-  margin-left: auto;
-  font-weight: 550;
-}
-.compare-choices input {
-  appearance: auto;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--pine);
-  flex-shrink: 0;
-}
-
 .scout-progress {
   position: fixed;
   left: 50%;
@@ -1002,4 +945,110 @@ footer {
 }
 .dashboard .summary:has(> img) {
   gap: 10px;
+}
+
+.scout .row:has(.pick-circle) .summary {
+  margin: 0;
+  color: inherit;
+}
+.pick-circle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.summary[aria-pressed=true] .pick-circle,
+.draft-message button {
+  border-color: transparent;
+  background: var(--pine, var(--color-text));
+  color: var(--gray-0);
+}
+.row:has(.summary[aria-pressed=true]) {
+  background: var(--soft);
+}
+.comparison-draft {
+  position: sticky;
+  bottom: 8px;
+  z-index: 4;
+  width: min(100%, 680px);
+  margin: 12px auto 0;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--gray-0);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 18px #0001;
+}
+.comparison-draft [role=status] {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.draft-homes, .draft-message, .draft-homes button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.draft-homes {
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+.draft-homes button {
+  flex: none;
+  padding: 7px 10px;
+  border-radius: 16px;
+  font-size: 13px;
+  background: var(--soft);
+}
+.draft-message textarea {
+  field-sizing: content;
+  resize: none;
+  max-height: 5lh;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+.draft-message button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}
+.draft-message button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pick-circle svg, .draft-homes button {
+    animation: pick-in 150ms ease-out;
+  }
+  @keyframes pick-in {
+    from { opacity: 0; transform: translateY(4px) scale(.96); }
+  }
+}
+@media (max-width: 799px) {
+  .draft-message button { width: 44px; height: 44px; }
+  .draft-homes {
+    flex-wrap: wrap;
+    max-height: 92px;
+    overflow-y: auto;
+  }
+  .draft-homes button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    min-height: 42px;
+    border-radius: 24px;
+  }
+  .dashboard:has(.comparison-draft) .map-shell { display: none; }
+  .dashboard:has(.comparison-draft) .dash-top {
+    position: sticky;
+    top: 0;
+    background: var(--gray-0);
+    z-index: 3;
+  }
+  .dashboard:has(.comparison-draft) .summary { scroll-margin-block: 85px 220px; }
 }

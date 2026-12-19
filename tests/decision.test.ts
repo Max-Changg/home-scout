@@ -43,6 +43,14 @@ test('each city reports the median of individual unit prices and measured amenit
   })
   expect(result.areas?.[0].amenities[0].medianMiles).toBeCloseTo(0.0345, 2)
 })
+test('city average weights each home equally and differs from the median', () => {
+  const result = search([
+    base,
+    { ...homes[1], price: 1500000, sqft: 3000 },
+    { ...homes[2], price: 1800000, sqft: 1000 },
+  ], undefined, { type: 'results' })
+  expect(result.areas?.[0]).toMatchObject({ averagePricePerSqft: 1100, medianPricePerSqft: 1000 })
+})
 test('missing areas and non-sales do not create fictitious unit prices or amenity evidence', () => {
   const result = search(
     [
@@ -52,7 +60,7 @@ test('missing areas and non-sales do not create fictitious unit prices or amenit
     undefined,
     { type: 'refine', preferences: { near: 'tennis' } },
   )
-  expect(result.areas?.[0]).toMatchObject({ medianPricePerSqft: null, amenities: [] })
+  expect(result.areas?.[0]).toMatchObject({ medianPricePerSqft: null, averagePricePerSqft: null, amenities: [] })
 })
 test('weighted proximity keeps the strongest fit and offers lower price and larger alternatives', () => {
   const result = run({ type: 'refine', preferences: { near: 'tennis' } })

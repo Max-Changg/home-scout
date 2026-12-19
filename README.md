@@ -32,7 +32,7 @@ Ask “Show me Palo Alto sales up to $2M with 3+ bedrooms within half a mile of 
 - **Edit the search.** Choose **Edit filters** to see active filters, or tap a chip to edit it directly. In **Beds & baths**, choose either minimum or both, then select **Apply**. Use × to remove a chip. Ask for new filters in chat.
 - **Explore the map.** Match each home’s number to the same number in the list. Hover over a number or focus it with the keyboard to see the price at any zoom. At zoom level 12 and closer, prices appear automatically where they fit. Prices within 5% of the median for matching sales in that city are orange. Lower prices are green and higher prices are red. Tap a number to open that property, even on another page. Nearby places use letters. Pan or zoom, then choose **Search this area** to change the search. **Map & list** returns to results from a property tab.
 - **Inspect a home.** Select a result or map pin, then choose **Ask about this home**. Home Scout sends ChatGPT the address and asks about the sale, how it fits your search, and what to verify. The map and side panel stay open. In the standalone preview, copy the suggested question into chat.
-- **Compare.** Go to **Saved → Compare** and choose between open homes, saved homes or your own selection. Closing a property tab keeps any save.
+- **Compare.** Go to **Saved → Compare**. Select at least two homes, edit the question, then send it to chat. Tap a home again or remove its address from the draft to deselect it. The dashboard stays on Saved. Chat shows a table with available listing photos.
 
 The `home_dashboard` tool accepts initial criteria or an existing search ID. Opening the [conversation panel](https://developers.openai.com/plugins/build/extensions) with empty arguments starts a new search. To resume, ask ChatGPT to reopen the dashboard for the current search. The visible dashboard checks `dashboard_status` every 2.5 seconds and refreshes only on a newer revision. Sessions expire after two hours of inactivity or a server restart. For local development, open [the standalone dashboard](http://127.0.0.1:8787/?dashboard).
 
@@ -58,7 +58,7 @@ Only authenticated MCP calls use durable memory. The store keys records by issue
 
 1. Ask “Which South Bay homes sold for up to $2M with at least three bedrooms and a tennis court within half a mile?” Expect 3,121 matches in the included snapshot. These distances use map geometry, not walking routes.
 2. Open a home by its number on the map or in the list. Ask “Why this one?” Check the address, price, distance and source. Check comparable sales and city medians. Save two homes.
-3. Ask “What if I want at least one mile from freeways?” The result set shrinks. Open **Saved → Compare** to see both saved homes against the updated filter.
+3. Ask “What if I want at least one mile from freeways?” The result set shrinks. Open **Saved → Compare**, select both homes and send the question to check them against the updated filter.
 4. Ask “Go back.” Both saves survive. Ask “Does either have a downstairs bedroom?” The sample has no verified floor plans. Treat this as unknown.
 5. Ask for the same three-bedroom search with an unrealistic price cap. Try a single relaxation and check that the resulting count matches the suggestion.
 

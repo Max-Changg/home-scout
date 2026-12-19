@@ -16,7 +16,8 @@ type Props = {
   map: ReactNode
   details: ReactNode
   list: ReactNode
-  comparison: ReactNode
+  draft: ReactNode
+  toggleComparison: () => void
   footer: ReactNode
 }
 
@@ -59,12 +60,13 @@ export default function Dashboard({
   map,
   details,
   list,
-  comparison,
+  draft,
+  toggleComparison,
   footer,
 }: Props) {
   const { state, criteria, saved } = result
   const [editor, setEditor] = useState<{ id?: string; revision: number; searchId?: string }>()
-  const tab = state.mode
+  const tab = state.mode === 'compare' ? 'saved' : state.mode
   const savedMode = tab === 'saved'
   const count = result.confirmed ?? 0
   const changes = count < 5 && !state.temporary ? flexibleChanges(result) : []
@@ -111,7 +113,7 @@ export default function Dashboard({
     target.addEventListener('scroll', save)
     return () => target.removeEventListener('scroll', save)
   }, [tab, storageKey, state.selected, state.activeTab])
-  function navigate(mode: 'results' | 'saved' | 'compare') {
+  function navigate(mode: 'results' | 'saved') {
     setEditor(undefined)
     if (mode !== state.mode || state.selected) send({ type: mode })
   }
@@ -139,11 +141,10 @@ export default function Dashboard({
               color="primary"
               variant="outline"
               size="md"
-              onClick={() =>
-                saved.length > 1 ? send({ type: 'compare', scope: 'saved' }) : navigate('compare')
-              }
+              disabled={!saved.length && !draft}
+              onClick={toggleComparison}
             >
-              Compare
+              {draft ? 'Cancel' : 'Compare'}
             </Button>
           )}
           {exit && (
@@ -168,12 +169,7 @@ export default function Dashboard({
         </p>
       )}
       {tab === 'results' && result.open.length > 0 && <PropertyTabs result={result} send={send} />}
-      {tab === 'compare' ? (
-        <section className="compare-page">
-          <h2>Compare homes</h2>
-          {comparison}
-        </section>
-      ) : savedMode && !saved.length && !details ? (
+      {savedMode && !saved.length && !details ? (
         <div className="dash-empty">
           <Heart size={28} />
           <h2>Start your shortlist</h2>
@@ -239,6 +235,7 @@ export default function Dashboard({
           </section>
         </>
       )}
+      {draft}
       {footer}
       {editor && editor.revision === state.revision && editor.searchId === searchId && (
         <FilterDialog

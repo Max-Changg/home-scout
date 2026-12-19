@@ -7,6 +7,16 @@ function median(values: number[]) {
   return (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2
 }
 
+function unitPrices(homes: Home[]) {
+  const prices = homes.flatMap((h) =>
+    h.priceType === 'sold' && h.price != null && h.sqft != null && h.sqft > 0 ? h.price / h.sqft : [],
+  )
+  return {
+    medianPricePerSqft: median(prices),
+    averagePricePerSqft: prices.length ? prices.reduce((sum, price) => sum + price, 0) / prices.length : null,
+  }
+}
+
 function salePrices(homes: Home[]) {
   const prices = homes.flatMap((h) => (h.priceType === 'sold' && h.price != null ? h.price : []))
   const medianPrice = median(prices)
@@ -74,9 +84,7 @@ export function areasFor(
       count: homes.length,
       ...salePrices(homes),
       medianSqft: median(homes.flatMap((h) => h.sqft ?? [])),
-      medianPricePerSqft: median(
-        homes.flatMap((h) => (h.priceType === 'sold' && h.price != null && h.sqft ? h.price / h.sqft : [])),
-      ),
+      ...unitPrices(homes),
       medianFreewayMiles: median(homes.flatMap((h) => h.freewayMiles ?? [])),
       amenities: names.flatMap((name) => {
         const distances = homes.flatMap((h) => nearest(h, name)?.distance ?? [])

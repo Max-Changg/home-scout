@@ -308,6 +308,10 @@ export function act(
 ) {
   const { key, last, requested, stale, action, now, result: full } = evaluate(homes, command, buyer)
   const result = pageResult(full, requested)
+  // A chat comparison must not navigate an open dashboard or invalidate its revision.
+  if (action.type === 'compare' && last) {
+    return { searchId: key, result: { ...result, state: last.state } }
+  }
   const previous = last?.intro
   const steps = introSteps(previous, action, view)
   function recall() {

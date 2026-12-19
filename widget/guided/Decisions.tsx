@@ -30,15 +30,19 @@ export function AreaOverview({ result, send, expanded = false }: Props & { expan
         <b>{a.city}</b>
         <strong>{a.medianPrice === null ? 'Unknown' : (expanded ? dollars : compact).format(a.medianPrice)}</strong>
       </span>
-      <small>
-        {[
-          number.format(a.count) + (a.count === 1 ? ' sale' : ' sales'),
-          expanded && a.medianSqft != null && number.format(a.medianSqft) + ' ft²',
-          a.medianPricePerSqft != null && dollars.format(a.medianPricePerSqft) + '/ft²',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </small>
+      {expanded ? (
+        <small>
+          {[
+            number.format(a.count) + (a.count === 1 ? ' sale' : ' sales'),
+            a.medianSqft != null && number.format(a.medianSqft) + ' ft²',
+            a.medianPricePerSqft != null && dollars.format(a.medianPricePerSqft) + '/ft²',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
+      ) : (
+        <small>Avg. per sq ft: {a.averagePricePerSqft == null ? '—' : dollars.format(a.averagePricePerSqft)}</small>
+      )}
       {expanded && a.medianFreewayMiles != null && <small>Highway · {a.medianFreewayMiles.toFixed(2)} mi</small>}
       {expanded && a.amenities?.map((p) => (
         <small key={p.name}>
