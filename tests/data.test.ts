@@ -24,6 +24,15 @@ test('preserves historical status, nulls and source IDs', () => {
   expect(parseSales(csv.replace('-122.14', '0'), '94301')).toEqual([])
   expect(parseSales(csv.replace('2026-04-07', '2026-02-31'), '94301')).toEqual([])
 })
+test('distinguishes an explicit garage answer from a missing or unrecognized flag', () => {
+  const garage = (value: string) =>
+    parseSales(csv.replace('last_sold_date', 'last_sold_date,garage') + ',' + value, '94301')[0].features?.garage
+  expect(garage('true')).toBe(true)
+  expect(garage('false')).toBe(false)
+  expect(garage('')).toBeUndefined()
+  expect(garage('unknown')).toBeUndefined()
+})
+
 test('computes miles to road segments rather than endpoints', () => {
   expect(
     freewayDistance(37.41, -122.14, [

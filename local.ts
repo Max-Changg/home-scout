@@ -16,6 +16,12 @@ if (!process.env.SCOUT_SNAPSHOT && existsSync(details)) {
     const row = byId.get(home.id)
     if (row && row.date === home.date && row.price === home.price) {
       home.features = { ...home.features, ...row.features }
+      // Older supplements stored positive garage flags and parking descriptions in one field.
+      const garage = home.features.garage
+      if (typeof garage === 'string') {
+        home.features.garage = garage === 'Reported' ? true : undefined
+        if (garage !== 'Reported') home.features.parking = garage
+      }
       if (row.downstairs !== undefined) home.downstairs = row.downstairs
     }
   }

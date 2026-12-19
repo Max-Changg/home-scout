@@ -107,7 +107,7 @@ function saleFeatures(row: Record<string, string>) {
     heating: row.heating_type && row.heating_type !== 'other' ? row.heating_type.replaceAll('_', ' ') : undefined,
     cooling: row.central_air === 'true' ? 'Central AC' : undefined,
     pool: row.pool === 'true' ? 'Reported · access unknown' : undefined,
-    garage: row.garage === 'true' ? 'Reported' : undefined,
+    garage: row.garage === 'true' ? true : row.garage === 'false' ? false : undefined,
   }
 }
 

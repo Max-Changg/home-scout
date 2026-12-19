@@ -17,7 +17,8 @@ export type Home = {
     lot?: number
     heating?: string
     cooling?: string
-    garage?: string
+    garage?: boolean
+    parking?: string
     pool?: string
     monthly?: number
     hoaQuote?: { amount: number; period: 'quarterly' | 'unknown' }
