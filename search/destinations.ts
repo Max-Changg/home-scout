@@ -1,4 +1,4 @@
-import type { Place } from '../contract'
+import type { Criteria, Place } from '../contract'
 
 export const amenityLabels = {
   school: 'Schools',
@@ -21,6 +21,25 @@ export function amenity(value: string) {
   if (/^(walking )?trails?$/.test(name)) return 'trail'
   if (/^(schools|playgrounds|parks)$/.test(name)) return name.slice(0, -1)
   return value
+}
+
+export function normalizeProximity(criteria: Criteria): Criteria {
+  if (!criteria.proximity && !criteria.anyProximity) return criteria
+  const next = { ...criteria }
+  for (const key of ['proximity', 'anyProximity'] as const) {
+    const places = criteria[key]
+    if (!places) continue
+    const seen = new Set<string>()
+    next[key] = places
+      .map((p) => ({ ...p, near: amenity(p.near) }))
+      .filter((p) => {
+        const id = JSON.stringify([p.near.trim().toLowerCase(), p.maxMiles])
+        if (seen.has(id)) return false
+        seen.add(id)
+        return true
+      })
+  }
+  return next
 }
 
 export function schoolKind(value: string) {

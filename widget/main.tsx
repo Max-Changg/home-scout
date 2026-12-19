@@ -1,4 +1,4 @@
-import { coveragePrefix } from '../search/destinations'
+import { coveragePrefix, normalizeProximity } from '../search/destinations'
 import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
 import type { Action, Gallery, Result } from '../contract'
@@ -294,6 +294,11 @@ function receive(data: unknown) {
   if (!next?.result?.state || !Array.isArray(next.result.matches)) throw Error('No search result received.')
   if (next.searchId === packet?.searchId && next.result.state.revision < packet.result.state.revision)
     return false
+  // ChatGPT can replay a packet created before nearby filters were deduplicated.
+  next.result.criteria = normalizeProximity(next.result.criteria)
+  next.result.state.preferences = normalizeProximity(next.result.state.preferences)
+  const memory = next.result.question?.memory
+  if (memory) memory.filters = normalizeProximity(memory.filters)
   const { criteria, state, matches, offset = 0, total } = next.result
   const key = JSON.stringify([next.searchId, criteria, state.preferences, total])
   const start = (loaded[0]?.number ?? 1) - 1

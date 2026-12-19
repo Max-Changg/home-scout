@@ -1,6 +1,6 @@
 import type { Criteria, Result } from '../contract'
 import { coverageCities, outsideCoverage } from '../coverage'
-import { amenity, amenityLabels, schoolKind } from './destinations'
+import { amenity, amenityLabels, normalizeProximity, schoolKind } from './destinations'
 import { propertyType } from './propertyType'
 import type { ChatQuestion } from './questions'
 
@@ -47,7 +47,7 @@ export function areaSearch(c: Criteria): AreaSearch | undefined {
   }
   for (const key of ['proximity', 'anyProximity'] as const)
     if (c[key]?.length && c[key].every((p) => generic(p.near))) filters[key] = c[key]
-  return Object.keys(filters).length ? { city, filters } : undefined
+  return Object.keys(filters).length ? { city, filters: normalizeProximity(filters) } : undefined
 }
 
 export function memoryQuestion(
@@ -61,7 +61,7 @@ export function memoryQuestion(
   const current = { ...result.state.preferences, ...result.criteria }
   // Related fields must travel together. A new budget always supersedes a past stretch limit.
   for (const item of same ? [same] : areas) {
-    const filters = { ...item.filters }
+    const filters = normalizeProximity({ ...item.filters })
     for (const key of Object.keys(current) as (keyof Criteria)[]) delete filters[key]
     for (const group of [
       ['budget', 'maxPrice'],
