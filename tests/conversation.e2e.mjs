@@ -201,7 +201,7 @@ async function photoSearch(width) {
   assert.match(prompt, /embed.*verified.*inline in chat/i)
   assert.match(prompt, /always.*original photo link/i)
   assert.match(prompt, /gallery link/i)
-  const { searchId, selected } = await context()
+  const { searchId, selected, listingPhoto } = await context()
   assert.equal(selected.address, street)
   const source = 'https://www.redfin.com/CA/Palo-Alto/3477-South-Ct-94306/home/1315395'
   const kitchen = 'https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_2_4.jpg'
@@ -234,7 +234,14 @@ async function photoSearch(width) {
   await close()
   const again = await mount(width, 'home_dashboard', { searchId })
   await again.button('Saved 1').click()
-  await again.frame.locator('.summary').filter({ hasText: street }).click()
+  const row = again.frame.locator('.summary').filter({ hasText: street })
+  if (process.env.SCOUT_CHECK_PHOTO_LINKS === '1') {
+    assert.equal(await row.locator('img').getAttribute('src'), listingPhoto?.url ?? kitchen)
+  }
+  await row.click()
+  if (process.env.SCOUT_CHECK_PHOTO_LINKS === '1') {
+    assert.equal(await again.frame.locator('.property-photo img').getAttribute('src'), listingPhoto?.url ?? kitchen)
+  }
   await again.frame.getByText('Photo links saved with this home').waitFor()
   assert.equal(await again.frame.locator('.room-photo').count(), 2)
   assert.equal(await again.frame.getByRole('link', { name: 'Kitchen' }).getAttribute('href'), kitchen)
@@ -374,7 +381,7 @@ async function markers(width) {
   await page.evaluate(() => window.releaseAction())
   await page.waitForFunction(() => window.context?.selected?.number === 43)
   await checkPreview()
-  await frame.locator('.property-photo').waitFor({ state: 'detached' })
+  if (!(await context()).listingPhoto) await frame.locator('.property-photo').waitFor({ state: 'detached' })
   assert.equal(lookups, 0)
   await button('Street View').click()
   await frame.frameLocator('iframe').getByText('Panorama fixture').waitFor()

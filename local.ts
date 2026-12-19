@@ -1,3 +1,4 @@
+import { attachArchive, attachCovers } from './ingestion/listingPhotos'
 import type { Home } from './contract'
 import { decodeSnapshot } from './ingestion/snapshot'
 import { serve } from '@hono/node-server'
@@ -29,6 +30,10 @@ if (!process.env.SCOUT_SNAPSHOT && existsSync(details)) {
       if (row.downstairs !== undefined) home.downstairs = row.downstairs
     }
   }
+}
+if (!process.env.SCOUT_SNAPSHOT) {
+  attachCovers(homes)
+  attachArchive(homes)
 }
 const html = readFileSync('dist/index.html', 'utf8')
 const ids = 'ingestion/street-view-ids.json'

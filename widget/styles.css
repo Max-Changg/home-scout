@@ -950,6 +950,9 @@ footer {
   color: var(--muted);
   padding-block: 5px;
 }
+.listing-photos > a + a {
+  margin-left: 12px;
+}
 .room-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
@@ -991,4 +994,18 @@ footer {
 .listing-photos svg {
   width: 13px;
   height: 13px;
+}
+
+.summary > img {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+  background: var(--soft);
+}
+.dashboard .summary > img {
+  width: clamp(60px, 6vw, 84px);
+  height: 76px;
+}
+.dashboard .summary:has(> img) {
+  gap: 10px;
 }

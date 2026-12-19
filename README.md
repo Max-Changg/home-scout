@@ -83,6 +83,8 @@ The tool returns a page of 12 detailed rows plus any selected home, with totals 
 
 ## Find photos in ChatGPT
 
+With the [listing photo index](ingestion/README.md#listing-photos), a matching sale shows its cover directly in the row and when selected from the map. Select the caption to open the listing. The cover can show an interior or shared grounds. Older gallery photos carry their listing year. If the cover is missing or fails, the widget tries the available gallery photos for that home.
+
 Choose **Find photos** on an open home to send its address and unit to ChatGPT for web and image search. Ask for the original gallery, check that photos depict the correct property, and distinguish the gallery year from the sale date. If the host cannot send the request, the widget shows the prompt to copy.
 
 ChatGPT can call `record_home_photos` to keep up to three gallery links per viewed or saved home. Home Scout checks supported listing URL patterns and accepts up to six direct image links per gallery when the filename contains the supplied MLS ID or address. These checks cannot verify the contents or future availability of a third-party page. Home Scout displays accepted images in an inline ChatGPT card and the home’s details. Each thumbnail opens the original photo. If a preview fails, the link stays available. The widget stores links, never downloaded files. They share the search's lifetime, including when opened again from Saved, and expire after two hours of inactivity or a server restart.
@@ -110,7 +112,7 @@ Set BRAVE to your Brave executable on other platforms. URL overrides the local b
 
 ## Attribution
 
-The sales snapshot has no listing photos or active inventory. An asking-price search needs an active source. Opening a property preview may send the surrounding map bounds to the [USGS imagery service](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer). The labeled aerial shows the area near the recorded coordinates. It cannot identify the exact unit or show its current condition. Property details remain available if imagery fails.
+The sales snapshot has no listing photos or active inventory. An asking-price search needs an active source. Optional photo previews load directly from the listing providers. They are separate from the sales dataset and its license.
 
 Historical sales © [RealEstateDataset.com](https://realestatedataset.com), filtered and enriched for this noncommercial demonstration under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Map features © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Tiles provided by [OpenFreeMap](https://openfreemap.org/). See the [provenance notes](ingestion/README.md) for the independent layers, Census roads and municipal sources.
 

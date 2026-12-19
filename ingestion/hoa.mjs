@@ -1,46 +1,11 @@
-import { load } from 'cheerio'
+import { site, saleKey as key, soldPage } from './soldListings.ts'
 import { readFileSync, appendFileSync, existsSync, mkdirSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as pause } from 'node:timers/promises'
 import { parse } from 'csv-parse/sync'
 
-const site = 'https://www.mlslistings.com'
-const addressKey = (address) =>
-  address
-    .toLowerCase()
-    .replace(/\b(apt|unit|suite)\b/g, '')
-    .replace(/[^a-z0-9]/g, '')
-const key = (address, city, zip, price) => [addressKey(address), city, zip, price].join('|')
-
-export function soldPage(html) {
-  const $ = load(html)
-  const cards = []
-  $('.listing-card').each((_, el) => {
-    const a = $(el).find('.listing-address a')
-    const url = a.attr('href')
-    const parts = a
-      .text()
-      .trim()
-      .match(/^(.+),\s*([^,]+),\s*CA (\d{5})$/)
-    const time = Date.parse($(el).find('.status-closed').text().replace('Sold on ', '') + ' UTC')
-    const price = Number($(el).find('.listing-price').text().replace(/[$,]/g, ''))
-    if (!url?.startsWith('/property/') || !parts || !Number.isFinite(time) || !price) return
-    cards.push({
-      url: site + url,
-      key: key(parts[1], parts[2], parts[3], price),
-      date: new Date(time).toISOString().slice(0, 10),
-    })
-  })
-  if (!cards.length && !/No results found|No listings found/i.test($('body').text()))
-    throw Error('No readable sold results')
-  const pages = Number(
-    $('.page-link.last')
-      .attr('href')
-      ?.match(/\/(\d+)\?/)?.[1] || 1,
-  )
-  return { cards, pages, next: $('.page-link[aria-label="Next"]').attr('href') }
-}
+export { soldPage }
 
 function garageDescription(fields, spaces) {
   const line = fields.match(/^Garage\/Parking\s*\|[ \t]*(.+)$/im)?.[1]

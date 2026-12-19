@@ -1,0 +1,54 @@
+[
+  {
+    "id": "stp_KkyPvREgj0",
+    "year": 2015,
+    "source": "https://www.redfin.com/CA/Palo-Alto/3477-South-Ct-94306/home/1315395",
+    "listingId": "ML81447515",
+    "photos": [
+      {
+        "room": "Exterior",
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_7.jpg"
+      },
+      {
+        "room": "Kitchen",
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_2_4.jpg"
+      },
+      {
+        "room": "Bathroom",
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_9_4.jpg"
+      }
+    ]
+  },
+  {
+    "id": "stp_KkyPwJa4j0",
+    "year": 2006,
+    "source": "https://www.redfin.com/CA/Palo-Alto/144-Melville-Ave-94301/home/1658372",
+    "listingId": "ML80614607",
+    "photos": [
+      {
+        "room": "Exterior",
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/607/ML80614607_2.jpg"
+      },
+      {
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/607/ML80614607_1_2.jpg",
+        "room": "Living room"
+      },
+      {
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/607/ML80614607_3_2.jpg",
+        "room": "Dining room"
+      },
+      {
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/607/ML80614607_4_2.jpg",
+        "room": "Kitchen"
+      },
+      {
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/607/ML80614607_6_2.jpg",
+        "room": "Bedroom"
+      },
+      {
+        "url": "https://ssl.cdn-redfin.com/photo/8/bigphoto/607/ML80614607_7_2.jpg",
+        "room": "Bathroom"
+      }
+    ]
+  }
+]

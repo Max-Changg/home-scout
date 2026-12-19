@@ -8,6 +8,14 @@ The checked-in snapshot works offline. From the project root, run `npm run refre
 
 The importer validates each source before replacing files. A fetch failure leaves the prior snapshot intact. It reports additions, changes and removals by provider ID. An address leaving this limited sample does not imply a listing was taken down.
 
+## Listing photos
+
+Run `npm run refresh:photos -- 94303 94306` for specific ZIP codes or `npm run refresh:photos` for all covered ZIPs. Restart the local server to load the result. The collector reads public [MLSListings](https://www.mlslistings.com/) sold results for the last two years. It keeps the listing and cover URLs in the checked-in `ingestion/listing-photos.json`. It matches a unique address including unit, city, ZIP, sale price and date. Each page is saved atomically. If interrupted, start again with the unfinished ZIPs. A repeat pass retains prior matches and checks their transaction details at startup.
+
+A separate optional `ingestion/archived-galleries.json` contains manually checked galleries. Each array item uses the same fields as `record_home_photos` without `searchId`, with a confirmed listing year. Put the exterior first when available. The widget uses it as the cover only when the matching sale has none. A custom `SCOUT_SNAPSHOT` disables both supplements.
+
+These files contain links, not image files. Listing hosts can change or remove images. The source listing may show shared areas or a model unit. Keep source attribution visible and review provider permissions before distributing photos.
+
 ## Sources and reuse
 
 - **Sales** in `homes.json` are a filtered, geographically enriched extract of [RealEstateDataset.com](https://realestatedataset.com/california/santa-clara-county), release 2026-12, under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Retain attribution. Use a separately licensed source for commercial use. Each record includes its ZIP source and stable ID. Source sales lag by 180 days per the [provider FAQ](https://realestatedataset.com/faq).

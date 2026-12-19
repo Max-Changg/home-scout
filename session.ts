@@ -4,7 +4,7 @@ import { schoolNames, withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
-import { roadRanges, weightedFields, type Home, type SearchState, type Action } from './contract'
+import { galleriesFor, roadRanges, weightedFields, type Home, type SearchState, type Action } from './contract'
 import { pageResult } from './search/page'
 import { clarifyLifestyle, lifestyleQuestion } from './search/lifestyle'
 import { nextQuestion } from './search/questions'
@@ -145,7 +145,7 @@ export function attachPhotos(homes: Home[], request: z.infer<typeof photoInput>)
   const home = homes.find((h) => h.id === id)
   if (!home || !(state.viewed.includes(id) || state.saved.includes(id))) throw Error('Open this home first.')
   const entry = gallery(home, request)
-  const prior = state.galleries?.[id] ?? []
+  const prior = galleriesFor(home, state) ?? []
   const existing = prior.find(
     (item) => item.source === entry.source && (!entry.year || !item.year || item.year === entry.year),
   )
