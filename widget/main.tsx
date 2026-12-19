@@ -46,11 +46,8 @@ function appearance() {
 }
 // Suggested prompts are only sent after a click. Refresh this card’s context
 // first, since the dashboard may have moved on to another home or revision.
-async function promptChat(text: string, synced = false) {
-  if (!bridge || !packet || sendingPrompt || pending.length) {
-    notice = 'Ask in chat instead — “' + text + '”'
-    return render()
-  }
+async function sendPrompt(text: string, synced = false) {
+  if (!bridge || !packet || sendingPrompt || pending.length) return false
   sendingPrompt = true
   notice = ''
   render()
@@ -65,16 +62,19 @@ async function promptChat(text: string, synced = false) {
         structuredContent: response.structuredContent as Record<string, unknown>,
       })
     }
-    if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) {
-      if (!card) notice = 'Photo search sent. See ChatGPT for results.'
-      return
-    }
+    const result = await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })
+    return !result.isError
   } catch {
-    // Some hosts don't accept follow-up messages from an app.
+    // Some hosts decline follow-up messages from an app.
+    return false
   } finally {
     sendingPrompt = false
     render()
   }
+}
+
+async function promptChat(text: string, synced = false) {
+  if (await sendPrompt(text, synced)) return
   notice = 'Ask in chat instead — “' + text + '”'
   render()
 }
@@ -249,7 +249,7 @@ function render() {
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
           loadView={loadView}
-          findPhotos={sendingPrompt || pending.length ? undefined : promptChat}
+          promptChat={sendingPrompt || pending.length ? undefined : sendPrompt}
           expand={expand}
         />
       ) : (

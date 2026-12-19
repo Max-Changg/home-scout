@@ -2,7 +2,7 @@ import { hoaLabel } from '../search/hoa'
 import { PropertyDetails } from './PropertyDetails'
 import { coverageNote, outsideCoverage } from '../coverage'
 import './styles.css'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { StreetView, type LoadView } from './StreetView'
 import {
@@ -14,7 +14,7 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { Images, MapPin, SlidersHorizontal } from 'lucide-react'
+import { Images, MessageCircle, MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import { galleriesFor, listingPhoto, photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
 import Dashboard from './Dashboard'
@@ -31,7 +31,7 @@ type Props = {
   fullscreen: boolean
   panel: boolean
   loadView: LoadView
-  findPhotos?: (prompt: string) => void
+  promptChat?: (prompt: string) => Promise<boolean>
   expand: () => void
 }
 type Send = Props['send']
@@ -213,12 +213,15 @@ export function ListingPhotos({ gallery, linkOnly = false }: { gallery: Gallery;
   )
 }
 
-function photoPrompt(home: Home) {
+function fullAddress(home: Home) {
   const zip = home.source.match(/\/(\d{5})\/?$/)?.[1]
-  const address = [home.address, home.city, [home.state, zip].filter(Boolean).join(' ')].join(', ')
+  return [home.address, home.city, [home.state, zip].filter(Boolean).join(' ')].join(', ')
+}
+
+function photoPrompt(home: Home) {
   return (
     'Find interior photos of ' +
-    address +
+    fullAddress(home) +
     '. Start with just that address in image and web search. ' +
     'Check the exact address and unit, then open the listing gallery and inspect the photos. Flag older photos and never substitute nearby homes or generated images. ' +
     photoReplyGuidance +
@@ -233,27 +236,30 @@ function Details({
   send,
   dashboard,
   loadView,
-  findPhotos,
-  map,
+  promptChat,
 }: {
   result: Result
   match: Match
   saved: boolean
   send: Send
   loadView: LoadView
-  findPhotos?: (prompt: string) => void
+  promptChat?: Props['promptChat']
   dashboard: boolean
-  map: ReactNode
 }) {
   const { home, reasons, unknown, conflicts } = match
   const galleries = galleriesFor(home, result.state)
   const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
   const recommendation = result.recommendations?.find((item) => item.id === home.id)
   const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
-  const expanded = dashboard && !!result.state.activeTab
-  const preview = dashboard && !expanded
+  const preview = dashboard && !result.state.activeTab
+  const [feedback, setFeedback] = useState('')
+  async function ask(text: string, confirmation: string) {
+    if (!promptChat) return
+    setFeedback('Sending to chat…')
+    setFeedback((await promptChat(text)) ? confirmation : 'Ask in chat instead — “' + text + '”')
+  }
   return (
-    <article className={'detail' + (expanded ? ' property' : '')}>
+    <article className="detail">
       <div>
         <div className="between">
           <Button
@@ -281,21 +287,31 @@ function Details({
           </div>
         )}
         <div className="home-view-actions">
-          {preview && (
-            <Button color="primary" onClick={() => send({ type: 'open', id: home.id })}>
-              <Expand /> Open home
+          {dashboard && (
+            <Button
+              color="primary"
+              disabled={!promptChat}
+              onClick={() =>
+                ask(
+                  `What should I know about ${fullAddress(home)}? Use the Home Scout details to summarize the sale, how it fits my search, and what I should verify.`,
+                  'Question sent. See ChatGPT for the answer.',
+                )
+              }
+            >
+              <MessageCircle size={16} /> Ask about this home
             </Button>
           )}
           <StreetView home={home} load={loadView} />
           <Button
             color="secondary"
             variant="outline"
-            disabled={!findPhotos}
-            onClick={() => findPhotos?.(photoPrompt(home))}
+            disabled={!promptChat}
+            onClick={() => ask(photoPrompt(home), 'Photo search sent. See ChatGPT for results.')}
           >
             <Images size={16} /> Find photos
           </Button>
         </div>
+        {feedback && <p role="status">{feedback}</p>}
         {galleries && (
           <section aria-label="Listing photos" className="photo-sources">
             <strong>{saved ? 'Photo links saved with this home' : 'Listing photos'}</strong>
@@ -329,10 +345,9 @@ function Details({
             ))}
           </>
         )}
-        {!preview && <Research result={result} home={home} send={send} expanded={expanded} />}
+        {!preview && <Research result={result} home={home} send={send} expanded={dashboard} />}
       </div>
       <div>
-        {expanded && map}
         {home.freewayMiles != null && (
           <p className="muted">{home.freewayMiles.toFixed(2)} mi from the nearest highway · straight line</p>
         )}
@@ -347,7 +362,7 @@ function Details({
             ))}
           </>
         )}
-        {expanded && (
+        {dashboard && !preview && (
           <>
             <h3>What to verify</h3>
             <p className="muted">Current availability and property condition are unknown.</p>
@@ -466,7 +481,7 @@ export default function App({
   panel,
   expand,
   loadView,
-  findPhotos,
+  promptChat,
 }: Props) {
   const { state, criteria, saved, matches } = result
   const [limit, setLimit] = useState(3)
@@ -531,9 +546,8 @@ export default function App({
       saved={state.saved.includes(selected.home.id)}
       send={send}
       loadView={loadView}
-      findPhotos={findPhotos}
+      promptChat={promptChat}
       dashboard={fullscreen}
-      map={map}
     />
   )
   const list = (
