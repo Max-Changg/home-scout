@@ -128,7 +128,6 @@ function preview(current: Result, action: Action): Result {
   if (current.selected) byId.set(current.selected.home.id, current.selected)
   if (action.id && !byId.has(action.id)) return current
   if (action.type === 'close' && !current.state.open.includes(action.id!)) return current
-  if (action.id && current.state.dismissed.includes(action.id)) return current
   const state = update(current.state, action)
   const resolve = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
   const open = resolve(state.open)
@@ -233,7 +232,7 @@ function feedback(action: Action) {
     const missing = action.resumeSaved.length - (packet?.result.saved.length ?? 0)
     notice = missing
       ? 'Search restarted. ' + missing + ' saved sales are no longer available.'
-      : 'Filters and saves restored. Past views and hides have expired.'
+      : 'Filters and saves restored. Past views have expired.'
   }
   if (notice) render()
 }

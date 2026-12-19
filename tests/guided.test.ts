@@ -17,7 +17,6 @@ const result: Result = {
     saved: [],
     open: [],
     viewed: [],
-    dismissed: [],
     mode: 'results',
     revision: 1,
   },

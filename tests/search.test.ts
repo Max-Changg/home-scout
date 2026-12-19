@@ -86,10 +86,9 @@ it('keeps stable selection and shortlist membership by home ID', () => {
   expect(result.state).toMatchObject({ selected: 'a', saved: ['a'] })
   const closed = search(sample, result.state, { type: 'select' })
   expect(closed.state.selected).toBeUndefined()
-  const dismissed = search(sample, closed.state, { type: 'dismiss', id: 'a' })
-  expect(ids(dismissed)).not.toContain('a')
-  expect(dismissed.saved).toEqual([])
-  expect(ids(search(sample, dismissed.state, { type: 'restore', id: 'a' }))).toContain('a')
+  const unsaved = search(sample, closed.state, { type: 'unsave', id: 'a' })
+  expect(unsaved.saved).toEqual([])
+  expect(ids(unsaved)).toEqual(ids(closed))
 })
 
 it('combines attributes with city, state and price type without guessing the price', () => {
@@ -129,11 +128,8 @@ it('distinguishes missing evidence from conflicts and attaches straight-line rea
   expect(known.matches[0].unknown).toHaveLength(0)
 })
 
-it('suggests only reproducible single changes and excludes dismissed or uncertain homes from counts', () => {
-  const start = run(
-    { type: 'dismiss', id: 'c' },
-    { type: 'refine', criteria: { maxPrice: 1.7e6, downstairs: true } },
-  )
+it('suggests reproducible single changes and excludes uncertain homes from counts', () => {
+  const start = run({ type: 'refine', criteria: { maxPrice: 1.7e6, downstairs: true } })
   expect(ids(start)).toEqual([])
   expect(start.alternatives.length).toBeGreaterThan(0)
   for (const alternative of start.alternatives) {
@@ -199,21 +195,6 @@ it('normalizes common court and state names before handing filters to the map', 
   })
   expect(result.criteria.near).toBe('tennis')
   expect(result.matches.filter((m) => !m.unknown.length).map((m) => m.home.id)).toEqual(['b'])
-})
-
-it('undo hide restores only prior shortlist membership and respects explicit unsaves', () => {
-  const hidden = run({ type: 'save', id: 'a' }, { type: 'dismiss', id: 'a' }, { type: 'dismiss', id: 'b' })
-  expect(hidden.saved).toEqual([])
-  const restored = search(sample, hidden.state, { type: 'restore', id: 'a' })
-  expect(restored.state.saved).toEqual(['a'])
-  expect(search(sample, restored.state, { type: 'restore', id: 'b' }).state.saved).toEqual(['a'])
-
-  const resaved = search(sample, hidden.state, { type: 'save', id: 'a' })
-  const unsaved = search(sample, resaved.state, { type: 'unsave', id: 'a' })
-  const hiddenAgain = search(sample, unsaved.state, { type: 'dismiss', id: 'a' })
-  expect(search(sample, hiddenAgain.state, { type: 'restore', id: 'a' }).saved).toEqual([])
-  const unsavedWhileHidden = search(sample, hidden.state, { type: 'unsave', id: 'a' })
-  expect(search(sample, unsavedWhileHidden.state, { type: 'restore', id: 'a' }).saved).toEqual([])
 })
 
 it('matches grocery store searches against supermarket data', () => {

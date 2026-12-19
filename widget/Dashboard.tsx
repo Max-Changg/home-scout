@@ -17,7 +17,6 @@ type Props = {
   details: ReactNode
   list: ReactNode
   comparison: ReactNode
-  undoHide: ReactNode
   footer: ReactNode
 }
 
@@ -61,7 +60,6 @@ export default function Dashboard({
   details,
   list,
   comparison,
-  undoHide,
   footer,
 }: Props) {
   const { state, criteria, saved } = result
@@ -238,7 +236,6 @@ export default function Dashboard({
                     {list}
                     {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
                     {!savedMode && <AreaOverview result={result} send={send} />}
-                    {undoHide}
                   </>
                 )}
               </div>
