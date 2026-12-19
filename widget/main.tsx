@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
 import type { Action, Gallery, Result } from '../contract'
 import App, { ListingPhotos } from './App'
-import { update, compare } from '../search/index'
+import { update } from '../search/index'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { QuestionCard } from './guided/QuestionCard'
 type Packet = {
@@ -46,10 +46,11 @@ function appearance() {
 }
 // Suggested prompts are only sent after a click. Refresh this card’s context
 // first, since the dashboard may have moved on to another home or revision.
-async function promptChat(text: string, synced = false) {
+async function promptChat(text: string, synced = false, ids?: string[]) {
   if (!bridge || !packet || sendingPrompt || pending.length) {
     notice = 'Ask in chat instead — “' + text + '”'
-    return render()
+    render()
+    return false
   }
   sendingPrompt = true
   notice = ''
@@ -58,16 +59,25 @@ async function promptChat(text: string, synced = false) {
     if (!synced) {
       const response = await bridge.callServerTool({
         name: 'home_search',
-        arguments: { type: 'sync', searchId: packet.searchId },
+        arguments: ids
+          ? {
+              type: 'compare',
+              searchId: packet.searchId,
+              revision: packet.result.state.revision,
+              scope: 'choose',
+              ids,
+            }
+          : { type: 'sync', searchId: packet.searchId },
       })
       if (response.isError) throw Error('Search unavailable')
       await bridge.updateModelContext({
         structuredContent: response.structuredContent as Record<string, unknown>,
+        ...(ids && { content: response.content.filter((item) => item.type === 'text') }),
       })
     }
     if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) {
-      if (!card) notice = 'Photo search sent. See ChatGPT for results.'
-      return
+      if (!card) notice = ids ? 'Comparison sent to chat.' : 'Photo search sent. See ChatGPT for results.'
+      return true
     }
   } catch {
     // Some hosts don't accept follow-up messages from an app.
@@ -77,6 +87,7 @@ async function promptChat(text: string, synced = false) {
   }
   notice = 'Ask in chat instead — “' + text + '”'
   render()
+  return false
 }
 
 function ChatCard({ result }: { result: Result }) {
@@ -163,7 +174,7 @@ function preview(current: Result, action: Action): Result {
     const state = update(current.state, action)
     return { ...current, state, criteria: state.base }
   }
-  if (!['saved', 'compare', 'results', 'select', 'open', 'close', 'save', 'unsave'].includes(action.type))
+  if (!['saved', 'results', 'select', 'open', 'close', 'save', 'unsave'].includes(action.type))
     return current
   const byId = new Map(
     [
@@ -171,7 +182,6 @@ function preview(current: Result, action: Action): Result {
       ...current.matches,
       ...current.saved,
       ...current.open,
-      ...current.compared,
     ].map((m) => [m.home.id, m]),
   )
   if (current.selected) byId.set(current.selected.home.id, current.selected)
@@ -181,7 +191,6 @@ function preview(current: Result, action: Action): Result {
   const resolve = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
   const open = resolve(state.open)
   const saved = resolve(state.saved)
-  const compared = state.scope === 'saved' ? saved : state.scope === 'open' ? open : resolve(state.ids ?? [])
   const selected = state.selected ? byId.get(state.selected) : undefined
   return {
     ...current,
@@ -189,8 +198,6 @@ function preview(current: Result, action: Action): Result {
     open,
     saved,
     selected,
-    compared,
-    comparison: compare(compared, current.criteria, state.preferences),
     ...(state.selected !== current.state.selected ? { comps: undefined, checklist: undefined } : {}),
   }
 }
@@ -249,6 +256,7 @@ function render() {
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
           loadView={loadView}
+          compareInChat={sendingPrompt || pending.length ? undefined : (text, ids) => promptChat(text, false, ids)}
           findPhotos={sendingPrompt || pending.length ? undefined : promptChat}
           expand={expand}
         />

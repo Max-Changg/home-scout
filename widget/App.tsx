@@ -14,7 +14,8 @@ import {
   HeartFilled,
   Expand,
 } from '@openai/apps-sdk-ui/components/Icon'
-import { Images, MapPin, SlidersHorizontal } from 'lucide-react'
+import ComparisonDraft from './ComparisonDraft'
+import { Check, Images, MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
 import { galleriesFor, listingPhoto, photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
 import Dashboard from './Dashboard'
@@ -32,6 +33,7 @@ type Props = {
   panel: boolean
   loadView: LoadView
   findPhotos?: (prompt: string) => void
+  compareInChat?: (text: string, ids: string[]) => Promise<boolean>
   expand: () => void
 }
 type Send = Props['send']
@@ -369,95 +371,6 @@ function Details({
   )
 }
 
-function Comparison({ result, send }: { result: Result; send: Send }) {
-  const { state, compared, saved, open, matches } = result
-  const [ids, setIds] = useState(state.ids ?? [])
-  const choices = new Map([...open, ...saved, ...matches, ...compared].map(({ home }) => [home.id, home]))
-  const labels = { saved: 'Saved homes', open: 'Open homes', choose: 'Choose homes' } as const
-  return (
-    <>
-      <div className="choices compare-options">
-        {(['saved', 'open', 'choose'] as const).map((scope) => (
-          <Button
-            key={scope}
-            color="primary"
-            size="md"
-            variant={scope === state.scope ? 'solid' : 'outline'}
-            aria-pressed={scope === state.scope}
-            onClick={() => {
-              setIds(state.ids ?? [])
-              send({ type: 'compare', scope })
-            }}
-          >
-            {labels[scope]}
-          </Button>
-        ))}
-      </div>
-      {!state.scope ? (
-        <p className="subtle">Compare your shortlist, your open tabs or individual homes.</p>
-      ) : state.scope === 'choose' && !state.ids ? (
-        <fieldset className="compare-choices">
-          <legend>Choose at least two homes from your tabs, saves or current results.</legend>
-          <Button
-            color="primary"
-            disabled={ids.length < 2}
-            onClick={() => send({ type: 'compare', scope: 'choose', ids })}
-          >
-            Compare {ids.length} homes
-          </Button>
-          {[...choices.values()].map((home) => (
-            <label key={home.id}>
-              <input
-                type="checkbox"
-                checked={ids.includes(home.id)}
-                onChange={(e) =>
-                  setIds(e.target.checked ? [...ids, home.id] : ids.filter((id) => id !== home.id))
-                }
-              />
-              <span>
-                {home.address}, {home.city}
-              </span>
-              <b>{home.price != null && money(home.price)}</b>
-            </label>
-          ))}
-        </fieldset>
-      ) : compared.length < 2 ? (
-        <p className="placeholder">
-          {state.scope === 'open'
-            ? 'Open at least two homes in Explore.'
-            : 'Save at least two homes to compare them.'}
-        </p>
-      ) : (
-        <>
-          <p className="subtle">Recorded sales · {compared.length} homes · Distances are straight lines</p>
-          <div className="comparison" tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  <th>{state.scope === 'choose' ? 'Chosen homes' : labels[state.scope]}</th>
-                  {compared.map(({ home }) => (
-                    <th key={home.id}>{home.address}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {result.comparison.map(({ label, values }) => (
-                  <tr key={label}>
-                    <th>{label}</th>
-                    {values.map((value, i) => (
-                      <td key={compared[i].home.id}>{value}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </>
-  )
-}
-
 export default function App({
   searchId,
   result,
@@ -465,6 +378,7 @@ export default function App({
   fullscreen,
   panel,
   expand,
+  compareInChat,
   loadView,
   findPhotos,
 }: Props) {
@@ -472,28 +386,54 @@ export default function App({
   const [limit, setLimit] = useState(3)
   const [editor, setEditor] = useState<keyof Criteria | 'all'>()
   const editing = !!editor
-  const isSaved = state.mode === 'saved'
-  const compare = state.mode === 'compare'
+  const isSaved = state.mode === 'saved' || state.mode === 'compare'
   const rows = isSaved ? saved : matches
   const selected = result.selected
   const offset = isSaved ? 0 : (result.offset ?? 0)
   const total = isSaved ? saved.length : (result.total ?? matches.length)
   const verified = result.confirmed ?? rows.filter((m) => !m.unknown.length).length
-  const heading = compare
-    ? 'Compare homes'
-    : isSaved
-      ? 'Saved homes'
-      : verified < total
-        ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
-        : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
+  const heading = isSaved
+    ? 'Saved homes'
+    : verified < total
+      ? verified.toLocaleString() + ' verified · ' + (total - verified).toLocaleString() + ' uncertain'
+      : total.toLocaleString() + (total === 1 ? ' home sale' : ' home sales')
+  const [picked, setPicked] = useState<string[]>()
+  const choosing = isSaved && !selected && picked !== undefined
+  if (picked && !choosing) setPicked(undefined)
+  const homes = (picked ?? []).flatMap((id) => saved.find((m) => m.home.id === id)?.home ?? [])
+  function toggle(id: string) {
+    setPicked((ids) => (ids?.includes(id) ? ids.filter((value) => value !== id) : [...(ids ?? []), id]))
+  }
+  function startComparison() {
+    if (!isSaved || selected) send({ type: 'saved' })
+    setPicked([])
+  }
+  const toggleComparison = choosing ? () => setPicked(undefined) : startComparison
+  const draft = choosing && (
+    <ComparisonDraft
+      homes={homes}
+      remove={toggle}
+      submit={
+        compareInChat &&
+        (async (text) => {
+          const sent = await compareInChat(
+            text,
+            homes.map((home) => home.id),
+          )
+          if (sent) setPicked((current) => (current === picked ? undefined : current))
+        })
+      }
+    />
+  )
   const select = (match: Match) => {
+    if (choosing) return toggle(match.home.id)
     const target = match.number && !isSaved ? Math.floor((match.number - 1) / 12) * 12 : undefined
     send({ type: 'select', id: match.home.id, offset: target })
   }
   const page = isSaved ? saved : rows.slice(0, 12)
-  const visible = fullscreen ? page : page.slice(0, limit)
+  const visible = fullscreen || choosing ? page : page.slice(0, limit)
   const unsupported = [...new Set([...outsideCoverage(criteria), ...outsideCoverage(state.preferences)])]
-  const canGuide = !isSaved && !compare && !selected && !state.temporary
+  const canGuide = !isSaved && !selected && !state.temporary
   const changes = canGuide && !editing && offset === 0 && verified < 5 ? flexibleChanges(result) : []
   const footer = (
     <footer>
@@ -545,18 +485,31 @@ export default function App({
           <div key={home.id}>
             {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
             <article className="row">
-              <button className="summary" onClick={() => select(match)}>
+              <button
+                className="summary"
+                onClick={() => select(match)}
+                aria-pressed={choosing ? picked.includes(home.id) : undefined}
+              >
                 <PropertyPhoto home={home} galleries={galleriesFor(home, state)} thumbnail />
                 <div>
                   <Facts home={home} label={homeLabel(match, state)} />
                   <div className="hint">
                     {recommendationHint(result, match)}
                     {state.viewed.includes(home.id) && <span>Viewed</span>}
-                    {photoYear ? <span>{photoYear} listing photo</span> : state.galleries?.[home.id] && <span>Photos</span>}
+                    {photoYear ? (
+                      <span>{photoYear} listing photo</span>
+                    ) : (
+                      state.galleries?.[home.id] && <span>Photos</span>
+                    )}
                   </div>
                 </div>
+                {choosing && (
+                  <span className="pick-circle" aria-hidden>
+                    {picked.includes(home.id) && <Check size={15} />}
+                  </span>
+                )}
               </button>
-              <Save home={home} saved={state.saved.includes(home.id)} send={send} />
+              {!choosing && <Save home={home} saved={state.saved.includes(home.id)} send={send} />}
             </article>
           </div>
         )
@@ -608,7 +561,8 @@ export default function App({
         map={selected || rows.length ? map : null}
         details={details}
         list={list}
-        comparison={<Comparison result={result} send={send} />}
+        draft={draft}
+        toggleComparison={toggleComparison}
         footer={footer}
       />
     )
@@ -629,18 +583,18 @@ export default function App({
               <SlidersHorizontal />
             </Button>
           )}
-          {saved.length > 1 && !compare && (
-            <Button color="primary" variant="soft" onClick={() => send({ type: 'compare', scope: 'saved' })}>
+          {saved.length > 1 && (
+            <Button color="primary" variant="soft" onClick={toggleComparison}>
               <Compare />
-              Compare
+              {choosing ? 'Cancel' : 'Compare'}
             </Button>
           )}
           <Button
             color="primary"
             variant="outline"
-            onClick={() => send({ type: isSaved || compare ? 'results' : 'saved' })}
+            onClick={() => send({ type: isSaved ? 'results' : 'saved' })}
           >
-            {isSaved || compare ? (
+            {isSaved ? (
               <>
                 <ArrowLeft />
                 Results
@@ -658,7 +612,6 @@ export default function App({
         </div>
       </header>
       {!isSaved &&
-        !compare &&
         !selected &&
         (unsupported.length ? (
           <p role="status" className="coverage">
@@ -680,14 +633,12 @@ export default function App({
           </Button>
         </div>
       )}
-      {!compare && (
-        <BuyerProfile
-          result={result}
-          send={send}
-          editing={canGuide && editing}
-          edit={canGuide ? setEditor : undefined}
-        />
-      )}
+      <BuyerProfile
+        result={result}
+        send={send}
+        editing={canGuide && editing}
+        edit={canGuide ? setEditor : undefined}
+      />
       {changes.length > 0 && <MoreMatches changes={changes} send={send} />}
       {canGuide && editor && (
         <Guidance
@@ -699,36 +650,33 @@ export default function App({
           close={() => setEditor(undefined)}
         />
       )}
-      {compare ? (
-        <Comparison result={result} send={send} />
-      ) : (
-        <div className={'content' + (!rows.length ? ' empty' : '')}>
-          {(selected || rows.length > 0) && map}
-          <section className="homes">
-            {selected ? (
-              details
-            ) : (
-              <>
-                {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
-                {canGuide && !editing && verified > 0 && offset === 0 && (
-                  <Guidance edit={false} result={result} send={send} close={() => setEditor(undefined)} />
-                )}
-                {!rows.length && (
-                  <div className="placeholder">
-                    {isSaved
-                      ? 'Use the heart on a home to save it here.'
-                      : 'No homes match all of your requirements.'}
-                  </div>
-                )}
-                {!isSaved && !editing && offset === 0 && !changes.length && (
-                  <Tradeoffs result={result} send={send} />
-                )}
-                {list}
-              </>
-            )}
-          </section>
-        </div>
-      )}
+      <div className={'content' + (!rows.length ? ' empty' : '')}>
+        {(selected || rows.length > 0) && map}
+        <section className="homes">
+          {selected ? (
+            details
+          ) : (
+            <>
+              {!isSaved && !editing && offset === 0 && <AreaOverview result={result} send={send} />}
+              {canGuide && !editing && verified > 0 && offset === 0 && (
+                <Guidance edit={false} result={result} send={send} close={() => setEditor(undefined)} />
+              )}
+              {!rows.length && (
+                <div className="placeholder">
+                  {isSaved
+                    ? 'Use the heart on a home to save it here.'
+                    : 'No homes match all of your requirements.'}
+                </div>
+              )}
+              {!isSaved && !editing && offset === 0 && !changes.length && (
+                <Tradeoffs result={result} send={send} />
+              )}
+              {list}
+            </>
+          )}
+        </section>
+      </div>
+      {draft}
       {footer}
     </main>
   )

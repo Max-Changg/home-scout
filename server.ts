@@ -8,9 +8,9 @@ import { coverageCities, coverageNote, outsideCoverage } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision, attachPhotos, pendingGuestSearch } from './session'
-import { galleriesFor, listingPhoto, photoReplyGuidance, type Home, type Match, type Criteria } from './contract'
-const uri = 'ui://home-scout/map-v30.html'
-const dashboardUri = 'ui://home-scout/dashboard-v23.html'
+import { galleriesFor, listingPhoto, photoReplyGuidance, type Home, type Match, type Result, type Criteria } from './contract'
+const uri = 'ui://home-scout/map-v31.html'
+const dashboardUri = 'ui://home-scout/dashboard-v24.html'
 const questionUri = 'ui://home-scout/question-v12.html'
 const photoUri = 'ui://home-scout/photos-v2.html'
 const mimeType = 'text/html;profile=mcp-app'
@@ -31,6 +31,7 @@ const guidance =
   'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not assume a tradeoff, distance limits, noise or walking access. Distance is measured to mapped primary highways only. It cannot verify noise, lot spacing or privacy. Use home_question for clarification. ' +
   'Pass nearby places as requested in near, proximity or anyProximity, never as property keywords. On a location coverage error, explain the missing data, offer the supported choices and wait for the buyer. Do not report zero matches, drop a requirement, invent coordinates or substitute a place. A park cannot confirm basketball courts. ' +
   'Use homeNumbers to resolve a map or list number to its home ID in the current search. Numbers identify homes in result order, not scores. ' +
+  'Use home_search with type compare to get the ordered homes and their photos. Compare homes in chat only. Include an inline listing photo under each address when available. Do not open the dashboard for comparisons. ' +
   'When showing a home photo, embed the selected listingPhoto inline with its source and known listing year. Do not infer the photo year from the sale. ' +
   coverageNote +
   ' Stated filters are requirements. Only explicitly flexible criteria go in preferences. Use near school, elementary school, middle school or high school. Use excludeTypes for no condos, keywords for accepted home types (OR), anyProximity for OR and proximity for AND. Use budget for a flexible ceiling, relativeTo for cheaper or larger than a home and equal weights for explicit sorting directions. Never silently weaken filters.'
@@ -62,6 +63,41 @@ function summary({ home, reasons, unknown, conflicts, number }: Match) {
     places: places.map((p) => ({ name: p.name, kind: p.kind, source: p.source, tennis: tennisEvidence(p) })),
   }
 }
+
+function comparisonReply(searchId: string, result: Result) {
+  const { state, compared, comparison, criteria } = result
+  const instructions =
+    compared.length < 2
+      ? 'Ask which homes to compare in chat. Do not open another view.'
+      : 'Compare only the supplied homes in order, in chat. Do not open Home Scout or a question card. ' +
+        'Directly below the address headers, add an inline photo row with each listingPhoto as [![address](url)](source). ' +
+        'Keep every image in its own home’s column. Use “No photo” for missing images. Never infer a listing year from a sale date.'
+  return {
+    content: [{ type: 'text' as const, text: answer + instructions }],
+    structuredContent: {
+      searchId,
+      revision: state.revision,
+      mode: state.mode,
+      criteria: publicCriteria(criteria),
+      preferences: publicCriteria(state.preferences),
+      compared: compared.map((match) => {
+        const { home } = match
+        const gallery = galleriesFor(home, state)?.find((g) =>
+          g.photos.some((photo) => photo.room === 'Exterior'),
+        )
+        const exterior = gallery?.photos.find((photo) => photo.room === 'Exterior')
+        const cover = listingPhoto(home)
+        return {
+          ...summary(match),
+          listingPhoto:
+            cover ?? (exterior && { url: exterior.url, source: gallery?.source, year: gallery?.year }),
+        }
+      }),
+      comparison,
+    },
+  }
+}
+
 export function handler(
   homes: Home[],
   html: string,
@@ -164,7 +200,7 @@ export function handler(
                   ? 'Verified listing photo links with room labels and gallery year. Keep original links in the reply.'
                   : resourceUri === questionUri
                     ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'
-                    : 'Home Scout displays the map, search filters, property tabs and comparisons. Do not add a map.',
+                    : 'Home Scout displays the map, search filters, property tabs and saved homes. Comparisons stay in chat. Do not add a map.',
             },
           },
         ],
@@ -183,6 +219,7 @@ export function handler(
           account(meta),
           () => memory?.returningGuest(meta) ?? false,
         )
+        if (command.type === 'compare') return comparisonReply(packet.searchId, packet.result)
         const { state, matches, saved, comparison, criteria, alternatives } = packet.result
         const { selected, open, compared, question } = packet.result
         const starting = question?.key.startsWith('intro:')

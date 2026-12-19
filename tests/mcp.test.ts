@@ -4,6 +4,8 @@ const run = handler(
   Array.from({ length: 8 }, (_, i) => ({
     id: i === 0 ? 'test' : String(i),
     address: '123 Test',
+    image: i ? 'https://example.org/' + i + '.jpg' : undefined,
+    imageSource: i ? 'https://example.org/listing/' + i : undefined,
     city: 'Sunnyvale',
     state: 'CA',
     lat: 37,
@@ -274,4 +276,20 @@ it('distinguishes unsupported places from known destinations with zero qualifyin
     const result = await dashboard(near)
     expect(result.structuredContent).toMatchObject({ total: 0, confirmed: 0 })
   }
+})
+
+it('compares in chat with ordered listing photos and leaves Saved unchanged', async () => {
+  const call = (args: object) => rpc('tools/call', { name: 'home_search', arguments: args })
+  const start = await call({ type: 'refine', resumeSaved: ['test', '1', '2'] })
+  const { searchId, revision } = start.structuredContent
+  const saved = (await call({ type: 'saved', searchId, revision })).structuredContent
+  const args = { searchId, revision: saved.revision }
+  const reply = await call({ ...args, type: 'compare', ids: ['2', 'test', '1'] })
+  expect(reply.content[0].text).toMatch(/inline.*photo/i)
+  expect(
+    reply.structuredContent.compared.map((h: { listingPhoto?: { url: string } }) => h.listingPhoto?.url),
+  ).toEqual(['https://example.org/2.jpg', undefined, 'https://example.org/1.jpg'])
+  expect(reply.structuredContent.compared[0].listingPhoto.source).toBe('https://example.org/listing/2')
+  const sync = await call({ ...args, type: 'sync' })
+  expect(sync.structuredContent).toMatchObject({ mode: 'saved', revision: saved.revision })
 })
