@@ -110,14 +110,15 @@ export function lifestyleQuestion(result: Result): ChatQuestion | undefined {
   if (quiet || walkable) {
     const kind = quiet ? 'quiet' : 'walkable'
     const { title, detail } = guide[kind]
-    const labels = kind === 'quiet' ? roadRanges.map(roadLabel) : Object.values(amenityLabels)
     return {
       kind,
       key: 'lifestyle:' + kind,
       title,
       detail,
-      multiple: false,
-      options: labels.map((label) => ({ label })),
+      multiple: kind === 'walkable',
+      options: kind === 'quiet'
+        ? roadRanges.map((range) => ({ label: roadLabel(range) }))
+        : Object.entries(amenityLabels).map(([near, label]) => ({ near, label })),
     }
   }
 }

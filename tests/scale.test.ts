@@ -25,6 +25,23 @@ test('broad results include total, bounded pages, numbered homes and a selectabl
   const selected = act(homes, { type: 'select', id, searchId, revision: next.state.revision }).result
   expect(selected.matches.some((m) => m.home.id === id)).toBe(true)
 })
+test('filtered place pins cover the whole map window and stay stable as the list grows', () => {
+  const proximity = ['school', 'supermarket', 'park'].map((near) => ({ near, maxMiles: 0.5 }))
+  const { result, searchId } = act(homes, {
+    type: 'refine',
+    criteria: { cities: ['Mountain View', 'Palo Alto'], minBeds: 3, maxPrice: 2e6, proximity },
+  })
+  expect(result.total).toBeGreaterThan(48)
+  const pins = result.mapPlaces!
+  const sources = new Set(pins.map((p) => p.source))
+  expect(sources.size).toBe(pins.length)
+  for (const { near } of proximity) expect(pins.some((p) => p.kind.endsWith(near))).toBe(true)
+  const first = new Set(result.matches.flatMap((m) => m.home.places.map((p) => p.source)))
+  expect(pins.some((p) => !first.has(p.source))).toBe(true)
+  const next = act(homes, { type: 'results', searchId, revision: result.state.revision, offset: 12 })
+  expect(next.result.mapPlaces).toEqual(pins)
+})
+
 test('MCP separates aggregate coverage from detailed cards and hides geography coordinates', async () => {
   const run = handler(homes, '')
   const res = await run(

@@ -105,13 +105,14 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
     : around
   const layer = (selected?.home.id ?? '') + '/' + (near ?? '')
   const showPlaces =
-    placeToggle?.layer === layer ? placeToggle.show : !!(selected || (near && rows.length === result?.total))
+    placeToggle?.layer === layer ? placeToggle.show : !!(selected || near)
   const anchor = criteria.anchor ?? state.preferences.anchor
   const places = useMemo(() => {
+    if (overview?.mapPlaces) return overview.mapPlaces
     const matches = around.flatMap(({ home }) => matchingPlaces(home, destinations))
     return [...new Map(matches.map((place) => [place.source, place])).values()]
-  }, [around, destinations])
-  const canShowPlaces = places.length > 0 && (!overview || rows.length === result?.total)
+  }, [around, destinations, overview?.mapPlaces])
+  const canShowPlaces = places.length > 0 && (!overview || !!near || rows.length === result?.total)
   const focus = selected ?? result?.selected
   const placePins = useMemo(
     () => showPlaces && canShowPlaces
@@ -160,7 +161,7 @@ export default function HomeMap({ dashboard, searchId, rows, state, criteria, se
     bounds.extend([west, south]).extend([east, north])
   } else for (const { home } of around) bounds.extend([home.lng, home.lat])
   if (anchor) bounds.extend([anchor.lng, anchor.lat])
-  if (showPlaces && (selected || (near && rows.length === result?.total))) {
+  if (showPlaces && (selected || near)) {
     for (const place of places) bounds.extend([place.lng, place.lat])
   }
   const boundsKey = bounds.toString()

@@ -4,7 +4,8 @@ import { Input } from '@openai/apps-sdk-ui/components/Input'
 import { Check, Plus, Undo2, X } from 'lucide-react'
 import { roadRanges, type Action, type Criteria, type Result, type RoadRange } from '../../contract'
 import { roadLabel } from '../../search/distance'
-import { answerQuestion, lifestylePreview, type ChatQuestion } from '../../search/questions'
+import { answerQuestion, lifestylePreview, walkablePlaces, type ChatQuestion } from '../../search/questions'
+import { amenityFor } from '../amenities'
 import { labels } from './BuyerProfile'
 import './question-card.css'
 
@@ -109,7 +110,15 @@ function MemoryChoices({ question: q, send }: { question: ChatQuestion; send: Pr
 }
 
 function Choices({ result, question: q, send, promptChat }: Props & { question: ChatQuestion }) {
-  const [chosen, setChosen] = useState<string[]>([])
+  const walkable = q.kind === 'walkable'
+  const { criteria } = result
+  const fixed = (near: string) =>
+    (criteria.near === near && (criteria.maxMiles ?? Infinity) <= 0.5) ||
+    criteria.proximity?.some((p) => p.near === near && (p.maxMiles ?? Infinity) < 0.5)
+  const [chosen, setChosen] = useState<string[]>(() => walkable
+    ? q.options.flatMap(({ near }) => near && (fixed(near) ||
+        criteria.proximity?.some((p) => p.near === near && p.maxMiles === 0.5)) ? [near] : [])
+    : [])
   const [custom, setCustom] = useState(false)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -167,10 +176,14 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
       </div>
       <p className="muted">{q.detail}</p>
       <div className="choices">
-        {lifestyle ? (
+        {lifestyle || walkable ? (
           q.options.map(({ label, near }) => {
             const key = near ?? 'freeway'
             const selected = chosen.includes(key)
+            const Icon = selected ? Check : amenityFor(key)?.Icon
+            const disabled = walkable
+              ? fixed(key) || (!selected && walkablePlaces(criteria, [...chosen, key]).length > 8)
+              : !selected && !!near && placesFull
             return (
               <Button
                 key={key}
@@ -178,12 +191,13 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
                 color="primary"
                 variant={selected ? 'solid' : 'outline'}
                 aria-pressed={selected}
-                disabled={!selected && !!near && placesFull}
+                disabled={disabled}
                 onClick={() => {
                   if (!near) setRange(undefined)
                   setChosen(selected ? chosen.filter((v) => v !== key) : [...chosen, key])
                 }}
               >
+                {walkable && Icon && <Icon size={15} aria-hidden />}
                 {label}
               </Button>
             )
@@ -299,7 +313,8 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
         </div>
       )}
       {(custom || (q.multiple && !lifestyle)) && (
-        <div className="custom-answer">
+        <div className={walkable ? 'place-apply' : 'custom-answer'}>
+          {walkable && <span className="muted" aria-live="polite">{chosen.length} selected</span>}
           {custom && (
             <Input
               aria-label="Custom answer"
@@ -332,9 +347,20 @@ export function QuestionCard({ result, question, send, promptChat }: Props) {
   const [reply, setReply] = useState<{ revision: number; skip: string }>()
   const acknowledged = reply && state.revision > reply.revision && state.skipped?.includes(reply.skip)
   const before = labels(prior?.base ?? {})
-  const changed = Object.entries(labels(criteria)).flatMap(([field, label]) => {
+  const current = labels(criteria)
+  const changed = Object.entries(current).flatMap(([field, label]) => {
     if (!prior || prior.revision + 1 !== state.revision || before[field as keyof typeof before] === label)
       return []
+    if (field === 'proximity' && criteria.proximity?.length) {
+      const groups = new Map<number | undefined, Set<string>>()
+      for (const { near, maxMiles } of criteria.proximity) {
+        const names = groups.get(maxMiles) ?? new Set<string>()
+        names.add(amenityFor(near)?.label ?? near)
+        groups.set(maxMiles, names)
+      }
+      return [...groups].map(([distance, names]) =>
+        [...names].join(', ') + (distance == null ? '' : ' within ' + distance + ' mi'))
+    }
     if (field === 'excludeTypes' && label === 'No Condo') return 'No condos'
     return label || 'Removed ' + before[field as keyof typeof before]
   })
@@ -346,10 +372,11 @@ export function QuestionCard({ result, question, send, promptChat }: Props) {
     acknowledged && !reply.skip.startsWith('intro:')
       ? (replies[reply.skip] ?? 'Dismissed · You can still ask in chat')
       : changed.join(' · ')
+  const placeSummary = !!summary && !!criteria.proximity?.length && before.proximity !== current.proximity
   return (
     <section className="chat-question" aria-label="Clarifying question">
       {(summary || prior || !question) && (
-        <div className="between reply" role="status">
+        <div className="between reply" role="status" data-places={placeSummary}>
           <span>
             {summary && (
               <strong>

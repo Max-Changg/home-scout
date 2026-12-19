@@ -179,6 +179,7 @@ export type Result = {
   confirmed?: number
   offset?: number
   mapExtras?: Match[]
+  mapPlaces?: Place[]
   extent?: Bounds
   recommendations?: { id: string; label: string; reason: string }[]
   comps?: { home: Home; miles: number; difference: number }[]

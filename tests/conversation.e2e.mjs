@@ -506,7 +506,11 @@ async function lifestyle(width) {
   await places.button('Playgrounds').waitFor()
   assert.equal(await places.button('Other').count(), 0)
   await places.button('Pools').click()
-  await places.page.waitForFunction(() => window.context?.criteria.proximity?.[0]?.near === 'pool')
+  await places.button('Parks').click()
+  assert.equal(await places.button('Pools').getAttribute('aria-pressed'), 'true')
+  await places.button('Apply').click()
+  await places.page.waitForFunction(() => window.context?.criteria.proximity?.length === 2)
+  assert.deepEqual((await places.context()).criteria.proximity.map(p => p.near), ['pool', 'park'])
   await places.close()
 
   const start = await search(
