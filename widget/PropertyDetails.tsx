@@ -1,14 +1,17 @@
 import { ExternalLink } from '@openai/apps-sdk-ui/components/Icon'
 import { hoaLabel } from '../search/hoa'
-import type { Home } from '../contract'
+import type { Gallery, Home } from '../contract'
 
 function yesNo(value?: boolean) {
   return value == null ? null : value ? 'Yes' : 'No'
 }
 
-export function PropertyDetails({ home }: { home: Home }) {
+export function PropertyDetails({ home, galleries }: { home: Home; galleries?: Gallery[] }) {
   const f = home.features
   if (!f) return null
+  const interiors = f.interiors?.filter(
+    ({ url }) => !galleries?.some((gallery) => gallery.photos.some((photo) => photo.url === url)),
+  )
   const facts = [
     ['Stories', f.stories],
     ['Bedroom', f.bedroom],
@@ -28,7 +31,7 @@ export function PropertyDetails({ home }: { home: Home }) {
     ['Heating', f.heating && f.heating[0].toUpperCase() + f.heating.slice(1)],
     ['HOA at sale', hoaLabel(home) ?? (home.type === 'Condo' || home.type === 'Townhouse' ? 'Unknown' : null)],
   ].filter(([, value]) => value != null)
-  if (!facts.length && !f.updates && !f.listing) return null
+  if (!facts.length && !f.updates && !f.listing && !interiors?.length) return null
   return (
     <section className="property-details" aria-label="Property details">
       <h3>Property details</h3>
@@ -36,9 +39,9 @@ export function PropertyDetails({ home }: { home: Home }) {
         {f.listingYear ? f.listingYear + ' listing · ' : 'Sale records · '}Current condition unknown
       </div>
       {f.updates && <p>{f.updates}</p>}
-      {f.interiors && (
+      {!!interiors?.length && (
         <div className="interiors">
-          {f.interiors.map(({ room, url }) => (
+          {interiors.map(({ room, url }) => (
             <a href={url} key={url} target="_blank" rel="noreferrer">
               <img
                 loading="lazy"

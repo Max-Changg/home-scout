@@ -338,7 +338,7 @@ function Details({
             </ul>
           </>
         )}
-        <PropertyDetails home={home} />
+        <PropertyDetails home={home} galleries={galleries} />
         <div className="actions">
           <a href={home.source} target="_blank" rel="noreferrer">
             Property source <ExternalLink />
