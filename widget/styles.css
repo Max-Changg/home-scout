@@ -699,21 +699,6 @@ footer {
   }
 }
 
-.scout .memory {
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  background: var(--soft);
-  border-radius: 14px;
-  overflow-wrap: anywhere;
-}
-.scout .memory summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.scout .memory .between,
-.scout .memory p {
-  margin-top: 8px;
-}
 .coverage {
   color: var(--muted);
   font-size: 13px;

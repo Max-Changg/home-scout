@@ -18,7 +18,7 @@ import { destinationsFor, matchingPlaces, placesFor } from './places'
 import type { Action, Criteria, Home, Match, Result } from '../contract'
 import Dashboard from './Dashboard'
 import HomeMap, { homeLabel, placeLabel } from './HomeMap'
-import { BuyerProfile, labels } from './guided/BuyerProfile'
+import { BuyerProfile } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
 import { AreaOverview, Tradeoffs, MoreMatches, flexibleChanges } from './guided/Decisions'
@@ -609,9 +609,9 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
             access to amenities.
           </details>
         ))}
-      {(state.temporary || !!state.history?.length) && (
+      {state.temporary && (
         <div className="between notice">
-          {state.temporary ? 'Exploring changes' : 'Filters updated'}
+          Exploring changes
           <Button color="primary" variant="ghost" onClick={() => send({ type: 'back' })}>
             <ArrowRotateCcw />
             Go back
@@ -627,40 +627,6 @@ export default function App({ searchId, result, send, fullscreen, panel, expand,
         />
       )}
       {changes.length > 0 && <MoreMatches changes={changes} send={send} />}
-      {canGuide && editing && (
-        <details className="memory">
-          <summary>Search memory</summary>
-          <p className="muted">
-            This search only · {state.viewed.length} viewed · {state.dismissed.length} hidden ·{' '}
-            {state.saved.length} saved
-          </p>
-          {!!state.history?.length && <h3>Previous searches</h3>}
-          {state.history?.map((h) => {
-            const title = [
-              ...Object.values(labels(h.base)).filter(Boolean),
-              ...Object.values(labels(h.preferences))
-                .filter(Boolean)
-                .map((v) => 'Prefer ' + v),
-            ].join(' · ')
-            return (
-              <div className="between" key={h.revision}>
-                <span>{title || 'All sales'}</span>
-                <Button
-                  color="primary"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setEditor(undefined)
-                    send({ type: 'recall', historyRevision: h.revision })
-                  }}
-                >
-                  Restore
-                </Button>
-              </div>
-            )
-          })}
-        </details>
-      )}
       {canGuide && editor && (
         <Guidance
           key={editor}

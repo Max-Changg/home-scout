@@ -11,7 +11,13 @@ export const conditionFields = {
   relativeTo: 'Compare with a home',
 }
 type Field = keyof typeof conditionFields
-type Props = { field: Field; result: Result; send: (action: Action) => void; close: () => void }
+type Props = {
+  fixedPlaces?: boolean
+  field: Field
+  result: Result
+  send: (action: Action) => void
+  close: () => void
+}
 
 function displayAmount(amount?: number) {
   return amount == null ? '' : label('maxPrice', amount)
@@ -75,11 +81,11 @@ function amount(value: string) {
   return Number(match[1].replaceAll(',', '')) * (match[2] === 'm' ? 1e6 : match[2] === 'k' ? 1e3 : 1)
 }
 
-export function Conditions({ field, result, send, close }: Props) {
+export function Conditions({ field, result, send, close, fixedPlaces }: Props) {
   const c = { ...result.state.preferences, ...result.criteria }
   const [excludeTypes, setExcluded] = useState(c.excludeTypes ?? [])
   const [error, setError] = useState('')
-  const [count, setCount] = useState(Math.max(2, c.anyProximity?.length ?? 0))
+  const [count, setCount] = useState(Math.max(fixedPlaces ? 0 : 2, c.anyProximity?.length ?? 0))
   const homes = new Map([...result.saved, ...result.matches].map((m) => [m.home.id, m.home.address]))
   if (c.relativeTo && !homes.has(c.relativeTo.id)) homes.set(c.relativeTo.id, 'Previous reference home')
   function submit(data: FormData) {
@@ -100,7 +106,7 @@ export function Conditions({ field, result, send, close }: Props) {
     } else if (field === 'anyProximity') {
       const anyProximity: Criteria['anyProximity'] = []
       for (let i = 0; i < count; i++) {
-        const near = value('near' + i),
+        const near = fixedPlaces ? c.anyProximity?.[i]?.near : value('near' + i),
           distance = value('miles' + i)
         if (!near && !distance) continue
         if (!near || (distance && (!Number.isFinite(Number(distance)) || Number(distance) < 0)))
@@ -190,16 +196,20 @@ export function Conditions({ field, result, send, close }: Props) {
           <p>Match any one place. Distances are straight-line miles.</p>
           {Array.from({ length: count }, (_, i) => (
             <div className="choices" key={i}>
-              {input(
-                'near' + i,
-                'Place ' + (i + 1),
-                c.anyProximity?.[i]?.near,
-                i === 0 ? 'Tennis' : 'Groceries',
+              {fixedPlaces ? (
+                <span>{c.anyProximity?.[i]?.near}</span>
+              ) : (
+                input(
+                  'near' + i,
+                  'Place ' + (i + 1),
+                  c.anyProximity?.[i]?.near,
+                  i === 0 ? 'Tennis' : 'Groceries',
+                )
               )}
               {input('miles' + i, 'Radius ' + (i + 1) + ' (mi)', c.anyProximity?.[i]?.maxMiles, 'Any')}
             </div>
           ))}
-          {count < 8 && (
+          {!fixedPlaces && count < 8 && (
             <Button color="primary" variant="ghost" type="button" onClick={() => setCount(count + 1)}>
               Add another place
             </Button>

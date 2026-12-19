@@ -6,7 +6,7 @@ Home Scout helps a buyer explore historical South Bay home sales through convers
 
 1. Ask for Palo Alto sales up to $2 million with at least three bedrooms within half a mile of a public school. Zoom in to see school names alongside home numbers and sale prices.
 2. Select a home and hover over or focus a school icon. The distance is measured directly between coordinates. School assignment and a safe walking route require separate checks.
-3. Open **Filters → Nearby places** to see all eight categories. Choose groceries and parks together to look for both. Specify a distance in chat when a hard cutoff matters. The picker preserves existing distances and ranks newly selected places by proximity without adding a cutoff.
+3. Ask chat to add a supermarket and a park within half a mile. Open **Edit filters**, choose the supermarket and change its radius to one mile. Check that the school and park limits stay at half a mile.
 4. Start a fresh search for Palo Alto sales within half a mile of a swimming pool. Inspect the place names. Why do the results cluster around one park?
 
 ## Why the pool results cluster
