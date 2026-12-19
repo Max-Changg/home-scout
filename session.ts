@@ -1,3 +1,4 @@
+import { gallery, photoInput } from './photos'
 import { withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
@@ -134,6 +135,27 @@ const sessions = new Map<string, { state: SearchState; expires: number; offset: 
 export function currentRevision(searchId: string) {
   const session = sessions.get(searchId)
   return session && session.expires > Date.now() ? session.state.revision : undefined
+}
+
+// A photo search can finish after the buyer has selected or saved a different home.
+export function attachPhotos(homes: Home[], request: z.infer<typeof photoInput>) {
+  const { searchId, id } = request
+  const session = sessions.get(searchId)
+  if (!session || session.expires <= Date.now()) throw Error('This search expired.')
+  const { state } = session
+  const home = homes.find((h) => h.id === id)
+  if (!home || !(state.viewed.includes(id) || state.saved.includes(id))) throw Error('Open this home first.')
+  const entry = gallery(home, request)
+  const prior = state.galleries?.[id] ?? []
+  const existing = prior.find(
+    (item) => item.source === entry.source && (!entry.year || !item.year || item.year === entry.year),
+  )
+  entry.year ??= existing?.year
+  const byUrl = new Map([...(existing?.photos ?? []), ...entry.photos].map((photo) => [photo.url, photo]))
+  entry.photos = [...byUrl.values()].slice(0, 6)
+  const entries = [entry, ...prior.filter((item) => item !== existing)].slice(0, 3)
+  session.state = { ...state, galleries: { ...state.galleries, [id]: entries }, revision: state.revision + 1 }
+  return { searchId, revision: session.state.revision, address: home.address, gallery: entry }
 }
 
 type Command = Action & { searchId?: string; revision?: number }

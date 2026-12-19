@@ -1,3 +1,4 @@
+import { photoInput } from './photos'
 import { streetView } from './streetView'
 import { z } from 'zod'
 import { researchTennis, tennisParks, tennisEvidence } from './ingestion/evidence'
@@ -5,10 +6,10 @@ import { registerAnalytics } from './analytics/tool'
 import { coverageNote } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { act, input, currentRevision } from './session'
+import { act, input, currentRevision, attachPhotos } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v22.html'
-const dashboardUri = 'ui://home-scout/dashboard-v15.html'
+const uri = 'ui://home-scout/map-v23.html'
+const dashboardUri = 'ui://home-scout/dashboard-v16.html'
 const questionUri = 'ui://home-scout/question-v6.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
@@ -147,6 +148,7 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
           })),
           inferred: state.inferred,
           selected: selected && summary(selected),
+          photoSources: selected && state.galleries?.[selected.home.id],
           activeTab: state.activeTab,
           open: open.map(summary),
           scope: state.scope,
@@ -300,6 +302,28 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
         content: [],
         structuredContent: { revision: currentRevision(searchId) ?? null },
       }),
+    )
+    server.registerTool(
+      'record_home_photos',
+      {
+        title: 'Keep photo links with a home',
+        description:
+          'After a buyer requests photo search, use native web and image search. Open the exact listing and verify photos, street, unit, city and ZIP. For each match on Redfin, Zillow, Compass, Homes.com or Coldwell Banker Homes call this with its source URL and the original home ID. Never guess URLs or use neighboring homes. Does not add a home to Saved. Show matching images in chat with sources and dates, or explain when only links are available.',
+        inputSchema: photoInput,
+        annotations,
+      },
+      async (request) => {
+        try {
+          return { content: [], structuredContent: attachPhotos(homes, request) }
+        } catch (error) {
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: error instanceof Error ? error.message : 'Invalid photo source.' },
+            ],
+          }
+        }
+      },
     )
     server.registerTool(
       'home_street_view',

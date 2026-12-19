@@ -39,7 +39,10 @@ function appearance() {
 // Suggested prompts are only sent after a click. Refresh this card’s context
 // first, since the dashboard may have moved on to another home or revision.
 async function promptChat(text: string) {
-  if (!bridge || !packet || sendingPrompt || pending.length) return
+  if (!bridge || !packet || sendingPrompt || pending.length) {
+    notice = 'Ask in chat instead — “' + text + '”'
+    return render()
+  }
   sendingPrompt = true
   notice = ''
   render()
@@ -52,7 +55,10 @@ async function promptChat(text: string) {
     await bridge.updateModelContext({
       structuredContent: response.structuredContent as Record<string, unknown>,
     })
-    if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) return
+    if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) {
+      if (!card) notice = 'Photo search sent. See ChatGPT for results.'
+      return
+    }
   } catch {
     // Some hosts don't accept follow-up messages from an app.
   } finally {
@@ -191,6 +197,7 @@ function render() {
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
           loadView={loadView}
+          findPhotos={sendingPrompt || pending.length ? undefined : promptChat}
           expand={expand}
         />
       ) : (

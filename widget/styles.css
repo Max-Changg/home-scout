@@ -911,3 +911,16 @@ footer {
 .home-view-actions > button {
   flex: 1 auto;
 }
+.home-view-actions > button:first-child:nth-last-of-type(3) {
+  flex-basis: 100%;
+}
+.photo-sources {
+  margin-block: 12px;
+  font-size: 13px;
+}
+.photo-sources > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}

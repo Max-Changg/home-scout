@@ -70,7 +70,9 @@ export type Criteria = {
   keywords?: string[]
 }
 export type ComparisonScope = 'open' | 'saved' | 'choose'
+type Gallery = ReturnType<typeof import('./photos').gallery>
 export type SearchState = {
+  galleries?: Record<string, Gallery[]>
   history?: {
     revision: number
     base: Criteria

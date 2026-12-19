@@ -141,11 +141,77 @@ async function amenities(width) {
   assert.match(tip, /Grocery Outlet · 0.23 mi from #4 \(straight line\)/)
   await button('Open home').click()
   await frame.locator('.place-letter').first().waitFor()
+  await frame.locator('.place-index').first().waitFor()
   assert.deepEqual(
     await frame.locator('.place-letter').allTextContents(),
     await frame.locator('.place-index').allTextContents(),
   )
   await close()
+}
+
+async function photoSearch(width) {
+  const { page, button, frame, context, close } = await mount(width, 'home_dashboard', { criteria })
+  const street = '3477 South Ct'
+  await frame.locator('.home-pin[title*="3477 South Ct"]').first().press('Enter')
+  await button('Find photos').click()
+  await page.waitForFunction(() => window.chatMessage)
+  assert.match(await page.evaluate(() => window.chatMessage), /3477 South Ct, Palo Alto, CA 94306/)
+  const { searchId, selected } = await context()
+  assert.equal(selected.address, street)
+  const source = 'https://www.redfin.com/CA/Palo-Alto/3477-South-Ct-94306/home/1315395'
+  const kitchen = 'https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_2_4.jpg'
+  const bath = 'https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_9_4.jpg'
+  // Simulate the model returning a web search hit through the real MCP endpoint.
+  const response = await fetch(url + '/mcp', {
+    method: 'POST',
+    headers: { accept: 'text/event-stream, application/json', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'record_home_photos',
+        arguments: {
+          searchId,
+          id: selected.id,
+          source,
+          listingId: 'ML81447515',
+          photos: [
+            { room: 'Kitchen', url: kitchen },
+            { room: 'Bathroom', url: bath },
+          ],
+          year: 2015,
+        },
+      },
+    }),
+  })
+  const { result } = await response.json()
+  assert.ok(result.structuredContent?.gallery)
+  await frame.getByText('redfin.com · 2015').waitFor()
+  await button('Save ' + street).click()
+  await page.waitForFunction(() => window.context.saved.length === 1)
+  await close()
+  const again = await mount(width, 'home_dashboard', { searchId })
+  await again.button('Saved 1').click()
+  await again.frame.locator('.summary').filter({ hasText: street }).click()
+  await again.frame.getByText('Photo links saved with this home').waitFor()
+  assert.equal(await again.frame.getByRole('link', { name: 'Kitchen' }).getAttribute('href'), kitchen)
+  assert.equal(await again.frame.getByRole('link', { name: 'Bathroom' }).getAttribute('href'), bath)
+  // Optional live check for disappearing photos or a CDN serving an HTML error page.
+  if (width === 1080 && process.env.SCOUT_CHECK_PHOTO_LINKS === '1') {
+    for (const room of ['Kitchen', 'Bathroom']) {
+      const popup = again.page.waitForEvent('popup')
+      await again.frame.getByRole('link', { name: room }).click()
+      const photo = await popup
+      try {
+        await photo.locator('img').first().evaluate((img) => img.decode(), undefined, { timeout: 12000 })
+        assert.equal(await photo.evaluate(() => document.contentType), 'image/jpeg')
+      } finally {
+        await photo.close()
+      }
+    }
+  }
+  await again.close()
 }
 
 async function markers(width) {
@@ -539,6 +605,7 @@ try {
     await individualPin(width)
     await amenities(width)
     await markers(width)
+    await photoSearch(width)
     console.log('Pass', width, 'stable map targets, exact property preview and unavailable imagery')
     await immediate(width)
     console.log('Pass', width, 'immediate navigation, pending answer and safe stale-card recovery')
