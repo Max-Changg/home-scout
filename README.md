@@ -81,6 +81,14 @@ The price suggestion rounds the next qualifying sale up to a $50,000 step. It sa
 
 The tool returns a page of 12 detailed rows plus any selected home, with totals and confirmed counts for the whole search. The map shows up to four consecutive pages at once (48 homes). Numbers follow the current search order, continue across pages and can change after filtering or sorting. A saved home outside the search gets an S prefix. Lines connect displaced labels to their recorded coordinates. City medians use confirmed matches only. Comparable sales use the same home type, at most 25% difference in square footage, at most one bedroom and one bathroom difference, within three miles and up to 365 days before the reference sale. These are historical comparisons, not appraisals.
 
+## Find photos in ChatGPT
+
+Choose **Find photos** on an open home to send its address and unit to ChatGPT for web and image search. Ask for the original gallery, check that photos depict the correct property, and distinguish the gallery year from the sale date. If the host cannot send the request, the widget shows the prompt to copy.
+
+ChatGPT can call `record_home_photos` to keep up to three gallery links per viewed or saved home. Home Scout checks supported listing URL patterns and accepts up to six direct image links per gallery when the filename contains the supplied MLS ID or address. These checks cannot verify the contents or future availability of a third-party page. Home Scout displays accepted images in an inline ChatGPT card and the home’s details. Each thumbnail opens the original photo. If a preview fails, the link stays available. The widget stores links, never downloaded files. They share the search's lifetime, including when opened again from Saved, and expire after two hours of inactivity or a server restart.
+
+The photo journey in `tests/conversation.e2e.mjs` simulates the model’s callback against the real server. Set `SCOUT_CHECK_PHOTO_LINKS=1` to also open and decode the two example photo links in Brave. To check native search in ChatGPT, try 3477 South Ct, Palo Alto and 1945 Mount Vernon Ct #14, Mountain View. Verify the first gallery’s year and reject units 3 and 4 for the second address.
+
 ## Optional Street View
 
 Set the two keys in the environment or in a private, Git-ignored `.env.street-view` file at the project root. Both `npm start` and `npm run street-view` load this file when present. Keep `STREET_VIEW_METADATA_KEY` server-side and restrict it to the Street View Static API. Restrict the browser-visible `STREET_VIEW_EMBED_KEY` to the Maps Embed API and the widget’s allowed referrers. Both APIs require a billing-enabled Google project. This feature requests only [metadata](https://developers.google.com/maps/documentation/streetview/metadata) and [interactive embeds](https://developers.google.com/maps/documentation/embed/usage-and-billing). It never requests static images.

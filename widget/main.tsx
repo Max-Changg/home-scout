@@ -1,8 +1,8 @@
 import { coveragePrefix } from '../search/destinations'
 import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
-import type { Action, Result } from '../contract'
-import App from './App'
+import type { Action, Gallery, Result } from '../contract'
+import App, { ListingPhotos } from './App'
 import { update, compare } from '../search/index'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { QuestionCard } from './guided/QuestionCard'
@@ -10,6 +10,7 @@ type Packet = { searchId: string; result: Result; resynced?: boolean }
 const root = createRoot(document.getElementById('root')!)
 const bridge = window.parent === window ? undefined : new Bridge({ name: 'Home Scout', version: '1.0.0' }, {})
 let packet: Packet | undefined
+let photoCard: { address: string; gallery: Gallery } | undefined
 let expanded = !bridge && new URLSearchParams(location.search).has('dashboard')
 let panel = false
 let card = false
@@ -40,7 +41,10 @@ function appearance() {
 // Suggested prompts are only sent after a click. Refresh this card’s context
 // first, since the dashboard may have moved on to another home or revision.
 async function promptChat(text: string) {
-  if (!bridge || !packet || sendingPrompt || pending.length) return
+  if (!bridge || !packet || sendingPrompt || pending.length) {
+    notice = 'Ask in chat instead — “' + text + '”'
+    return render()
+  }
   sendingPrompt = true
   notice = ''
   render()
@@ -53,7 +57,10 @@ async function promptChat(text: string) {
     await bridge.updateModelContext({
       structuredContent: response.structuredContent as Record<string, unknown>,
     })
-    if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) return
+    if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) {
+      if (!card) notice = 'Photo search sent. See ChatGPT for results.'
+      return
+    }
   } catch {
     // Some hosts don't accept follow-up messages from an app.
   } finally {
@@ -147,6 +154,15 @@ function preview(current: Result, action: Action): Result {
 }
 
 function render() {
+  if (photoCard) {
+    root.render(
+      <section className="scout photo-card" aria-label="Listing photos">
+        <h2>{photoCard.address}</h2>
+        <ListingPhotos gallery={photoCard.gallery} />
+      </section>,
+    )
+    return
+  }
   const visible = packet && !card ? pending.reduce(preview, packet.result) : packet?.result
   root.render(
     <>
@@ -191,6 +207,7 @@ function render() {
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
           loadView={loadView}
+          findPhotos={sendingPrompt || pending.length ? undefined : promptChat}
           expand={expand}
         />
       ) : (
@@ -348,6 +365,8 @@ appearance()
 if (bridge) {
   bridge.ontoolresult = (response) => {
     try {
+      photoCard = response._meta?.photoCard as typeof photoCard
+      if (photoCard) return render()
       const first = response.content?.[0]
       if (response.isError && first?.type === 'text' && first.text.startsWith(coveragePrefix)) {
         notice = first.text

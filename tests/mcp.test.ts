@@ -44,6 +44,19 @@ it('publishes an MCP app and provides selected home context after a click', asyn
   expect((await call({ type: 'select', id: 'invalid' })).isError).toBe(true)
 })
 
+it('requests inline photos plus original links and explains the fallback', async () => {
+  const { tools } = await rpc('tools/list')
+  const tool = tools.find((t: { name: string }) => t.name === 'record_home_photos')
+  expect(tool.description).toMatch(/embed.*verified.*inline in chat/i)
+  expect(tool.description).toMatch(/always.*original photo link/i)
+  expect(tool.description).toMatch(/gallery link/i)
+  expect(tool.description).toMatch(/if embedding is unavailable/i)
+  const { contents } = await rpc('resources/read', { uri: tool._meta.ui.resourceUri })
+  expect(contents[0]._meta.ui.csp.resourceDomains).toEqual(
+    expect.arrayContaining(['https://ssl.cdn-redfin.com', 'https://images.homes.com']),
+  )
+})
+
 it('keeps home and anchor coordinates in the widget and directs chat to open one dashboard', async () => {
   const response = await rpc('tools/call', {
     name: 'home_search',
@@ -152,6 +165,7 @@ it('opens an isolated thread dashboard or follows a specific search and its revi
   expect(meta('home_street_view').ui.visibility).toEqual(['app'])
   expect(meta('dashboard_status').ui.visibility).toEqual(['app'])
   for (const [name, mode] of [
+    ['record_home_photos', 'inline'],
     ['home_question', 'inline'],
     ['home_dashboard', 'fullscreen'],
   ]) {

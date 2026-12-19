@@ -1,3 +1,4 @@
+import { photoInput } from './photos'
 import { streetView } from './streetView'
 import { z } from 'zod'
 import { researchTennis, tennisParks, tennisEvidence } from './ingestion/evidence'
@@ -5,14 +6,21 @@ import { registerAnalytics } from './analytics/tool'
 import { coverageNote } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { act, input, currentRevision } from './session'
-import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v23.html'
-const dashboardUri = 'ui://home-scout/dashboard-v16.html'
-const questionUri = 'ui://home-scout/question-v7.html'
+import { act, input, currentRevision, attachPhotos } from './session'
+import { photoReplyGuidance, type Home, type Match, type Criteria } from './contract'
+const uri = 'ui://home-scout/map-v27.html'
+const dashboardUri = 'ui://home-scout/dashboard-v20.html'
+const questionUri = 'ui://home-scout/question-v10.html'
+const photoUri = 'ui://home-scout/photos-v2.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
-const resources = [...domains, 'https://imagery.nationalmap.gov', 'blob:']
+const resources = [
+  ...domains,
+  'https://imagery.nationalmap.gov',
+  'https://ssl.cdn-redfin.com',
+  'https://images.homes.com',
+  'blob:',
+]
 const guidance =
   'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
   'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not assume a tradeoff, distance limits, noise or walking access. Distance is measured to mapped primary highways only. It cannot verify noise, lot spacing or privacy. Use home_question for clarification. ' +
@@ -83,6 +91,7 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
     const frames = ['https://www.google.com']
     // The chat card and dashboard share the same bundle and search session.
     for (const [name, resourceUri, preferredDisplayMode] of [
+      ['home-photos', photoUri, 'inline'],
       ['home-map', uri, 'inline'],
       ['home-question', questionUri, 'inline'],
       ['home-dashboard', dashboardUri, 'fullscreen'],
@@ -95,7 +104,7 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
             text: html,
             _meta: {
               'openai/ui': {
-                availableDisplayModes: resourceUri === questionUri ? ['inline'] : ['inline', 'fullscreen'],
+                availableDisplayModes: resourceUri === questionUri || resourceUri === photoUri ? ['inline'] : ['inline', 'fullscreen'],
                 preferredDisplayMode,
               },
               ui: {
@@ -103,18 +112,20 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
                 csp: {
                   connectDomains: domains,
                   resourceDomains: resources,
-                  frameDomains: resourceUri === questionUri ? [] : frames,
+                  frameDomains: resourceUri === questionUri || resourceUri === photoUri ? [] : frames,
                 },
               },
               'openai/widgetCSP': {
                 connect_domains: domains,
                 resource_domains: resources,
-                frame_domains: resourceUri === questionUri ? [] : frames,
+                frame_domains: resourceUri === questionUri || resourceUri === photoUri ? [] : frames,
               },
               'openai/widgetDescription':
-                resourceUri === questionUri
-                  ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'
-                  : 'Home Scout displays the map, buyer profile, property tabs and comparisons. Do not add a map.',
+                resourceUri === photoUri
+                  ? 'Verified listing photo links with room labels and gallery year. Keep original links in the reply.'
+                  : resourceUri === questionUri
+                    ? 'One optional question with quick answers, custom input and dismissal. Do not repeat it in prose.'
+                    : 'Home Scout displays the map, buyer profile, property tabs and comparisons. Do not add a map.',
             },
           },
         ],
@@ -148,6 +159,7 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
           })),
           inferred: state.inferred,
           selected: selected && summary(selected),
+          photoSources: selected && state.galleries?.[selected.home.id],
           activeTab: state.activeTab,
           open: open.map(summary),
           scope: state.scope,
@@ -301,6 +313,35 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
         content: [],
         structuredContent: { revision: currentRevision(searchId) ?? null },
       }),
+    )
+    server.registerTool(
+      'record_home_photos',
+      {
+        title: 'Keep photo links with a home',
+        description:
+          'After a buyer requests photo search, use native web and image search. Open the exact listing and verify photos, street, unit, city and ZIP. For each match on Redfin, Zillow, Compass, Homes.com or Coldwell Banker Homes call this with its source URL and the original home ID. Never guess URLs or use neighboring homes. Does not add a home to Saved. ' +
+          photoReplyGuidance,
+        inputSchema: photoInput,
+        _meta: { ui: { resourceUri: photoUri }, 'openai/outputTemplate': photoUri },
+        annotations,
+      },
+      async (request) => {
+        try {
+          const result = attachPhotos(homes, request)
+          return {
+            content: [{ type: 'text', text: 'Keep the original photo links and dated gallery link in your reply.' }],
+            structuredContent: result,
+            _meta: { photoCard: { address: result.address, gallery: result.gallery } },
+          }
+        } catch (error) {
+          return {
+            isError: true,
+            content: [
+              { type: 'text', text: error instanceof Error ? error.message : 'Invalid photo source.' },
+            ],
+          }
+        }
+      },
     )
     server.registerTool(
       'home_street_view',
