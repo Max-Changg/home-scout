@@ -15,7 +15,7 @@ import {
 } from '@openai/apps-sdk-ui/components/Icon'
 import { Images, MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
-import type { Action, Criteria, Home, Match, Result } from '../contract'
+import { photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
 import Dashboard from './Dashboard'
 import HomeMap, { homeLabel, placeLabel } from './HomeMap'
 import { BuyerProfile, labels } from './guided/BuyerProfile'
@@ -160,6 +160,36 @@ function PropertyPhoto({ home }: { home: Home }) {
   )
 }
 
+function RoomPhoto({ photo }: { photo: Gallery['photos'][number] }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <a className="room-photo" href={photo.url} target="_blank" rel="noreferrer" aria-label={photo.room}>
+      {failed ? (
+        <span>Preview unavailable</span>
+      ) : (
+        <img src={photo.url} alt={photo.room} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      )}
+      <span className="room-label">{photo.room} <ExternalLink /></span>
+    </a>
+  )
+}
+
+export function ListingPhotos({ gallery }: { gallery: Gallery }) {
+  const { source, year, photos } = gallery
+  return (
+    <div className="listing-photos">
+      <a href={source} target="_blank" rel="noreferrer">
+        {new URL(source).hostname.replace(/^www\./, '')} · {year || 'Year unknown'} <ExternalLink />
+      </a>
+      {photos.length > 0 && (
+        <div className="room-grid">
+          {photos.map((photo) => <RoomPhoto key={photo.url} photo={photo} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function photoPrompt(home: Home) {
   const zip = home.source.match(/\/(\d{5})\/?$/)?.[1]
   const address = [home.address, home.city, [home.state, zip].filter(Boolean).join(' ')].join(', ')
@@ -167,8 +197,9 @@ function photoPrompt(home: Home) {
     'Find interior photos of ' +
     address +
     '. Start with just that address in image and web search. ' +
-    'Check the exact address and unit, then open the listing gallery and inspect the photos. Show matching interiors in chat with their source and listing year. Flag older photos and never substitute nearby homes or generated images. ' +
-    'Keep the photo links with this home in Home Scout. If there are no confirmed photos, say so.'
+    'Check the exact address and unit, then open the listing gallery and inspect the photos. Flag older photos and never substitute nearby homes or generated images. ' +
+    photoReplyGuidance +
+    ' Keep the photo links with this home in Home Scout. If there are no confirmed photos, say so.'
   )
 }
 
@@ -250,17 +281,8 @@ function Details({
         {galleries && (
           <section aria-label="Listing photos" className="photo-sources">
             <strong>{saved ? 'Photo links saved with this home' : 'Listing photos'}</strong>
-            {galleries.map(({ source, year, photos }) => (
-              <div key={source + year}>
-                <a href={source} target="_blank" rel="noreferrer">
-                  {new URL(source).hostname.replace(/^www\./, '')} · {year || 'Year unknown'} <ExternalLink />
-                </a>
-                {photos.map(({ url: link, room }) => (
-                  <a key={link} href={link} target="_blank" rel="noreferrer">
-                    {room} <ExternalLink />
-                  </a>
-                ))}
-              </div>
+            {galleries.map((gallery) => (
+              <ListingPhotos key={gallery.source + gallery.year} gallery={gallery} />
             ))}
           </section>
         )}

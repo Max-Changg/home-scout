@@ -155,38 +155,38 @@ async function photoSearch(width) {
   await frame.locator('.home-pin[title*="3477 South Ct"]').first().press('Enter')
   await button('Find photos').click()
   await page.waitForFunction(() => window.chatMessage)
-  assert.match(await page.evaluate(() => window.chatMessage), /3477 South Ct, Palo Alto, CA 94306/)
+  const prompt = await page.evaluate(() => window.chatMessage)
+  assert.match(prompt, /3477 South Ct, Palo Alto, CA 94306/)
+  assert.match(prompt, /embed.*verified.*inline in chat/i)
+  assert.match(prompt, /always.*original photo link/i)
+  assert.match(prompt, /gallery link/i)
   const { searchId, selected } = await context()
   assert.equal(selected.address, street)
   const source = 'https://www.redfin.com/CA/Palo-Alto/3477-South-Ct-94306/home/1315395'
   const kitchen = 'https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_2_4.jpg'
   const bath = 'https://ssl.cdn-redfin.com/photo/8/bigphoto/515/ML81447515_9_4.jpg'
-  // Simulate the model returning a web search hit through the real MCP endpoint.
-  const response = await fetch(url + '/mcp', {
-    method: 'POST',
-    headers: { accept: 'text/event-stream, application/json', 'content-type': 'application/json' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        name: 'record_home_photos',
-        arguments: {
-          searchId,
-          id: selected.id,
-          source,
-          listingId: 'ML81447515',
-          photos: [
-            { room: 'Kitchen', url: kitchen },
-            { room: 'Bathroom', url: bath },
-          ],
-          year: 2015,
-        },
-      },
-    }),
+  // Simulate the model's call and render the actual inline card in a second host.
+  const card = await mount(width, 'record_home_photos', {
+    searchId,
+    id: selected.id,
+    source,
+    listingId: 'ML81447515',
+    photos: [
+      { room: 'Kitchen', url: kitchen },
+      { room: 'Bathroom', url: bath },
+    ],
+    year: 2015,
   })
-  const { result } = await response.json()
-  assert.ok(result.structuredContent?.gallery)
+  await card.frame.getByRole('heading', { name: street }).waitFor()
+  if (process.env.SCOUT_CHECK_PHOTO_LINKS === '1') {
+    await card.frame.getByAltText('Kitchen').evaluate((img) => img.decode())
+    await card.frame.getByAltText('Bathroom').evaluate((img) => img.decode())
+  }
+  await card.frame.getByAltText('Kitchen').dispatchEvent('error')
+  await card.frame.getByText('Preview unavailable').first().waitFor()
+  assert.equal(await card.frame.getByRole('link', { name: 'Kitchen' }).getAttribute('href'), kitchen)
+  assert.equal(await card.frame.getByRole('link', { name: 'Bathroom' }).getAttribute('href'), bath)
+  await card.close()
   await frame.getByText('redfin.com · 2015').waitFor()
   await button('Save ' + street).click()
   await page.waitForFunction(() => window.context.saved.length === 1)
@@ -195,6 +195,7 @@ async function photoSearch(width) {
   await again.button('Saved 1').click()
   await again.frame.locator('.summary').filter({ hasText: street }).click()
   await again.frame.getByText('Photo links saved with this home').waitFor()
+  assert.equal(await again.frame.locator('.room-photo').count(), 2)
   assert.equal(await again.frame.getByRole('link', { name: 'Kitchen' }).getAttribute('href'), kitchen)
   assert.equal(await again.frame.getByRole('link', { name: 'Bathroom' }).getAttribute('href'), bath)
   // Optional live check for disappearing photos or a CDN serving an HTML error page.

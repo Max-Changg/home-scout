@@ -70,7 +70,12 @@ export type Criteria = {
   keywords?: string[]
 }
 export type ComparisonScope = 'open' | 'saved' | 'choose'
-type Gallery = ReturnType<typeof import('./photos').gallery>
+export const photoReplyGuidance =
+  'Use record_home_photos with verified direct image URLs and room labels to embed the verified photos inline in chat through the Home Scout gallery card. ' +
+  'Always include the original photo link for each image, even when embedded, plus the original gallery link and listing year if known. ' +
+  'If embedding is unavailable, briefly explain and still provide the verified links. Never invent missing links.'
+
+export type Gallery = ReturnType<typeof import('./photos').gallery>
 export type SearchState = {
   galleries?: Record<string, Gallery[]>
   history?: {

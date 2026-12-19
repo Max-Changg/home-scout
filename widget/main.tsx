@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
-import type { Action, Result } from '../contract'
-import App from './App'
+import type { Action, Gallery, Result } from '../contract'
+import App, { ListingPhotos } from './App'
 import { update, compare } from '../search/index'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { QuestionCard } from './guided/QuestionCard'
@@ -9,6 +9,7 @@ type Packet = { searchId: string; result: Result; resynced?: boolean }
 const root = createRoot(document.getElementById('root')!)
 const bridge = window.parent === window ? undefined : new Bridge({ name: 'Home Scout', version: '1.0.0' }, {})
 let packet: Packet | undefined
+let photoCard: { address: string; gallery: Gallery } | undefined
 let expanded = !bridge && new URLSearchParams(location.search).has('dashboard')
 let panel = false
 let card = false
@@ -153,6 +154,15 @@ function preview(current: Result, action: Action): Result {
 }
 
 function render() {
+  if (photoCard) {
+    root.render(
+      <section className="scout photo-card" aria-label="Listing photos">
+        <h2>{photoCard.address}</h2>
+        <ListingPhotos gallery={photoCard.gallery} />
+      </section>,
+    )
+    return
+  }
   const visible = packet && !card ? pending.reduce(preview, packet.result) : packet?.result
   root.render(
     <>
@@ -350,6 +360,8 @@ appearance()
 if (bridge) {
   bridge.ontoolresult = (response) => {
     try {
+      photoCard = response._meta?.photoCard as typeof photoCard
+      if (photoCard) return render()
       const next = response._meta?.packet as Packet | undefined
       if (packet && next && packet.searchId !== next.searchId) pending.length = 0
       if (response._meta?.dashboard) panel = true
