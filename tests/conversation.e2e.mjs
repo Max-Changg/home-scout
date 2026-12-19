@@ -209,7 +209,8 @@ async function amenities(width) {
   else await store.hover()
   const tip = await store.evaluate((el) => getComputedStyle(el, '::after').content)
   assert.match(tip, /Grocery Outlet · 0.23 mi from #4 \(straight line\)/)
-  await button('Open home').click()
+  const active = await page.evaluate(() => window.context)
+  await search(active, { type: 'open', id: active.selected.id })
   await frame.locator('.place-letter').first().waitFor()
   await frame.locator('.place-index').first().waitFor()
   assert.deepEqual(
@@ -223,6 +224,14 @@ async function photoSearch(width) {
   const { page, button, frame, context, close } = await mount(width, 'home_dashboard', { criteria })
   const street = '3477 South Ct'
   await frame.locator('.home-pin[title*="3477 South Ct"]').first().press('Enter')
+  await button('Ask about this home').click()
+  await page.waitForFunction(() => window.chatMessage)
+  assert.match(await page.evaluate(() => window.chatMessage), /3477 South Ct, Palo Alto, CA 94306/)
+  assert.equal((await context()).selected.price, 1340000)
+  assert.equal(await button('Open home').count(), 0)
+  await frame.locator('.dash-results .detail').waitFor()
+  await frame.locator('.detail').getByText('Question sent. See ChatGPT for the answer.').waitFor()
+  await page.evaluate(() => delete window.chatMessage)
   await button('Find photos').click()
   await page.waitForFunction(() => window.chatMessage)
   const prompt = await page.evaluate(() => window.chatMessage)
@@ -268,6 +277,9 @@ async function photoSearch(width) {
     assert.equal(await row.locator('img').getAttribute('src'), listingPhoto?.url ?? kitchen)
   }
   await row.click()
+  await again.button('Ask about this home').click()
+  await again.page.waitForFunction(() => window.chatMessage)
+  assert.match(await again.page.evaluate(() => window.chatMessage), /3477 South Ct, Palo Alto, CA 94306/)
   if (process.env.SCOUT_CHECK_PHOTO_LINKS === '1') {
     assert.equal(await again.frame.locator('.property-photo img').getAttribute('src'), listingPhoto?.url ?? kitchen)
   }
@@ -402,7 +414,7 @@ async function markers(width) {
     }
   }
   await last.press('Enter')
-  await button('Open home').waitFor({ timeout: 450 })
+  await button('Ask about this home').waitFor({ timeout: 450 })
   assert.equal(await frame.locator('.detail .home-number').innerText(), '43')
   assert.ok((await frame.locator('.detail .address').innerText()).startsWith(address))
   await page.waitForFunction(() => !!window.releaseAction)
@@ -467,7 +479,7 @@ async function individualPin(width) {
   await page.route('https://imagery.nationalmap.gov/**', (route) => route.abort())
   await page.evaluate(() => (window.delayAction = true))
   await pin.click()
-  await button('Open home').waitFor({ timeout: 450 })
+  await button('Ask about this home').waitFor({ timeout: 450 })
   assert.ok((await frame.locator('.detail .address').textContent()).startsWith(address))
   await page.waitForFunction(() => !!window.releaseAction)
   await page.evaluate(() => window.releaseAction())
@@ -626,7 +638,7 @@ async function properties(width) {
     assert.equal((await context()).activeTab, undefined)
     assert.equal((await context()).open.length, home === first ? 0 : 1)
     await frame.locator('canvas').waitFor()
-    await button('Open home').click()
+    await search(await context(), { type: 'open', id: home.id })
     await page.waitForFunction((id) => window.context.activeTab === id, home.id)
     if (home === first) await button('Back to homes').click()
   }

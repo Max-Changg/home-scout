@@ -334,30 +334,6 @@
   color: var(--pine);
   border-color: var(--pine);
 }
-.dashboard .property {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: clamp(24px, 4vw, 54px);
-  max-width: 1080px;
-  width: 100%;
-  margin-inline: auto;
-  overflow-y: auto;
-}
-.property > div {
-  min-width: 0;
-}
-.dashboard .property .map-shell {
-  height: clamp(220px, 31vh, 320px);
-  min-height: 0;
-  margin-bottom: 12px;
-}
-.property .price strong {
-  font-size: 28px;
-}
-.property .address {
-  font-size: 17px;
-  font-weight: 550;
-}
 .dashboard .detail .home-view-actions,
 .dashboard .detail .why {
   margin-block: 14px;
@@ -368,16 +344,6 @@
 .dashboard .detail a:hover {
   text-decoration: underline;
 }
-.dashboard .property h3 {
-  font-size: 17px;
-  letter-spacing: -0.02em;
-}
-@media (max-width: 799px) {
-  .dashboard .property {
-    display: block;
-  }
-}
-
 .dashboard .active-filters {
   flex-wrap: wrap;
   overflow: visible;

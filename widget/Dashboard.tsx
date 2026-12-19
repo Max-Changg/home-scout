@@ -207,40 +207,36 @@ export default function Dashboard({
               )}
             </div>
           )}
-          {state.activeTab ? (
-            details
-          ) : (
-            <section className={'dash-content' + (!map ? ' no-map' : '')}>
-              {map}
-              <div
-                ref={results}
-                className="dash-results"
-                key={tab + String(result.offset) + String(state.selected)}
-              >
-                {details || (
-                  <>
-                    <h3 aria-live="polite">
-                      {savedMode
-                        ? 'Saved homes · ' + saved.length
-                        : !result.total
-                          ? 'No matching sales'
-                          : count.toLocaleString() + (count === 1 ? ' matching sale' : ' matching sales')}
-                      {!savedMode &&
-                        (result.total ?? 0) > count &&
-                        ' · ' + ((result.total ?? 0) - count) + ' unverified'}
-                    </h3>
-                    {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
-                    {!result.total && !savedMode && (
-                      <p className="subtle">Try another filter or widen the search area.</p>
-                    )}
-                    {list}
-                    {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
-                    {!savedMode && <AreaOverview result={result} send={send} />}
-                  </>
-                )}
-              </div>
-            </section>
-          )}
+          <section className={'dash-content' + (!map ? ' no-map' : '')}>
+            {map}
+            <div
+              ref={results}
+              className="dash-results"
+              key={tab + String(result.offset) + String(state.selected)}
+            >
+              {details || (
+                <>
+                  <h3 aria-live="polite">
+                    {savedMode
+                      ? 'Saved homes · ' + saved.length
+                      : !result.total
+                        ? 'No matching sales'
+                        : count.toLocaleString() + (count === 1 ? ' matching sale' : ' matching sales')}
+                    {!savedMode &&
+                      (result.total ?? 0) > count &&
+                      ' · ' + ((result.total ?? 0) - count) + ' unverified'}
+                  </h3>
+                  {changes.length > 0 && !savedMode && <MoreMatches changes={changes} send={send} />}
+                  {!result.total && !savedMode && (
+                    <p className="subtle">Try another filter or widen the search area.</p>
+                  )}
+                  {list}
+                  {!savedMode && !changes.length && <Tradeoffs result={result} send={send} />}
+                  {!savedMode && <AreaOverview result={result} send={send} />}
+                </>
+              )}
+            </div>
+          </section>
         </>
       )}
       {footer}
