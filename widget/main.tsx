@@ -1,3 +1,4 @@
+import { coveragePrefix } from '../search/destinations'
 import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
 import type { Action, Result } from '../contract'
@@ -194,7 +195,7 @@ function render() {
           expand={expand}
         />
       ) : (
-        !error && <p style={{ padding: 16, font: '15px system-ui' }}>Finding homes…</p>
+        !error && !notice && <p style={{ padding: 16, font: '15px system-ui' }}>Finding homes…</p>
       )}
     </>,
   )
@@ -222,6 +223,7 @@ function receive(data: unknown) {
   if (next.searchId === packet?.searchId && next.result.state.revision < packet.result.state.revision)
     return false
   packet = next
+  if (notice.startsWith(coveragePrefix)) notice = ''
   error = ''
   render()
   return true
@@ -332,6 +334,10 @@ function send(action: Action, automatic = false) {
     })
     .catch((err) => {
       pending.length = 0
+      if (err.message?.startsWith(coveragePrefix)) {
+        notice = err.message
+        return render()
+      }
       error = err.message?.includes('expired')
         ? 'This search expired.'
         : 'Couldn’t update your search. Check the connection and try again.'
@@ -343,6 +349,11 @@ appearance()
 if (bridge) {
   bridge.ontoolresult = (response) => {
     try {
+      const first = response.content?.[0]
+      if (response.isError && first?.type === 'text' && first.text.startsWith(coveragePrefix)) {
+        notice = first.text
+        return render()
+      }
       const next = response._meta?.packet as Packet | undefined
       if (packet && next && packet.searchId !== next.searchId) pending.length = 0
       if (response._meta?.dashboard) panel = true

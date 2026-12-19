@@ -224,3 +224,40 @@ it('uses whole lifestyle phrases, preserves property types and leaves unrelated 
   expect(other.structuredContent.criteria.keywords).toEqual(unrelated)
   expect(other.structuredContent.inferred).toEqual([])
 })
+
+it('explains unavailable amenities without replacing filters, saves or the current revision', async () => {
+  const call = (args: object) => rpc('tools/call', { name: 'home_search', arguments: args })
+  const criteria = { cities: ['Sunnyvale'], minBeds: 2 }
+  const start = await call({ type: 'refine', criteria, resumeSaved: ['test'] })
+  const { searchId, revision } = start.structuredContent
+  const unsupported = { near: 'basketball courts', maxMiles: 0.5 }
+  for (const change of [
+    { criteria: { ...unsupported, minBeds: 4 } },
+    { preferences: { proximity: [unsupported] } },
+    { criteria: { anyProximity: [{ near: 'park' }, unsupported] } },
+  ]) {
+    const response = await call({ type: 'refine', searchId, revision, ...change })
+    expect(response.isError).toBe(true)
+    expect(response.structuredContent).toBeUndefined()
+    expect(response.content[0].text).toMatch(/basketball courts.*schools.*groceries.*parks/i)
+  }
+  const current = (await call({ type: 'sync', searchId })).structuredContent
+  expect(current).toMatchObject({ revision, criteria, saved: [{ id: 'test' }], confirmed: 8 })
+  expect(current.criteria).toEqual(criteria)
+  const retry = await call({ type: 'refine', searchId, revision, criteria: { near: 'Greer Park' } })
+  expect(retry.structuredContent).toMatchObject({
+    revision: revision + 1, criteria: { ...criteria, near: 'Greer Park' }, saved: [{ id: 'test' }],
+  })
+})
+
+it('distinguishes unsupported places from known destinations with zero qualifying sales', async () => {
+  const dashboard = (near: string) =>
+    rpc('tools/call', { name: 'home_dashboard', arguments: { criteria: { near, maxPrice: 1 } } })
+  const unknown = await dashboard('basketball court')
+  expect(unknown.isError).toBe(true)
+  expect(unknown.content[0].text).toMatch(/basketball court/i)
+  for (const near of ['grocery stores', 'public schools', 'tennis courts', 'Greer Park', 'Addison Elementary']) {
+    const result = await dashboard(near)
+    expect(result.structuredContent).toMatchObject({ total: 0, confirmed: 0 })
+  }
+})

@@ -1,5 +1,5 @@
 import { propertyType } from './propertyType'
-import { matchesDestination } from './destinations'
+import { amenity, matchesDestination } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
 import { suggest } from './suggestions'
@@ -9,16 +9,6 @@ export { miles } from './distance'
 
 const numbers = new Intl.NumberFormat('en-US')
 const norm = (value: string) => value.trim().toLowerCase()
-
-function amenity(value: string) {
-  const name = norm(value)
-  if (/^(tennis|pickleball) courts?$/.test(name)) return name.split(' ')[0]
-  if (/^(grocery stores?|groceries|supermarkets?)$/.test(name)) return 'supermarket'
-  if (/^(swimming )?pools?$/.test(name)) return 'pool'
-  if (/^(walking )?trails?$/.test(name)) return 'trail'
-  if (/^(playgrounds|parks)$/.test(name)) return name.slice(0, -1)
-  return value
-}
 
 function change(criteria: Criteria, patch: Criteria | undefined, remove: Action['remove']) {
   const next = { ...criteria }

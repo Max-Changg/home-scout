@@ -346,6 +346,14 @@ async function unseenEdit() {
   await close()
 }
 async function lifestyle(width) {
+  const walkable = await search({}, { type: 'refine', criteria: { ...criteria, keywords: ['walkable'] } })
+  const places = await mount(width, 'home_question', { searchId: walkable.searchId })
+  await places.button('Playgrounds').waitFor()
+  assert.equal(await places.button('Other').count(), 0)
+  await places.button('Pools').click()
+  await places.page.waitForFunction(() => window.context?.criteria.proximity?.[0]?.near === 'pool')
+  await places.close()
+
   const start = await search(
     {},
     {
