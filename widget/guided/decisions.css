@@ -1,18 +1,3 @@
-.scout .city-summary {
-  margin: 10px 0;
-  font-size: 13px;
-}
-.scout .city-summary summary,
-.scout .alternatives summary {
-  cursor: pointer;
-  font-size: 13px;
-  padding-block: 5px;
-}
-.scout .city-summary summary span {
-  margin-left: 8px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
 .scout .city-sale {
   display: block;
   width: 100%;
@@ -32,16 +17,69 @@
 .scout .city-sale:hover {
   background: var(--soft);
 }
-.scout .alternatives {
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-.scout .alternatives h3 {
+.city-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
   margin-top: 10px;
 }
-.scout .alternatives button {
+.city-grid:has(> :nth-child(5)) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: min(164px, 78%);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 3px;
+}
+.city-grid .city-sale {
+  scroll-snap-align: start;
+}
+.scout .city-grid .city-sale,
+.change-options button {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.city-grid .between {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.city-grid strong {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.alternatives {
+  margin: 16px 0;
+}
+.scout .alternatives h3 {
+  margin: 0;
+}
+.change-options {
+  display: flex;
   flex-wrap: wrap;
-  padding: 6px 0;
+  gap: 7px;
+  margin-top: 9px;
+}
+.change-options button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 24px;
+  text-align: left;
+}
+.change-options b::before {
+  content: '·';
+  margin-right: 6px;
+  color: var(--muted);
+}
+.scout .city-grid .city-sale:hover,
+.change-options button:hover {
+  border-color: var(--muted);
 }
 .scout .checks {
   padding-left: 18px;

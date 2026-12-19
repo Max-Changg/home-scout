@@ -16,6 +16,9 @@ type Packet = {
 const root = createRoot(document.getElementById('root')!)
 const bridge = window.parent === window ? undefined : new Bridge({ name: 'Home Scout', version: '1.0.0' }, {})
 let packet: Packet | undefined
+// Keep list pages local. The map and ChatGPT context still use the server's current window.
+let loaded: Result['matches'] = []
+let listKey = ''
 let photoCard: { address: string; gallery: Gallery } | undefined
 let expanded = !bridge && new URLSearchParams(location.search).has('dashboard')
 let panel = false
@@ -245,6 +248,9 @@ function render() {
           key={packet.searchId}
           searchId={packet.searchId}
           result={visible!}
+          loaded={loaded}
+          busy={!!pending.length}
+          autoLoad={!error && !notice}
           send={send}
           panel={panel}
           fullscreen={panel || expanded || inlineDashboard}
@@ -280,6 +286,17 @@ function receive(data: unknown) {
   if (!next?.result?.state || !Array.isArray(next.result.matches)) throw Error('No search result received.')
   if (next.searchId === packet?.searchId && next.result.state.revision < packet.result.state.revision)
     return false
+  const { criteria, state, matches, offset = 0, total } = next.result
+  const key = JSON.stringify([next.searchId, criteria, state.preferences, total])
+  const start = (loaded[0]?.number ?? 1) - 1
+  const page = matches.slice(0, Math.min(12, (total ?? matches.length + offset) - offset))
+  if (key !== listKey || offset > start + loaded.length || offset + page.length < start) {
+    loaded = page
+  } else {
+    const index = offset - start
+    loaded = [...loaded.slice(0, Math.max(0, index)), ...page, ...loaded.slice(index + page.length)]
+  }
+  listKey = key
   packet = next
   if (notice.startsWith(coveragePrefix)) notice = ''
   error = ''
@@ -319,6 +336,8 @@ async function request(action: Action, current?: Packet, revision = current?.res
   return { data: data as Packet, context: undefined }
 }
 function send(action: Action, automatic = false) {
+  if (action.type === 'refine' && (action.criteria || action.remove || action.preferences))
+    action = { ...action, offset: 0 }
   const source = packet
   const edit = !!source && action.type !== 'sync'
   // Reserve revisions only for local edits. A concurrent external change must
