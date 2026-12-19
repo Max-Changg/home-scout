@@ -163,10 +163,11 @@ export function nextQuestion({
 }
 
 export function numericAnswer(key: keyof Criteria, value: string) {
-  if (key === 'maxPrice' && value.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(value)) return
-  const numeric = key === 'maxPrice' ? value.replace(/^\$/, '').replace(/,/g, '').toLowerCase() : value
+  const dollars = key === 'maxPrice' || key === 'maxMonthlyHoa'
+  if (dollars && value.includes(',') && !/^\$?\d{1,3}(,\d{3})+$/.test(value)) return
+  const numeric = dollars ? value.replace(/^\$/, '').replace(/,/g, '').toLowerCase() : value
   const match = numeric.match(/^(\d*\.?\d+)\s*([mk]?)$/)
-  if (!match || (key !== 'maxPrice' && match[2])) return
+  if (!match || (!dollars && match[2])) return
   const n = Number(match[1]) * (match[2] === 'm' ? 1e6 : match[2] === 'k' ? 1e3 : 1)
   if (
     !(n > 0) ||

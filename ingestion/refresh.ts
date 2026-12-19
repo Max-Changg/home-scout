@@ -100,6 +100,24 @@ export function freewayDistance(lat: number, lng: number, lines: number[][][] = 
   return Math.round(min * 69.09 * 1000) / 1000
 }
 
+function flag(value: string | undefined) {
+  return value === 'true' ? true : value === 'false' ? false : undefined
+}
+
+function saleFeatures(row: Record<string, string>) {
+  const lot = Number(row.lot_sqft)
+  return {
+    lot: Number.isSafeInteger(lot) && lot > 0 ? lot : undefined,
+    heating: row.heating_type && row.heating_type !== 'other' ? row.heating_type.replaceAll('_', ' ') : undefined,
+    cooling: row.central_air === 'true' ? 'Central AC' : undefined,
+    pool: row.pool === 'true' ? 'Yes · access unknown' : row.pool === 'false' ? 'No' : undefined,
+    garage: flag(row.garage),
+    fireplace: flag(row.fireplace),
+    basement: flag(row.basement),
+    waterfront: flag(row.waterfront),
+  }
+}
+
 export function parseSales(csv: string, zip: string): Home[] {
   const rows: Record<string, string>[] = parse(csv, { columns: true, skip_empty_lines: true, trim: true })
   const homes: Home[] = []
@@ -130,6 +148,7 @@ export function parseSales(csv: string, zip: string): Home[] {
     const year = Number(r.year_built)
     homes.push({
       id: r.id,
+      features: saleFeatures(r),
       address: r.street,
       city,
       state: r.state,

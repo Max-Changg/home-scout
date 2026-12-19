@@ -44,6 +44,7 @@ const criteria = z
       ),
     priceType: z.enum(['asking', 'sold', 'assessed']),
     maxPrice: range,
+    maxMonthlyHoa: range.describe('Maximum historical HOA dues in USD per month. Quarterly dues count as one third. Unknown amounts or periods cannot confirm a match.'),
     minBeds: range,
     minBaths: range,
     minSqft: range,
