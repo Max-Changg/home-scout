@@ -13,6 +13,26 @@ export type Home = {
   baths: number | null
   sqft: number | null
   year?: number | null
+  features?: {
+    lot?: number
+    heating?: string
+    cooling?: string
+    garage?: string
+    pool?: string
+    monthly?: number
+    hoaQuote?: { amount: number; period: 'quarterly' | 'unknown' }
+    hoaPeriodSource?: string
+    hoaIncludes?: string
+    hoaIncludesSource?: string
+    stories?: number
+    bedroom?: string
+    layout?: string
+    updates?: string
+    outdoor?: string
+    listing?: string
+    listingYear?: number
+    interiors?: { room: string; url: string }[]
+  }
   downstairs?: boolean | null
   type?: string
   source: string
@@ -56,6 +76,7 @@ export type Criteria = {
   states?: string[]
   cities?: string[]
   maxPrice?: number
+  maxMonthlyHoa?: number
   minBeds?: number
   minBaths?: number
   minSqft?: number

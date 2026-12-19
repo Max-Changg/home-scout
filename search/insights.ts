@@ -47,7 +47,9 @@ export function checklistFor(selected: Match | undefined, criteria: Criteria, pr
       preferences.minFreewayMiles != null)
   )
     items.push('Listen for traffic during rush hour. Highway distance alone cannot establish noise.')
-  if (home.type === 'Condo' || home.type === 'Townhouse')
+  if (home.features?.monthly || home.features?.hoaQuote)
+    items.push('Confirm current HOA dues, what they cover, reserves and pending special assessments.')
+  else if (home.type === 'Condo' || home.type === 'Townhouse')
     items.push('Ask for any HOA fees, reserve report and pending special assessments.')
   return items
 }

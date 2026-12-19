@@ -1,0 +1,83 @@
+import { ExternalLink } from '@openai/apps-sdk-ui/components/Icon'
+import { hoaLabel } from '../search/hoa'
+import type { Home } from '../contract'
+
+export function PropertyDetails({ home }: { home: Home }) {
+  const f = home.features
+  if (!f) return null
+  const facts = [
+    ['Stories', f.stories],
+    ['Bedroom', f.bedroom],
+    ['Layout', f.layout],
+    ['Outdoor space', f.outdoor],
+    [
+      home.type === 'Single family' ? 'Lot size' : 'Parcel size',
+      f.lot && f.lot.toLocaleString('en-US') + ' ft²',
+    ],
+    ['Garage', f.garage],
+    ['Pool', f.pool],
+    ['Cooling', f.cooling],
+    ['Heating', f.heating && f.heating[0].toUpperCase() + f.heating.slice(1)],
+    ['HOA at sale', hoaLabel(home) ?? (home.type === 'Condo' || home.type === 'Townhouse' ? 'Unknown' : null)],
+  ].filter(([, value]) => value != null)
+  if (!facts.length && !f.updates && !f.listing) return null
+  return (
+    <section className="property-details" aria-label="Property details">
+      <h3>Property details</h3>
+      <div className="muted">
+        {f.listingYear ? f.listingYear + ' listing · ' : 'Sale records · '}Current condition unknown
+      </div>
+      {f.updates && <p>{f.updates}</p>}
+      {f.interiors && (
+        <div className="interiors">
+          {f.interiors.map(({ room, url }) => (
+            <a href={url} key={url} target="_blank" rel="noreferrer">
+              <img
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                src={url}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.hidden = true
+                }}
+              />
+              <span>
+                {room} · {f.listingYear} <ExternalLink />
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+      <dl>
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {f.hoaIncludes && (
+        <p>
+          Reported HOA coverage includes {f.hoaIncludes}.{' '}
+          {f.hoaIncludesSource && (
+            <a href={f.hoaIncludesSource} target="_blank" rel="noreferrer">
+              Coverage source <ExternalLink />
+            </a>
+          )}
+        </p>
+      )}
+      {f.hoaPeriodSource && (
+        <p>
+          <a href={f.hoaPeriodSource} target="_blank" rel="noreferrer">
+            Monthly fee source <ExternalLink />
+          </a>
+        </p>
+      )}
+      {f.listing && (
+        <a href={f.listing} target="_blank" rel="noreferrer">
+          View historical listing <ExternalLink />
+        </a>
+      )}
+    </section>
+  )
+}

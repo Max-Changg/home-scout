@@ -7,14 +7,15 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision } from './session'
 import type { Home, Match, Criteria } from './contract'
-const uri = 'ui://home-scout/map-v23.html'
-const dashboardUri = 'ui://home-scout/dashboard-v16.html'
+const uri = 'ui://home-scout/map-v26.html'
+const dashboardUri = 'ui://home-scout/dashboard-v19.html'
 const questionUri = 'ui://home-scout/question-v7.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
-const resources = [...domains, 'https://imagery.nationalmap.gov', 'blob:']
+const resources = [...domains, 'https://ssl.cdn-redfin.com', 'https://imagery.nationalmap.gov', 'blob:']
 const guidance =
   'Use home_dashboard for the first search, including an area or budget question. Start with available criteria and disclose a 0.5 mile radius for vague proximity. Do not infer detached from house. Historical sales only. If asked for active listings, explain that limitation and offer recorded sales. Never set asking prices or add a map in chat. ' +
+  'Use maxMonthlyHoa for a monthly HOA cap. HOA amounts are historical. Missing fees or billing periods are unknown, never zero. Report only documented coverage. ' +
   'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not assume a tradeoff, distance limits, noise or walking access. Distance is measured to mapped primary highways only. It cannot verify noise, lot spacing or privacy. Use home_question for clarification. ' +
   'Pass nearby places as requested in near, proximity or anyProximity, never as property keywords. On a location coverage error, explain the missing data, offer the supported choices and wait for the buyer. Do not report zero matches, drop a requirement, invent coordinates or substitute a place. A park cannot confirm basketball courts. ' +
   'Use homeNumbers to resolve a map or list number to its home ID in the current search. Numbers identify homes in result order, not scores. ' +
@@ -182,6 +183,16 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
             baths: home.baths,
             sqft: home.sqft,
             freewayMiles: home.freewayMiles,
+            hoaAtSale: home.features && (home.features.monthly != null || home.features.hoaQuote)
+              ? {
+                  monthly: home.features.monthly,
+                  quote: home.features.hoaQuote,
+                  includes: home.features.hoaIncludes,
+                  source: home.features.listing,
+                  periodSource: home.features.hoaPeriodSource,
+                  coverageSource: home.features.hoaIncludesSource,
+                }
+              : undefined,
             reasons,
             unknown,
             source: home.source,

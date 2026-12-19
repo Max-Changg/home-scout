@@ -6,3 +6,4 @@ dist/
 .dev.vars*
 .DS_Store
 ingestion/street-view-ids.json*
+ingestion/sale-features.local.json

@@ -20,6 +20,7 @@ export function labels(c: Criteria) {
     states: c.states?.join(', '),
     priceType: c.priceType,
     maxPrice: c.maxPrice != null && 'Up to $' + c.maxPrice.toLocaleString('en-US'),
+    maxMonthlyHoa: c.maxMonthlyHoa != null && 'HOA up to ' + label('maxMonthlyHoa', c.maxMonthlyHoa),
     minBeds: c.minBeds && c.minBeds + '+ beds',
     minBaths: c.minBaths && c.minBaths + '+ baths',
     minYear: c.minYear && 'Built from ' + c.minYear,

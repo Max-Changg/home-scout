@@ -1,3 +1,5 @@
+import { hoaLabel } from '../search/hoa'
+import { PropertyDetails } from './PropertyDetails'
 import { coverageNote, outsideCoverage } from '../coverage'
 import './styles.css'
 import { useState, type ReactNode } from 'react'
@@ -76,6 +78,7 @@ function recommendationHint(result: Result, match: Match) {
 const saleMonth = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 function Facts({ home, label }: { home: Home; label?: string }) {
   const { price, priceType, beds, baths, sqft } = home
+  const hoa = hoaLabel(home)
   const facts = [
     beds != null && beds + ' bd',
     baths != null && baths + ' ba',
@@ -107,6 +110,7 @@ function Facts({ home, label }: { home: Home; label?: string }) {
         )}
         {facts.length > 0 && <span>{facts.join(' · ')}</span>}
       </div>
+      {hoa && <div className="muted">HOA at sale · {hoa}</div>}
       <div className="address">
         {price !== null && home.address + ', '}
         {home.city}, {home.state}
@@ -271,6 +275,7 @@ function Details({
             </ul>
           </>
         )}
+        <PropertyDetails home={home} />
         <div className="actions">
           <a href={home.source} target="_blank" rel="noreferrer">
             Property source <ExternalLink />
