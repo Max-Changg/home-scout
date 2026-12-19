@@ -3,6 +3,8 @@ import { miles } from './distance'
 import { schoolKind } from './destinations'
 import type { Home, Place } from '../contract'
 
+export const schoolNames = new Set(schools.map((school) => school.name.toLowerCase()))
+
 // Keep just the closest campus of each level. Explicitly named schools are
 // resolved separately so a closer campus cannot mask a requested destination.
 const cache = new WeakMap<Home, Place[]>()

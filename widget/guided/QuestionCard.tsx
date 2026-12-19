@@ -141,20 +141,22 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
             </Button>
           ))
         )}
-        <Button
-          size="md"
-          color="primary"
-          variant="outline"
-          aria-expanded={custom}
-          selected={custom}
-          onClick={() => {
-            setCustom(!custom)
-            setInvalid(false)
-          }}
-        >
-          <Plus />
-          Other
-        </Button>
+        {q.kind !== 'walkable' && (
+          <Button
+            size="md"
+            color="primary"
+            variant="outline"
+            aria-expanded={custom}
+            selected={custom}
+            onClick={() => {
+              setCustom(!custom)
+              setInvalid(false)
+            }}
+          >
+            <Plus />
+            Other
+          </Button>
+        )}
       </div>
       {lifestyle && freeway && (
         <div className="freeway-choice">

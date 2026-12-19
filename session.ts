@@ -1,4 +1,5 @@
-import { withSchools } from './search/schools'
+import { amenity, amenityLabels, coveragePrefix, schoolKind } from './search/destinations'
+import { schoolNames, withSchools } from './search/schools'
 import parks from './ingestion/parks.json' with { type: 'json' }
 import amenities from './ingestion/places.json' with { type: 'json' }
 import { z } from 'zod'
@@ -191,29 +192,34 @@ function evaluate(homes: Home[], command: Command) {
   const key = searchId ?? crypto.randomUUID()
   // Place exports only include each home's closest amenity of a kind.
   // An explicit name can point to a different park or supermarket.
-  const names = new Set(
-    [
-      ...[
-        action.criteria,
-        action.preferences,
-        last?.state.base,
-        last?.state.temporary,
-        last?.state.preferences,
-      ].flatMap((c) => [...(c?.proximity ?? []), ...(c?.anyProximity ?? [])].map((p) => p.near)),
-      action.criteria?.near,
-      action.preferences?.near,
-      last?.state.base.near,
-      last?.state.preferences.near,
-      last?.state.temporary?.near,
-    ]
-      .map((n) => n?.toLowerCase())
-      .filter(Boolean),
-  )
+  function destinations(filter?: Action['criteria']) {
+    return [
+      ...(filter?.near ? [filter.near] : []),
+      ...(filter?.proximity ?? []).map((p) => p.near),
+      ...(filter?.anyProximity ?? []).map((p) => p.near),
+    ].map((name) => name.toLowerCase())
+  }
+  const requestedPlaces = [action.criteria, action.preferences].flatMap(destinations)
+  const names = new Set([
+    ...requestedPlaces,
+    ...[last?.state.base, last?.state.temporary, last?.state.preferences].flatMap(destinations),
+  ])
   const named = names.size
     ? [...parks, ...amenities].filter(
         (p) => !p.name.includes('access unverified') && names.has(p.name.toLowerCase()),
       )
     : []
+  // Reject the whole edit before ranking or saving it. Missing coverage is different from zero sales.
+  for (const name of requestedPlaces) {
+    if (schoolKind(name) || Object.hasOwn(amenityLabels, amenity(name))) continue
+    if (schoolNames.has(name) || named.some((place) => place.name.toLowerCase() === name)) continue
+    if (homes.some((home) => home.places.some((place) => place.name.toLowerCase() === name))) continue
+    const choices = Object.values(amenityLabels).join(', ').toLowerCase()
+    throw Error(
+      coveragePrefix + '“' + name + '”. No filters changed. You can search for ' + choices +
+        ', or give the exact name of a mapped place.',
+    )
+  }
   const available = withSchools(homes, names)
   const inventory = named.length
     ? available.map((h) => ({ ...h, places: [...h.places, ...named] }))

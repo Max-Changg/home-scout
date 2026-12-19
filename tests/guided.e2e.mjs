@@ -30,6 +30,8 @@ try {
     await button('Remove 3+ beds').waitFor()
     await prompt.getByText('Which cities are you open to?').waitFor()
     await button('Skip').click()
+    await prompt.getByText('What would you like to live near?').waitFor()
+    assert.equal(await button('Other').count(), 0)
     const places = ['Schools', 'Groceries', 'Parks', 'Pools', 'Trails', 'Playgrounds', 'Tennis', 'Pickleball']
     for (const name of places) {
       const option = prompt.getByRole('button', { name, exact: true })
@@ -47,6 +49,8 @@ try {
     await prompt.waitFor({ state: 'detached' })
     await noOverflow()
     await button('Edit filters').click()
+    await page.getByLabel('Search field').selectOption('near')
+    assert.equal(await button('Other').count(), 0)
     await page.getByLabel('Search field').selectOption('minBeds')
     await button('4+').click()
     await button('Apply').click()

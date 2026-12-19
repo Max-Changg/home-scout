@@ -22,7 +22,19 @@ The eight choices share a search interface, but their sources cover different ar
 | Tennis and pickleball | Mapped courts and municipal park listings | Public access, reservations and closures. [Additional tennis evidence](ingestion/README.md#palo-alto-tennis-evidence) covers selected Palo Alto parks. |
 | Pools, trails and playgrounds | Only [six City of Palo Alto park pages](ingestion/parks.json). One lists a pool, five list trails and six list playgrounds. | Facilities beyond those parks, exact entrances and whether the amenity is open |
 
+## When a buyer asks for something we can’t verify
+
+Try asking “Can I live within half a mile of a basketball court?” while a search is open. Home Scout has no basketball court inventory. It keeps the previous filters and shortlist, and gives chat the supported options. For example, chat could respond like this.
+
+> I don’t have basketball court data. Your search is unchanged. I can check schools, groceries, parks, pools, trails, playgrounds, tennis or pickleball. Would you like to see parks nearby? I can’t confirm which have a basketball court.
+
+The place pickers show only those eight categories. Chat also accepts exact place names in the data, such as Greer Park. A search for Greer Park measures distance to the park marker. It says nothing about basketball facilities there.
+
+If a buyer asks for both a lower budget and a basketball court in one edit, neither change is applied. Chat can offer to apply the budget separately. This keeps the map from appearing to satisfy a requirement the app cannot check.
+
 ## How to interpret a missing match
+
+**Zero confirmed matches** means the search ran with supported criteria and no recorded sale could be verified against all of them. **Unsupported** means the requested category or named place could not be checked. In that case Home Scout returns a coverage message and leaves the existing search alone.
 
 A missing record means **unknown**. A mapped facility outside the requested radius can also leave a home out of the results even if a closer facility is missing from the dataset. Comparing match counts across cities would conflate differences in coverage with differences in neighborhood amenities.
 

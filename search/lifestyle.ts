@@ -1,3 +1,4 @@
+import { amenityLabels } from './destinations'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -109,7 +110,7 @@ export function lifestyleQuestion(result: Result): ChatQuestion | undefined {
   if (quiet || walkable) {
     const kind = quiet ? 'quiet' : 'walkable'
     const { title, detail } = guide[kind]
-    const labels = kind === 'quiet' ? roadRanges.map(roadLabel) : ['Grocery store', 'Park', 'School']
+    const labels = kind === 'quiet' ? roadRanges.map(roadLabel) : Object.values(amenityLabels)
     return {
       kind,
       key: 'lifestyle:' + kind,
