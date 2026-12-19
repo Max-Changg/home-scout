@@ -1,6 +1,6 @@
 import { hoaLabel, monthlyHoa } from './hoa'
 import { propertyType } from './propertyType'
-import { amenity, matchesDestination } from './destinations'
+import { amenity, matchesDestination, normalizeProximity } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
 import { suggest } from './suggestions'
@@ -25,13 +25,6 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
   if (patch?.minFreewayMiles != null) delete next.roadRange
   if (patch?.budget) delete next.maxPrice
   if (patch?.maxPrice != null) delete next.budget
-  if (patch?.anyProximity) {
-    const options = patch.anyProximity.map((place) => ({ ...place, near: amenity(place.near) }))
-    next.anyProximity = options.filter(
-      (place, i) =>
-        options.findIndex((p) => norm(p.near) === norm(place.near) && p.maxMiles === place.maxMiles) === i,
-    )
-  }
   if (patch?.excludeTypes)
     next.excludeTypes = [...new Set(patch.excludeTypes.map((value) => propertyType(value) ?? value))]
   if (patch?.keywords) {
@@ -61,8 +54,6 @@ function change(criteria: Criteria, patch: Criteria | undefined, remove: Action[
   }
   if (patch?.states) next.states = patch.states.map((name) => (norm(name) === 'california' ? 'CA' : name))
   if (patch?.near) next.near = amenity(patch.near)
-  if (patch?.proximity)
-    next.proximity = patch.proximity.map((place) => ({ ...place, near: amenity(place.near) }))
   if (!next.anchor && !next.near && (remove?.includes('near') || remove?.includes('anchor')))
     delete next.maxMiles
   return next
@@ -168,6 +159,9 @@ export function update(previous: SearchState | undefined, action: Action): Searc
       focus()
       state.mode = type
   }
+  state.base = normalizeProximity(state.base)
+  state.preferences = normalizeProximity(state.preferences)
+  if (state.temporary) state.temporary = normalizeProximity(state.temporary)
   if (state.mode !== 'compare') {
     delete state.scope
     delete state.ids

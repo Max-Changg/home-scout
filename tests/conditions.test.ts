@@ -274,3 +274,19 @@ it('keeps road ranges distinct at shared boundaries and leaves unknown distances
     expect(next.matches.find((m) => m.home.id === '7')?.unknown).toHaveLength(1)
   }
 })
+
+it('restores legacy nearby filters once and keeps distinct distances', () => {
+  const school = { near: 'school', maxMiles: 0.5 }
+  const store = { near: 'supermarket', maxMiles: 0.5 }
+  const filters = { maxPrice: 2e6, minBeds: 2, proximity: [school, store, school] }
+  const buyer = { owner: 'fixture', saved: [], areas: [{ city: 'Palo Alto', filters }], commit() {} }
+  const cities = ['Cupertino']
+  const { result } = act(homes, { type: 'refine', criteria: { cities } }, 'start', buyer)
+  expect(result.question?.memory?.filters.proximity).toEqual([school, store])
+  expect(filters.proximity).toHaveLength(3)
+  const restored = act(homes, { type: 'refine', criteria: { cities, ...filters } })
+  expect(restored.result.state.base.proximity).toEqual([school, store])
+  const farther = { near: 'school', maxMiles: 1 }
+  const criteria = { proximity: [school, { ...school, near: 'Schools' }, farther] }
+  expect(act(homes, { type: 'refine', criteria }).result.criteria.proximity).toEqual([school, farther])
+})
