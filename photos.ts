@@ -24,6 +24,7 @@ export const photoInput = z
           .object({
             url: z.string().url().max(650),
             room: z.enum([
+              'Exterior',
               'Kitchen',
               'Living room',
               'Dining room',
@@ -38,13 +39,13 @@ export const photoInput = z
       .max(6)
       .optional()
       .describe(
-        'Only photos you opened and visually confirmed as interiors in the exact gallery. Use original links without tracking or signatures. Omit if unavailable.',
+        'Only photos you opened and visually confirmed in the exact gallery. Use original links without tracking or signatures. Omit if unavailable.',
       ),
   })
   .strict()
 
 // Accept a complete property path, never an address in a query string or another unit's slug.
-export function gallery(home: Home, input: z.infer<typeof photoInput>) {
+export function gallery(home: Home, input: Omit<z.infer<typeof photoInput>, 'searchId'>) {
   const page = new URL(input.source)
   const [street, unit] = home.address.toLowerCase().split(/\s*#\s*/)
   const slug = (value: string) =>

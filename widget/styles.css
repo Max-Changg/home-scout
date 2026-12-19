@@ -950,6 +950,9 @@ footer {
   color: var(--muted);
   padding-block: 5px;
 }
+.listing-photos > a + a {
+  margin-left: 12px;
+}
 .room-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));

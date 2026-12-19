@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { attachArchive, attachCovers } from '../ingestion/listingPhotos'
 import { decodeSnapshot } from '../ingestion/snapshot'
 import { act } from '../session'
 import { handler } from '../server'
 const homes = decodeSnapshot(JSON.parse(readFileSync('ingestion/homes.json', 'utf8')))
+attachCovers(homes)
+attachArchive(homes)
 test('broad results include total, bounded pages, numbered homes and a selectable off-page home', () => {
   const { searchId, result } = act(homes, { type: 'results' })
   expect(result.total).toBe(homes.length)

@@ -419,6 +419,16 @@
   height: clamp(138px, 21vh, 200px);
   margin: 0;
 }
+.detail .property-photo figcaption a {
+  color: inherit;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+}
+.property-photo figcaption svg {
+  width: 13px;
+  height: 13px;
+}
 .property-photo figcaption {
   position: absolute;
   bottom: 8px;

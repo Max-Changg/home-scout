@@ -7,18 +7,21 @@ import { coverageNote } from './coverage'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { act, input, currentRevision, attachPhotos } from './session'
-import { photoReplyGuidance, type Home, type Match, type Criteria } from './contract'
-const uri = 'ui://home-scout/map-v28.html'
-const dashboardUri = 'ui://home-scout/dashboard-v21.html'
+import { galleriesFor, listingPhoto, photoReplyGuidance, type Home, type Match, type Criteria } from './contract'
+const uri = 'ui://home-scout/map-v29.html'
+const dashboardUri = 'ui://home-scout/dashboard-v22.html'
 const questionUri = 'ui://home-scout/question-v10.html'
 const photoUri = 'ui://home-scout/photos-v2.html'
 const mimeType = 'text/html;profile=mcp-app'
 const domains = ['https://tiles.openfreemap.org']
 const resources = [
   ...domains,
-  'https://imagery.nationalmap.gov',
   'https://ssl.cdn-redfin.com',
   'https://images.homes.com',
+  'https://media.mlslmedia.com',
+  'https://zimg.paragon.ice.com',
+  'https://cdnparap30.paragonrels.com',
+  'https://sfarmedia.rapmls.com',
   'blob:',
 ]
 const guidance =
@@ -27,6 +30,7 @@ const guidance =
   'For a positive request for a quiet neighborhood or walkable lifestyle, pass each short phrase separately in criteria.keywords. Preserve existing home types. Do not assume a tradeoff, distance limits, noise or walking access. Distance is measured to mapped primary highways only. It cannot verify noise, lot spacing or privacy. Use home_question for clarification. ' +
   'Pass nearby places as requested in near, proximity or anyProximity, never as property keywords. On a location coverage error, explain the missing data, offer the supported choices and wait for the buyer. Do not report zero matches, drop a requirement, invent coordinates or substitute a place. A park cannot confirm basketball courts. ' +
   'Use homeNumbers to resolve a map or list number to its home ID in the current search. Numbers identify homes in result order, not scores. ' +
+  'When showing a home photo, embed the selected listingPhoto inline with its source and known listing year. Do not infer the photo year from the sale. ' +
   coverageNote +
   ' Stated filters are requirements. Only explicitly flexible criteria go in preferences. Use near school, elementary school, middle school or high school. Use excludeTypes for no condos, keywords for accepted home types (OR), anyProximity for OR and proximity for AND. Use budget for a flexible ceiling, relativeTo for cheaper or larger than a home and equal weights for explicit sorting directions. Never silently weaken filters.'
 const answer =
@@ -47,7 +51,7 @@ function publicCriteria(criteria?: Criteria) {
   }
 }
 function summary({ home, reasons, unknown, conflicts, number }: Match) {
-  const { places, image, lat, lng, ...fields } = home
+  const { places, image, archivedGallery, lat, lng, ...fields } = home
   return {
     ...fields,
     number,
@@ -160,7 +164,8 @@ export function handler(homes: Home[], html: string, panoramaIds: Record<string,
           })),
           inferred: state.inferred,
           selected: selected && summary(selected),
-          photoSources: selected && state.galleries?.[selected.home.id],
+          photoSources: selected && galleriesFor(selected.home, state),
+          listingPhoto: selected && listingPhoto(selected.home),
           activeTab: state.activeTab,
           open: open.map(summary),
           scope: state.scope,

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { attachCovers, soldCovers } from '../ingestion/listingPhotos'
 import { act, attachPhotos } from '../session'
 import { gallery, photoInput } from '../photos'
 import type { Home } from '../contract'
@@ -89,4 +90,28 @@ it('keeps late results with the original saved home, isolated to its search', ()
   const other = act(homes, { type: 'results' })
   expect(other.result.state.galleries).toBeUndefined()
   expect(() => attachPhotos(homes, { ...request, searchId: other.searchId })).toThrow(/Open/)
+})
+
+it('shows the sold card cover only for the same unit and transaction', () => {
+  const image = 'https://media.mlslmedia.com/property/MLSL/81998739/example/2/1'
+  const html = `<div class="listing-card">
+    <div class="listing-address"><a href="/property/ml81998739/765-san-antonio-rd-61-palo-alto-ca-94303/16964877">
+      765 San Antonio Rd #61, Palo Alto, CA 94303</a></div>
+    <div class="listing-price">$1,250,000</div>
+    <span class="status-closed">Sold on May 7, 2025</span>
+    <img class="listing-image" data-src="${image}">
+  </div>`
+  const { covers } = soldCovers(html)
+  expect(covers).toHaveLength(1)
+  const sale = {
+    ...home,
+    address: '765 San Antonio Rd Unit 61',
+    source: 'https://realestatedataset.com/california/94303',
+    date: '2025-05-07',
+    price: 1250000,
+  }
+  const homes = [sale, { ...sale, address: '765 San Antonio Rd #6' }, { ...sale, date: '2024-05-07' }]
+  attachCovers(homes, { home: covers[0] })
+  expect(homes.map(h => h.image)).toEqual([image, undefined, undefined])
+  expect(soldCovers(html.replace(image, image.replace('81998739', '12345678'))).covers).toEqual([])
 })

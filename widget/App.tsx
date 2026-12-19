@@ -16,7 +16,7 @@ import {
 } from '@openai/apps-sdk-ui/components/Icon'
 import { Images, MapPin, SlidersHorizontal } from 'lucide-react'
 import { destinationsFor, matchingPlaces, placesFor } from './places'
-import { photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
+import { galleriesFor, listingPhoto, photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
 import Dashboard from './Dashboard'
 import HomeMap, { homeLabel, placeLabel } from './HomeMap'
 import { BuyerProfile } from './guided/BuyerProfile'
@@ -149,7 +149,8 @@ function PropertyPhoto({
   const candidates = galleries.flatMap(({ photos, year }) =>
     photos.map(({ url, room }) => ({ url, label: year ? room + ' · ' + year + ' listing' : room + ' · Listing photo' })),
   )
-  if (home.image) candidates.push({ url: home.image, label: 'Property photo' })
+  const cover = listingPhoto(home)
+  if (cover) candidates.unshift({ url: cover.url, label: cover.year ? cover.year + ' listing' : 'Listing photo' })
   const photo = candidates.find(({ url }) => !failed.includes(url))
   if (!photo) return thumbnail ? null : <div className="muted">No property photo available</div>
 
@@ -167,7 +168,13 @@ function PropertyPhoto({
   return (
     <figure className="property-photo">
       {image}
-      <figcaption>{photo.label}</figcaption>
+      <figcaption>
+        {photo.url === cover?.url && cover.source ? (
+          <a href={cover.source} target="_blank" rel="noreferrer">
+            {photo.label} · {new URL(cover.source).hostname.replace(/^www\./, '')} <ExternalLink />
+          </a>
+        ) : photo.label}
+      </figcaption>
     </figure>
   )
 }
@@ -186,14 +193,18 @@ function RoomPhoto({ photo }: { photo: Gallery['photos'][number] }) {
   )
 }
 
-export function ListingPhotos({ gallery }: { gallery: Gallery }) {
+export function ListingPhotos({ gallery, linkOnly = false }: { gallery: Gallery; linkOnly?: boolean }) {
   const { source, year, photos } = gallery
   return (
     <div className="listing-photos">
       <a href={source} target="_blank" rel="noreferrer">
         {new URL(source).hostname.replace(/^www\./, '')} · {year || 'Year unknown'} <ExternalLink />
       </a>
-      {photos.length > 0 && (
+      {linkOnly ? (
+        <a className="room-photo" href={photos[0].url} target="_blank" rel="noreferrer">
+          {photos[0].room} <ExternalLink />
+        </a>
+      ) : photos.length > 0 && (
         <div className="room-grid">
           {photos.map((photo) => <RoomPhoto key={photo.url} photo={photo} />)}
         </div>
@@ -235,7 +246,7 @@ function Details({
   map: ReactNode
 }) {
   const { home, reasons, unknown, conflicts } = match
-  const galleries = result.state.galleries?.[home.id]
+  const galleries = galleriesFor(home, result.state)
   const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
   const recommendation = result.recommendations?.find((item) => item.id === home.id)
   const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
@@ -289,7 +300,11 @@ function Details({
           <section aria-label="Listing photos" className="photo-sources">
             <strong>{saved ? 'Photo links saved with this home' : 'Listing photos'}</strong>
             {galleries.map((gallery) => (
-              <ListingPhotos key={gallery.source + gallery.year} gallery={gallery} />
+              <ListingPhotos
+                key={gallery.source + gallery.year}
+                gallery={gallery}
+                linkOnly={!home.image && galleries.length === 1 && gallery.photos.length === 1}
+              />
             ))}
           </section>
         )}
@@ -525,18 +540,19 @@ export default function App({
     <>
       {visible.map((match, i) => {
         const { home } = match
+        const photoYear = listingPhoto(home)?.year
         return (
           <div key={home.id}>
             {!isSaved && offset + i === verified && <h3>Needs verification</h3>}
             <article className="row">
               <button className="summary" onClick={() => select(match)}>
-                <PropertyPhoto home={home} galleries={state.galleries?.[home.id]} thumbnail />
+                <PropertyPhoto home={home} galleries={galleriesFor(home, state)} thumbnail />
                 <div>
                   <Facts home={home} label={homeLabel(match, state)} />
                   <div className="hint">
                     {recommendationHint(result, match)}
                     {state.viewed.includes(home.id) && <span>Viewed</span>}
-                    {state.galleries?.[home.id] && <span>Photos</span>}
+                    {photoYear ? <span>{photoYear} listing photo</span> : state.galleries?.[home.id] && <span>Photos</span>}
                   </div>
                 </div>
               </button>

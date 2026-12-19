@@ -42,6 +42,8 @@ export type Home = {
   type?: string
   source: string
   image?: string
+  imageSource?: string
+  archivedGallery?: Gallery
   places: Place[]
   freewayMiles?: number | null
 }
@@ -102,6 +104,17 @@ export const photoReplyGuidance =
   'If embedding is unavailable, briefly explain and still provide the verified links. Never invent missing links.'
 
 export type Gallery = ReturnType<typeof import('./photos').gallery>
+
+export function listingPhoto(home: Home) {
+  if (!home.image) return
+  const year = home.archivedGallery?.source === home.imageSource ? home.archivedGallery?.year : undefined
+  return { url: home.image, source: home.imageSource, year }
+}
+
+export function galleriesFor(home: Home, state: SearchState) {
+  return state.galleries?.[home.id] ?? (home.archivedGallery && [home.archivedGallery])
+}
+
 export type SearchState = {
   galleries?: Record<string, Gallery[]>
   history?: {
