@@ -18,6 +18,10 @@ export type Home = {
     heating?: string
     cooling?: string
     garage?: boolean
+    garageDetail?: string
+    fireplace?: boolean
+    basement?: boolean
+    waterfront?: boolean
     parking?: string
     pool?: string
     monthly?: number

@@ -2,6 +2,10 @@ import { ExternalLink } from '@openai/apps-sdk-ui/components/Icon'
 import { hoaLabel } from '../search/hoa'
 import type { Home } from '../contract'
 
+function yesNo(value?: boolean) {
+  return value == null ? null : value ? 'Yes' : 'No'
+}
+
 export function PropertyDetails({ home }: { home: Home }) {
   const f = home.features
   if (!f) return null
@@ -14,8 +18,11 @@ export function PropertyDetails({ home }: { home: Home }) {
       home.type === 'Single family' ? 'Lot size' : 'Parcel size',
       f.lot && f.lot.toLocaleString('en-US') + ' ft²',
     ],
-    ['Garage', f.garage == null ? null : f.garage ? 'Yes' : 'No'],
+    ['Garage', f.garage === false ? 'No' : f.garageDetail ?? yesNo(f.garage)],
     ['Parking', f.parking],
+    ['Fireplace', yesNo(f.fireplace)],
+    ['Basement', yesNo(f.basement)],
+    ['Waterfront', yesNo(f.waterfront)],
     ['Pool', f.pool],
     ['Cooling', f.cooling],
     ['Heating', f.heating && f.heating[0].toUpperCase() + f.heating.slice(1)],

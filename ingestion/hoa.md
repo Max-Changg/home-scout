@@ -6,6 +6,7 @@ This is a local research export for the [Home Scout sales snapshot](README.md). 
 
 Open `~/Documents/Home Scout HOA/fees.csv`. Join on `home_scout_id` and verify the transaction date and price again after any snapshot change. A fee describes a historical listing. It may have changed since the sale.
 
+- The optional `garage_detail` column records a capacity only when the structured space count agrees with the Garage/Parking description on the matched listing. Explicit “No Garage” conflicts suppress that description. Attached, detached and tandem labels require corresponding text. The December import reused available archived search results. Older lookup files without these fields still work.
 - Use `monthly_hoa_usd` only when populated. A blank amount means unknown. A quoted fee without a confirmed period stays in `listed_hoa_usd` with a blank monthly value.
 - `reported_inclusions_partial` contains selected items explicitly described by the source. A missing item says nothing about coverage. No repair bills, reserve balances or special assessment amounts were inferred.
 - `home_scout_sale_date` comes from Home Scout. A blank `additional_sale_date_source` means the date was not independently corroborated in the saved record. The direct collector checks the date on the sold results card and links to its listing. A listing's modification date is never used as its sale date.

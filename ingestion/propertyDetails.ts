@@ -12,32 +12,32 @@ const listings: Record<string, Home['features']> = {
     outdoor: 'Private patio',
     pool: 'Community',
     cooling: 'None at listing',
-    parking: '1 car · attached',
+    garageDetail: '1 car · attached',
   },
   ML82019499: {
     layout: 'Ground-floor condo',
     outdoor: 'Private patio',
     pool: 'Community with spa',
-    parking: '1 car · detached',
+    garageDetail: '1 car · detached',
   },
   ML81992564: {
     updates: 'Remodeled kitchen and primary bath. Updated hall bath.',
     outdoor: 'Private balcony',
     pool: 'Community',
     cooling: 'None at listing',
-    parking: '1 car · detached',
+    garageDetail: '1 car · detached',
   },
   ML82031852: {
     updates: 'Kitchen with quartz counters and stainless steel appliances.',
     outdoor: 'Backyard',
     cooling: 'Wall or window unit',
-    parking: '2 cars',
+    garageDetail: '2 cars',
   },
   ML82008975: {
     updates: 'Remodel reported. Date and scope unspecified.',
     outdoor: 'Private backyard',
     cooling: 'None at listing',
-    parking: '2 cars · attached',
+    garageDetail: '2 cars · attached',
   },
   ML82036022: {
     stories: 2,
@@ -50,33 +50,33 @@ const listings: Record<string, Home['features']> = {
     stories: 2,
     outdoor: 'Private backyard',
     pool: 'Community',
-    parking: '1 car · detached',
+    garageDetail: '1 car · detached',
     bedroom: 'Primary upstairs',
   },
-  ML82046521: { stories: 3, outdoor: 'Walled entry patio', updates: 'New refrigerator.', parking: '2 cars' },
+  ML82046521: { stories: 3, outdoor: 'Walled entry patio', updates: 'New refrigerator.', garageDetail: '2 cars' },
   ML82021165: {
     updates: 'Remodeled bathrooms and radiant floor heating.',
     outdoor: 'Roof deck and balcony',
     heating: 'Radiant floors',
-    parking: '2 cars',
+    garageDetail: '2 cars',
   },
   ML82036170: {
     updates: 'New construction at listing.',
     outdoor: 'Private side yard',
-    parking: '2 cars · attached',
+    garageDetail: '2 cars · attached',
     cooling: 'Multi-zone',
   },
   ML82041155: { pool: 'Community', parking: '1 covered space' },
-  ML82030571: { updates: 'New paint, lighting and floors. Cabinets refreshed.', parking: '2 cars' },
-  ML82041452: { layout: 'Ground-floor den', parking: '2 cars · attached' },
-  ML82012020: { layout: 'Ground-floor den and half bath', parking: '2 cars · attached' },
+  ML82030571: { updates: 'New paint, lighting and floors. Cabinets refreshed.', garageDetail: '2 cars' },
+  ML82041452: { layout: 'Ground-floor den', garageDetail: '2 cars · attached' },
+  ML82012020: { layout: 'Ground-floor den and half bath', garageDetail: '2 cars · attached' },
   ML82017290: {
     updates: 'New construction at listing.',
     bedroom: 'Bedroom on level 2',
-    parking: '2 cars · tandem',
+    garageDetail: '2 cars · tandem',
   },
-  ML82008330: { updates: 'New construction at listing.', parking: '2 cars · attached' },
-  ML82034023: { updates: 'New construction at listing.', parking: '2 cars · attached' },
+  ML82008330: { updates: 'New construction at listing.', garageDetail: '2 cars · attached' },
+  ML82034023: { updates: 'New construction at listing.', garageDetail: '2 cars · attached' },
 }
 
 function addListingDetails(homes: Home[], fees?: string) {
@@ -103,9 +103,14 @@ function addListingDetails(homes: Home[], fees?: string) {
       if (!Number.isFinite(amount) || amount <= 0) continue
       const monthly = r.frequency === 'Monthly' && Number(r.monthly_hoa_usd) === amount
       const link = (url: string) => (URL.canParse(url) && new URL(url).protocol === 'https:' ? url : undefined)
+      const garageDetail = /^[1-9]\d* cars?( · (attached|detached))?( · tandem)?$/.test(r.garage_detail)
+        ? r.garage_detail
+        : listings[r.listing_id]?.garageDetail
       home.features = {
         ...home.features,
         ...listings[r.listing_id],
+        garage: home.features?.garage ?? (garageDetail ? true : undefined),
+        garageDetail,
         monthly: monthly ? amount : undefined,
         hoaQuote: monthly ? undefined : { amount, period: r.frequency === 'Quarterly' ? 'quarterly' : 'unknown' },
         hoaPeriodSource: monthly ? link(r.additional_frequency_source) : undefined,
@@ -123,7 +128,7 @@ function addListingDetails(homes: Home[], fees?: string) {
       listing: 'https://www.redfin.com/CA/Palo-Alto/3477-South-Ct-94306/home/1315395',
       updates: 'Kitchen and bathroom remodel permit finalized in 2014.',
       outdoor: 'Fenced backyard',
-      parking: '1 car · attached',
+      garageDetail: '1 car · attached',
       heating: 'Forced air',
       cooling: 'Central AC',
       listingYear: 2015,
@@ -172,7 +177,11 @@ for (const field of [
   'heating',
   'cooling',
   'garage',
+  'garageDetail',
   'parking',
+  'fireplace',
+  'waterfront',
+  'basement',
   'pool',
   'monthly',
   'hoaQuote',

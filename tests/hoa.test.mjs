@@ -41,3 +41,13 @@ it('matches a sold card by price, unit and local calendar date', () => {
   expect(page.cards).toEqual([{ url, key: evidence(url, fields).key, date: '2025-09-07' }])
   expect(() => soldPage('<title>Server error</title>')).toThrow()
 })
+
+it('requires a consistent garage count and keeps attachment and tandem details', () => {
+  const garage = (description) =>
+    evidence(url, fields + '\ngarage_spaces: 2\nGarage/Parking | ' + description).garage
+  expect(garage('Attached Garage, Tandem Parking, Garage: 2 Car(s)')).toBe('2 cars · attached · tandem')
+  expect(garage('Detached, Garage: 2 Car(s)')).toBe('2 cars · detached')
+  expect(garage('No Garage, Garage: 2 Car(s)')).toBeUndefined()
+  expect(garage('Garage: 1 Car(s)')).toBeUndefined()
+  expect(garage('Assigned parking')).toBeUndefined()
+})

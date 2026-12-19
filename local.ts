@@ -22,6 +22,10 @@ if (!process.env.SCOUT_SNAPSHOT && existsSync(details)) {
         home.features.garage = garage === 'Reported' ? true : undefined
         if (garage !== 'Reported') home.features.parking = garage
       }
+      if (home.features.parking?.match(/^\d+ cars?\b/) && home.features.garage !== false) {
+        home.features.garageDetail ??= home.features.parking
+        delete home.features.parking
+      }
       if (row.downstairs !== undefined) home.downstairs = row.downstairs
     }
   }

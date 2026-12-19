@@ -33,6 +33,13 @@ test('distinguishes an explicit garage answer from a missing or unrecognized fla
   expect(garage('unknown')).toBeUndefined()
 })
 
+test('keeps available property flags without guessing missing answers', () => {
+  const data = csv.replace('last_sold_date', 'last_sold_date,fireplace,basement,waterfront') + ',true,false,'
+  const [home] = parseSales(data, '94301')
+  expect(home.features).toMatchObject({ fireplace: true, basement: false })
+  expect(home.features?.waterfront).toBeUndefined()
+})
+
 test('computes miles to road segments rather than endpoints', () => {
   expect(
     freewayDistance(37.41, -122.14, [

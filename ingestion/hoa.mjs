@@ -42,6 +42,17 @@ export function soldPage(html) {
   return { cards, pages, next: $('.page-link[aria-label="Next"]').attr('href') }
 }
 
+function garageDescription(fields, spaces) {
+  const line = fields.match(/^Garage\/Parking\s*\|[ \t]*(.+)$/im)?.[1]
+  const count = Number(line?.match(/\bGarage:\s*(\d+) Car\(s\)/i)?.[1])
+  if (!line || /\bNo Garage\b/i.test(line) || !count || count !== Number(spaces)) return
+  const details = [count === 1 ? '1 car' : count + ' cars']
+  if (/\bAttached Garage\b/i.test(line)) details.push('attached')
+  else if (/\bDetached\b/i.test(line)) details.push('detached')
+  if (/\bTandem Parking\b/i.test(line)) details.push('tandem')
+  return details.join(' · ')
+}
+
 export function evidence(url, fields) {
   const x = Object.fromEntries(
     [...fields.matchAll(/^\s*?(\w+):[ \t]*(.*)$/gm)].map((m) => [m[1], m[2].trim().replace(/^"|"$/g, '')]),
@@ -61,6 +72,7 @@ export function evidence(url, fields) {
     sqft: Number(x.sqft_living),
     listing: x.listing_id,
     amount: Number(x.hoa_fee),
+    garage: garageDescription(fields, x.garage_spaces),
     period: x.hoa_frequency || '',
     url,
   }
@@ -94,6 +106,7 @@ async function run(dir, seed, collect) {
   const log = join(dir, 'pages.jsonl')
   const [columns, ...rows] = parse(readFileSync(seed))
   const previous = rows.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])))
+  if (!columns.includes('garage_detail')) columns.push('garage_detail')
   const found = new Map()
   const conflicts = new Set()
   const byId = new Map(homes.map((h) => [h.id, h]))
@@ -136,6 +149,7 @@ async function run(dir, seed, collect) {
         continue
       }
       if (old && (old.frequency || !e.period)) {
+        old.garage_detail ||= e.garage
         if (entry.date) old.additional_sale_date_source ||= url
         continue
       }
@@ -148,6 +162,7 @@ async function run(dir, seed, collect) {
         sale_usd: h.price,
         sqft: h.sqft,
         listing_id: e.listing,
+        garage_detail: e.garage || old?.garage_detail,
         listed_hoa_usd: e.amount,
         frequency: e.period,
         monthly_hoa_usd: monthly ? e.amount : '',
@@ -249,7 +264,7 @@ async function run(dir, seed, collect) {
           const fields = (await r.text())
             .split('\n')
             .filter((l) =>
-              /^(listing_id|status|price|sqft_living|address|city|zip|hoa_fee|hoa_frequency):/.test(l),
+              /^(listing_id|status|price|sqft_living|address|city|zip|hoa_fee|hoa_frequency|garage_spaces):/.test(l) || /^Garage\/Parking\s*\|/i.test(l),
             )
             .join('\n')
           if (!fields.includes('listing_id:')) throw Error('Missing structured fields')
