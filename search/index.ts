@@ -1,3 +1,4 @@
+import { hoaLabel, monthlyHoa } from './hoa'
 import { propertyType } from './propertyType'
 import { amenity, matchesDestination } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
@@ -372,6 +373,14 @@ function evaluate(
         home.priceType === 'unknown' ? null : home.priceType === c.priceType,
         home.priceType === 'unknown' ? 'Price type' : home.priceType + ' price',
       )
+    if (c.maxMonthlyHoa !== undefined) {
+      const fee = monthlyHoa(home)
+      check(
+        'maxMonthlyHoa',
+        fee == null ? null : fee <= c.maxMonthlyHoa,
+        fee == null ? 'Monthly HOA dues' : 'HOA at sale · ' + hoaLabel(home),
+      )
+    }
     if (c.maxPrice !== undefined) {
       const price = home.priceType === 'unknown' ? null : home.price
       check(
@@ -486,6 +495,9 @@ export function compare(saved: Match[], criteria: Criteria, preferences: Criteri
     h.price == null || h.priceType === 'unknown' ? null : '$' + numbers.format(h.price) + ' ' + h.priceType,
   )
   row('Date', (h) => h.date || null)
+  if (saved.some(({ home }) => hoaLabel(home))) row('HOA at sale', hoaLabel)
+  if (saved.some(({ home }) => home.features?.hoaIncludes))
+    row('Reported HOA coverage', (h) => h.features?.hoaIncludes)
   if (c.downstairs !== undefined)
     row('Downstairs bedroom', (h) => (h.downstairs == null ? null : h.downstairs ? 'Yes' : 'No'))
   const destinations = new Set<string>()
@@ -536,6 +548,7 @@ function relax(
     states: 'Search covered California cities',
     priceType: 'Any price type',
     maxPrice: 'Any price',
+    maxMonthlyHoa: 'Remove HOA limit',
     minBeds: 'Any bedroom count',
     minBaths: 'Any bathroom count',
     minSqft: 'Any size',

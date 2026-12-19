@@ -55,6 +55,14 @@ export function questions({ areas, criteria, state }: Result): Question[] {
       kind: 'number',
     },
     {
+      key: 'maxMonthlyHoa',
+      field: 'Monthly HOA',
+      title: 'What’s your monthly HOA limit?',
+      choices: [300, 500, 750, 1000],
+      kind: 'number',
+      editOnly: true,
+    },
+    {
       key: 'minBeds',
       field: 'Bedrooms',
       title: 'How many bedrooms do you need?',
@@ -178,6 +186,7 @@ export function nextPrompt(result: Result) {
 export function label(key: keyof Criteria, value: string | number) {
   if (key === 'near' || key === 'proximity') return amenityFor(String(value))?.label ?? String(value)
   if (key === 'weights') return priorityLabels[value] ?? String(value)
+  if (key === 'maxMonthlyHoa') return '$' + Number(value).toLocaleString('en-US') + '/mo'
   if (key === 'maxPrice')
     return (
       '$' +
