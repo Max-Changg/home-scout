@@ -40,6 +40,14 @@ A missing record means **unknown**. A mapped facility outside the requested radi
 
 Home Scout stores the nearest sampled place of each kind within roughly three miles for most searches. That keeps the local search small, but the map cannot serve as a directory of every nearby facility. A named destination can be resolved separately. The [ingestion notes](ingestion/README.md) describe the sources, refresh process and licensing.
 
+## What carries over to a new chat
+
+The demo keeps saved homes and filters with the current search. Starting a new chat doesn’t automatically restore them.
+
+In a live test with one signed-in account, ChatGPT sent the same `openai/subject` in three chats. We closed and reopened the ChatGPT web app before the second chat, then disconnected and reconnected Home Scout before the third. Each chat had a different `openai/session`.
+
+Treat the [subject identifier](https://developers.openai.com/plugins/reference) as a hint that someone has visited before. Its long-term stability is undocumented. Home Scout should [authenticate the buyer](https://developers.openai.com/plugins/build/auth) before showing a saved shortlist or budget, then ask which filters to reuse.
+
 ## What to improve next
 
 Measure coverage by city and category against municipal inventories. Start with pools, where one missing facility can change the apparent geography of the whole search. Show the source and coverage limit alongside sparse results so buyers can judge when to check another source.
