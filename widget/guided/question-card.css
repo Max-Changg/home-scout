@@ -69,3 +69,24 @@
 .chat-question .lifestyle-preview .muted {
   font-size: 13px;
 }
+.chat-question .place-apply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.chat-question .reply[data-places='true'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.chat-question .reply[data-places='true'] > span {
+  display: contents;
+}
+.chat-question .reply[data-places='true'] strong {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.chat-question .reply[data-places='true'] strong svg {
+  flex-shrink: 0;
+}

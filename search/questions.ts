@@ -1,3 +1,4 @@
+import { amenity, amenityLabels } from './destinations'
 import { roadRanges, type Action, type Criteria, type Result, type RoadRange } from '../contract'
 import { roadLabel } from './distance'
 import { propertyType } from './propertyType'
@@ -198,6 +199,22 @@ export function lifestylePreview(question: ChatQuestion, choices: string[]) {
   )
 }
 
+// Only the half-mile category filters are editable here. Preserve named places and tighter limits.
+export function walkablePlaces(criteria: Criteria, choices: string[]) {
+  const places = new Map<string, { near: string; maxMiles?: number }>()
+  for (const place of criteria.proximity ?? []) {
+    if (place.maxMiles === 0.5 && Object.hasOwn(amenityLabels, place.near)) continue
+    const prior = places.get(place.near)
+    if (!prior || (place.maxMiles ?? Infinity) < (prior.maxMiles ?? Infinity)) places.set(place.near, place)
+  }
+  for (const choice of choices) {
+    const near = amenity(choice.toLowerCase())
+    if (criteria.near === near && (criteria.maxMiles ?? Infinity) <= 0.5) continue
+    if ((places.get(near)?.maxMiles ?? Infinity) > 0.5) places.set(near, { near, maxMiles: 0.5 })
+  }
+  return [...places.values()]
+}
+
 // The native picker and the inline card submit the same labels or a custom answer.
 export function answerQuestion(result: Result, question: ChatQuestion, values: string[]): Action | undefined {
   const { kind } = question
@@ -225,11 +242,11 @@ export function answerQuestion(result: Result, question: ChatQuestion, values: s
     return { type: 'refine', criteria: { minFreewayMiles }, skip: question.key }
   }
   if (kind === 'walkable') {
-    const proximity = result.criteria.proximity ?? []
-    if (proximity.length >= 8) return
+    const proximity = walkablePlaces(result.criteria, choices)
+    if (proximity.length > 8) return
     return {
       type: 'refine',
-      criteria: { proximity: [...proximity, { near: first.toLowerCase(), maxMiles: 0.5 }] },
+      criteria: { proximity },
       skip: question.key,
     }
   }

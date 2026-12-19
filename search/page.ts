@@ -1,4 +1,26 @@
-import type { Bounds, Match, Result } from '../contract'
+import type { Bounds, Match, Place, Result } from '../contract'
+import { matchesDestination } from './destinations'
+import { miles } from './distance'
+
+// Deduplicate across the entire map window before stripping off-page place arrays.
+function mapPlaces(window: Match[], result: Result) {
+  const filters = [result.criteria, result.state.preferences].flatMap((c) => [
+    ...(c.near ? [{ near: c.near, maxMiles: c.maxMiles }] : []),
+    ...(c.proximity ?? []),
+    ...(c.anyProximity ?? []),
+  ])
+  if (!filters.length) return
+  const places = new Map<string, Place>()
+  for (const { home } of window) {
+    for (const place of home.places) {
+      if (places.has(place.source)) continue
+      if (filters.some(({ near, maxMiles }) =>
+        matchesDestination(place, near) && (maxMiles == null || miles(home, place) <= maxMiles)
+      )) places.set(place.source, place)
+    }
+  }
+  return [...places.values()]
+}
 
 function extent(matches: Match[]): Bounds {
   const { lat, lng } = matches[0].home
@@ -42,5 +64,6 @@ export function pageResult(result: Result, requested: number): Result {
     confirmed: all.filter((m) => !m.unknown.length).length,
     extent: window.length ? extent(window) : undefined,
     mapExtras,
+    mapPlaces: all.length > size ? mapPlaces(window, result) : undefined,
   }
 }

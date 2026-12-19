@@ -239,6 +239,25 @@ it('applies custom lifestyle answers only on confirmation and preserves existing
   expect(last.state.inferred).toEqual([])
 })
 
+it('applies nearby choices once, preserving named places and tighter limits', () => {
+  const proximity = [
+    { near: 'school', maxMiles: 0.5 },
+    { near: 'school', maxMiles: 0.5 },
+    { near: 'tennis', maxMiles: 0.25 },
+    { near: 'Court', maxMiles: 1 },
+  ]
+  const { result } = act(sample, { type: 'refine', criteria: { keywords: ['walkable'], proximity } })
+  const question = result.question!
+  expect(question.multiple).toBe(true)
+  const answer = answerQuestion(result, question, ['Schools', 'Tennis', 'Groceries', 'Parks'])!
+  expect(answer.criteria?.proximity).toEqual([
+    proximity[2], proximity[3], proximity[0],
+    { near: 'supermarket', maxMiles: 0.5 },
+    { near: 'park', maxMiles: 0.5 },
+  ])
+  expect(answerQuestion(result, question, ['Tennis'])?.criteria?.proximity).toEqual(proximity.slice(2))
+})
+
 it('keeps road ranges distinct at shared boundaries and leaves unknown distances unverified', () => {
   const inventory = [0, 0.999, 1, 1.999, 2, 5, 5.001, null].map((freewayMiles, i) => ({
     ...base,
