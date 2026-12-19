@@ -4,7 +4,18 @@ import { propertyType } from './propertyType'
 
 export type ChatQuestion = {
   key: string
-  kind: 'lifestyle' | 'condo' | 'types' | 'year' | 'beds' | 'budget' | 'distance' | 'quiet' | 'walkable'
+  memory?: { city: string; filters: Criteria; sameArea: boolean }
+  kind:
+    | 'memory'
+    | 'lifestyle'
+    | 'condo'
+    | 'types'
+    | 'year'
+    | 'beds'
+    | 'budget'
+    | 'distance'
+    | 'quiet'
+    | 'walkable'
   title: string
   detail: string
   multiple: boolean
@@ -39,7 +50,7 @@ export function nextQuestion({
   const key = (kind: Kind) => prefix(kind) + total
   const available = (kind: Kind) =>
     !state.skipped?.some((skip) => {
-      if (skip === 'answered:' + kind) return true
+      if (skip === 'intro:' + kind || skip === 'answered:' + kind) return true
       const topic = prefix(kind)
       if (!skip.startsWith(topic)) return false
       const prior = Number(skip.slice(topic.length))
@@ -241,6 +252,7 @@ export function answerQuestion(result: Result, question: ChatQuestion, values: s
       skip: keywords.some(propertyType) ? undefined : question.key,
     }
   }
+  if (kind === 'memory') return
   const key = { beds: 'minBeds', budget: 'maxPrice', year: 'minYear', distance: 'maxMiles' } as const
   const raw =
     kind === 'beds' ? first.replace(/\+$/, '') : kind === 'distance' ? first.replace(/\s*mi$/i, '') : first

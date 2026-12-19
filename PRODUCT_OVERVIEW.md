@@ -42,11 +42,9 @@ Home Scout stores the nearest sampled place of each kind within roughly three mi
 
 ## What carries over to a new chat
 
-The demo keeps saved homes and filters with the current search. Starting a new chat doesn’t automatically restore them.
+In [demo mode](README.md#optional-cross-chat-memory), the same ChatGPT subject gets one shortlist across chats while the server runs. For a broad search, Home Scout offers to restore, edit or skip filters by city. The buyer’s latest criteria take priority. A different or missing subject starts fresh.
 
-In a live test with one signed-in account, ChatGPT sent the same `openai/subject` in three chats. We closed and reopened the ChatGPT web app before the second chat, then disconnected and reconnected Home Scout before the third. Each chat had a different `openai/session`.
-
-Treat the [subject identifier](https://developers.openai.com/plugins/reference) as a hint that someone has visited before. Its long-term stability is undocumented. Home Scout should [authenticate the buyer](https://developers.openai.com/plugins/build/auth) before showing a saved shortlist or budget, then ask which filters to reuse.
+We observed the same [`openai/subject`](https://developers.openai.com/plugins/reference) in three chats across a ChatGPT web app restart and a Home Scout reconnect. Each chat had a different `openai/session`. The subject can change and callers can supply it themselves. Use sample data for the demo. Restarting the Home Scout server clears demo memory.
 
 ## What to improve next
 

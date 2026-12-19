@@ -22,7 +22,9 @@ The Streamable HTTP MCP endpoint is at `http://127.0.0.1:8787/mcp`. To try it in
 
 ## Open the dashboard in ChatGPT
 
-Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bedrooms within half a mile of a public school.” The first search requests the dashboard. ChatGPT controls its placement and chooses when to call the optional question tool. The dashboard and chat share the same search.
+Ask “I’m looking for homes in Palo Alto.” For a broad city search with more than 24 confirmed matches and fewer than two constraints, Home Scout asks up to two questions in chat. Budget choices come from local sale prices. Choose a preset, enter your own answer, skip, or select **Show homes now**. ChatGPT controls tool calls and dashboard placement.
+
+Ask “Show me Palo Alto sales up to $2M with 3+ bedrooms within half a mile of a public school.” A specific search or explicit map request goes straight to the dashboard. Chat and dashboard share the same search.
 
 - **Try a choice.** Of 43 matching sales, 24 are condos. Answer **No** to condos and the dashboard shows 19. Select both single-family homes and townhouses, then apply them together. Dismissing that follow-up leaves condos excluded. Touch devices use a native HTML multi-select. Desktop shows checkboxes. A dismissal lasts until you change cities or the confirmed count changes by at least 25%.
 - **Try a lifestyle request.** Add “I want a quiet neighborhood and a walkable lifestyle.” ChatGPT passes short phrases as separate keywords. [The YAML guide](search/lifestyle.yaml) matches whole phrases and offers one question at a time. When both come up, select any combination of highway distance (0–1, 1–2 or 2–5 miles), groceries nearby and parks nearby. A home exactly 1 or 2 miles away falls in the farther range. See the [road data and coverage](ingestion/README.md). Preview the count before applying, explain another meaning in chat, or dismiss the card. Only confirmed choices filter the search. Straight-line distances cannot establish noise levels, sidewalks or walking times.
@@ -33,6 +35,24 @@ Start a Home Scout chat and ask “Show me Palo Alto sales up to $2M with 3+ bed
 - **Compare.** Open a second home. Go to **Saved → Compare** and choose between open homes, saved homes or your own selection. Closing a property tab keeps any save.
 
 The `home_dashboard` tool accepts initial criteria or an existing search ID. Opening the [conversation panel](https://developers.openai.com/plugins/build/extensions) with empty arguments starts a new search. To resume, ask ChatGPT to reopen the dashboard for the current search. The visible dashboard checks `dashboard_status` every 2.5 seconds and refreshes only on a newer revision. Sessions expire after two hours of inactivity or a server restart. For local development, open [the standalone dashboard](http://127.0.0.1:8787/?dashboard).
+
+## Optional cross-chat memory
+
+Run `npm run build` and `npm run demo` to try cross-chat memory without signing in to Home Scout. In ChatGPT, save a Palo Alto home under $2M with 2+ bedrooms. In a new chat, ask “Show me homes in Palo Alto.” You can **Restore filters**, **Edit filters** or **Start fresh**. A new city can borrow filters if there are matches. Unsaving a home updates the same shortlist across chats.
+
+This demo sets `SCOUT_DEMO_MEMORY=1`. It groups searches by a keyed hash of `openai/subject` and uses SQLite in RAM. A server restart clears it. Missing subjects stay in the current search. Anyone who knows the subject can supply it, so use sample searches only. The standalone widget has no ChatGPT subject.
+
+### Optional linked accounts
+
+For durable storage, use `npm start` with the settings below. Demo mode refuses a persistent memory path. Without either configuration, searches are independent.
+
+- `SCOUT_MEMORY_PATH` points to a new SQLite file in a private directory outside the repository.
+- `SCOUT_RESOURCE` is the canonical HTTPS URL ending in `/mcp`.
+- `SCOUT_ISSUER` and `SCOUT_JWKS_URL` identify the trusted OAuth issuer and its HTTPS signing keys. Configure [ChatGPT account linking](https://developers.openai.com/plugins/build/auth) with that provider. Access tokens must use RS256 and include an expiration, subject, the resource audience and the `scout:memory` scope.
+
+Keep the OAuth discovery endpoint at `/.well-known/oauth-protected-resource/mcp` reachable on the same HTTPS host. In ChatGPT, ask to review Home Scout memory to initiate linking. After linking, save a home, then start a new chat with only the city. Check the shortlist and the filter offer.
+
+Only authenticated MCP calls use durable memory. The store keys records by issuer and subject. It retains saved home IDs, city, numeric filters, home types and supported amenity categories. It excludes transcripts, arbitrary keywords, coordinates, named places and inferences. The standalone preview always uses guest sessions.
 
 ## Walkthrough
 
@@ -70,11 +90,11 @@ The price suggestion rounds the next qualifying sale up to a $50,000 step. It sa
 - **Memory.** [session.ts](session.ts) validates input, issues opaque search IDs and checks revisions. [search/index.ts](search/index.ts) separates hard constraints, preferences, unconfirmed observations and search history. Only explicit requirements can exclude homes. Saved IDs outlive reranking. Inferences are recorded only when provided and never silently become requirements.
 - **Data.** [ingestion/refresh.ts](ingestion/refresh.ts) parses sales and municipal pages, joins location evidence and calculates distances to road segments. A refresh reports changed IDs. A source failure preserves the previous sample. Named places are checked against the larger local catalog even when another amenity is closer.
 - **Interaction.** [widget/main.tsx](widget/main.tsx) connects the React widget through the MCP Apps bridge. Pin and card actions update the model context, including selected ID. [HomeMap](widget/HomeMap.tsx) renders MapLibre with OpenFreeMap tiles. Buttons and tokens use @openai/apps-sdk-ui.
-- **Scope.** Each search is private to whoever has its random ID. The demo holds up to 500 searches in a single Node process, expires inactive searches after two hours and clears them on restart. No account persistence or cross-device sync. An open widget can restart with the original filters, preferences and saved IDs that still exist in the inventory. Use one running server for the demo. A distributed deployment requires shared session storage or sticky routing. Avoid sensitive data in this unauthenticated test service.
+- **Scope.** Guest sessions rely on a random search ID. Linked searches also require the same verified account. The demo holds up to 500 searches in a single Node process, expires inactive searches after two hours and clears them on restart. An open widget can restart with the original filters, preferences and saved IDs that still exist in the inventory. Use one running server for the demo. A distributed deployment requires shared session storage or sticky routing. Avoid sensitive data in guest searches.
 
 ## What to check in ChatGPT
 
-- Start broad. Look for one map in the dashboard. Try a custom budget and dismiss a question. Ask for tennis and groceries together.
+- Start broad. Try a custom budget and dismiss the bedroom question. Look for one map in the dashboard. Ask for tennis and groceries together.
 - Pick the second result and ask “How does this one compare with sales nearby?” Verify that the address follows the selection and each comparison links to a recorded sale. Sparse results should explain missing evidence.
 - Ask for similar sales, pan the map, search this area, then go back. Verify the original filters and saves.
 - Try a search outside coverage and a question about walking time. Neither should produce invented results.

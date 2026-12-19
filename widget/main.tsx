@@ -6,7 +6,13 @@ import App, { ListingPhotos } from './App'
 import { update, compare } from '../search/index'
 import { Button } from '@openai/apps-sdk-ui/components/Button'
 import { QuestionCard } from './guided/QuestionCard'
-type Packet = { searchId: string; result: Result; resynced?: boolean }
+type Packet = {
+  searchId: string
+  result: Result
+  resynced?: boolean
+  offerLink?: boolean
+  openDashboard?: boolean
+}
 const root = createRoot(document.getElementById('root')!)
 const bridge = window.parent === window ? undefined : new Bridge({ name: 'Home Scout', version: '1.0.0' }, {})
 let packet: Packet | undefined
@@ -40,7 +46,7 @@ function appearance() {
 }
 // Suggested prompts are only sent after a click. Refresh this card’s context
 // first, since the dashboard may have moved on to another home or revision.
-async function promptChat(text: string) {
+async function promptChat(text: string, synced = false) {
   if (!bridge || !packet || sendingPrompt || pending.length) {
     notice = 'Ask in chat instead — “' + text + '”'
     return render()
@@ -49,14 +55,16 @@ async function promptChat(text: string) {
   notice = ''
   render()
   try {
-    const response = await bridge.callServerTool({
-      name: 'home_search',
-      arguments: { type: 'sync', searchId: packet.searchId },
-    })
-    if (response.isError) throw Error('Search unavailable')
-    await bridge.updateModelContext({
-      structuredContent: response.structuredContent as Record<string, unknown>,
-    })
+    if (!synced) {
+      const response = await bridge.callServerTool({
+        name: 'home_search',
+        arguments: { type: 'sync', searchId: packet.searchId },
+      })
+      if (response.isError) throw Error('Search unavailable')
+      await bridge.updateModelContext({
+        structuredContent: response.structuredContent as Record<string, unknown>,
+      })
+    }
     if (!(await bridge.sendMessage({ role: 'user', content: [{ type: 'text', text }] })).isError) {
       if (!card) notice = 'Photo search sent. See ChatGPT for results.'
       return
@@ -72,6 +80,8 @@ async function promptChat(text: string) {
 }
 
 function ChatCard({ result }: { result: Result }) {
+  const starting = result.question?.key.startsWith('intro:')
+  const ready = packet?.openDashboard
   const prompts = [
     ['Open dashboard', 'Open the Home Scout dashboard for this search.'],
     result.selected
@@ -96,21 +106,53 @@ function ChatCard({ result }: { result: Result }) {
         </div>
       ) : null}
       <div hidden={!!pending.length || sendingPrompt}>
-        <QuestionCard result={result} question={result.question} send={send} promptChat={promptChat} />
+        <QuestionCard
+          result={result}
+          question={ready ? undefined : result.question}
+          send={send}
+          promptChat={promptChat}
+        />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-        {prompts.map(([label, text]) => (
+        {starting && packet?.offerLink && (
           <Button
-            key={label}
-            disabled={!!pending.length || sendingPrompt}
-            color="secondary"
+            size="md"
+            color="primary"
             variant="outline"
-            size="sm"
-            onClick={() => void promptChat(text)}
+            disabled={!!pending.length || sendingPrompt}
+            onClick={() =>
+              void promptChat(
+                'Connect Home Scout to check for saved filters for this search. Ask before applying any.',
+              )
+            }
           >
-            {label}
+            Connect to check saved filters
           </Button>
-        ))}
+        )}
+        {starting ? (
+          <Button
+            size="md"
+            color="primary"
+            variant="ghost"
+            disabled={!!pending.length || sendingPrompt}
+            onClick={() => send({ type: 'refine', skip: 'intro:show' })}
+          >
+            Show homes now
+          </Button>
+        ) : (
+          (ready ? prompts.slice(0, 1) : prompts).map(([label, text]) => (
+            <Button
+              key={label}
+              disabled={!!pending.length || sendingPrompt}
+              color="secondary"
+              variant="outline"
+              size="sm"
+              onClick={() => void promptChat(text)}
+            >
+              {label}
+            </Button>
+          ))
+        )}
       </div>
     </div>
   )
@@ -246,7 +288,7 @@ function receive(data: unknown) {
 }
 function feedback(action: Action) {
   if (action.resumeSaved) {
-    const missing = action.resumeSaved.length - (packet?.result.saved.length ?? 0)
+    const missing = action.resumeSaved.filter((id) => !packet?.result.state.saved.includes(id)).length
     notice = missing
       ? 'Search restarted. ' + missing + ' saved sales are no longer available.'
       : 'Filters and saves restored. Past views have expired.'
@@ -347,6 +389,8 @@ function send(action: Action, automatic = false) {
             error = 'Chat context unavailable. Refer to the home by address.'
             render()
           })
+      if (card && reply.data.openDashboard && !automatic && !error)
+        await promptChat('Open the Home Scout dashboard for this search.', true)
     })
     .catch((err) => {
       pending.length = 0
