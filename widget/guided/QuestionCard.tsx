@@ -141,20 +141,22 @@ function Choices({ result, question: q, send, promptChat }: Props & { question: 
             </Button>
           ))
         )}
-        <Button
-          size="md"
-          color="primary"
-          variant="outline"
-          aria-expanded={custom}
-          selected={custom}
-          onClick={() => {
-            setCustom(!custom)
-            setInvalid(false)
-          }}
-        >
-          <Plus />
-          Other
-        </Button>
+        {q.kind !== 'walkable' && (
+          <Button
+            size="md"
+            color="primary"
+            variant="outline"
+            aria-expanded={custom}
+            selected={custom}
+            onClick={() => {
+              setCustom(!custom)
+              setInvalid(false)
+            }}
+          >
+            <Plus />
+            Other
+          </Button>
+        )}
       </div>
       {lifestyle && freeway && (
         <div className="freeway-choice">
@@ -239,7 +241,7 @@ export function QuestionCard({ result, question, send, promptChat }: Props) {
     'answered:year': 'Yes, include older homes',
   }
   const summary = acknowledged
-    ? (replies[reply.skip] ?? 'Dismissed · Edit anytime in Profile')
+    ? (replies[reply.skip] ?? 'Dismissed · You can still ask in chat')
     : changed.join(' · ')
   return (
     <section className="chat-question" aria-label="Clarifying question">

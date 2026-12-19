@@ -8,7 +8,6 @@ import {
   ArrowRotateCcw,
   Compare,
   ExternalLink,
-  EyeOff,
   Heart,
   HeartFilled,
   Expand,
@@ -18,7 +17,7 @@ import { destinationsFor, matchingPlaces, placesFor } from './places'
 import { photoReplyGuidance, type Gallery, type Action, type Criteria, type Home, type Match, type Result } from '../contract'
 import Dashboard from './Dashboard'
 import HomeMap, { homeLabel, placeLabel } from './HomeMap'
-import { BuyerProfile, labels } from './guided/BuyerProfile'
+import { BuyerProfile } from './guided/BuyerProfile'
 import Guidance from './guided/Guidance'
 import { Research } from './guided/Research'
 import { AreaOverview, Tradeoffs, MoreMatches, flexibleChanges } from './guided/Decisions'
@@ -227,7 +226,6 @@ function Details({
   const places = matchingPlaces(home, destinationsFor(result.criteria, result.state.preferences))
   const recommendation = result.recommendations?.find((item) => item.id === home.id)
   const otherReasons = reasons.filter((line) => !recommendation?.reason.includes(line))
-  const [reason, setReason] = useState('')
   const expanded = dashboard && !!result.state.activeTab
   const preview = dashboard && !expanded
   return (
@@ -336,31 +334,10 @@ function Details({
             </ul>
           </>
         )}
-        <div className="between actions">
-          <div className="choices">
-            <a href={home.source} target="_blank" rel="noreferrer">
-              Property source <ExternalLink />
-            </a>
-          </div>
-          <div className="choices">
-            <input
-              className="hide-reason"
-              value={reason}
-              maxLength={150}
-              placeholder="Why hide? (optional)"
-              aria-label="Reason for hiding"
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <Button
-              size="lg"
-              color="primary"
-              variant="outline"
-              onClick={() => send({ type: 'dismiss', id: home.id, reason: reason.trim() || undefined })}
-            >
-              <EyeOff />
-              Hide home
-            </Button>
-          </div>
+        <div className="actions">
+          <a href={home.source} target="_blank" rel="noreferrer">
+            Property source <ExternalLink />
+          </a>
         </div>
       </div>
     </article>
@@ -595,20 +572,6 @@ export default function App({
       )}
     </>
   )
-  const undoHide = (
-    <>
-      {state.dismissed.length > 0 && (
-        <Button
-          color="primary"
-          variant="ghost"
-          onClick={() => send({ type: 'restore', id: state.dismissed.at(-1) })}
-        >
-          <ArrowRotateCcw />
-          Undo hide
-        </Button>
-      )}
-    </>
-  )
   if (fullscreen)
     return (
       <Dashboard
@@ -619,7 +582,6 @@ export default function App({
         map={selected || rows.length ? map : null}
         details={details}
         list={list}
-        undoHide={undoHide}
         comparison={<Comparison result={result} send={send} />}
         footer={footer}
       />
@@ -683,9 +645,9 @@ export default function App({
             access to amenities.
           </details>
         ))}
-      {(state.temporary || !!state.history?.length) && (
+      {state.temporary && (
         <div className="between notice">
-          {state.temporary ? 'Exploring changes' : 'Filters updated'}
+          Exploring changes
           <Button color="primary" variant="ghost" onClick={() => send({ type: 'back' })}>
             <ArrowRotateCcw />
             Go back
@@ -701,40 +663,6 @@ export default function App({
         />
       )}
       {changes.length > 0 && <MoreMatches changes={changes} send={send} />}
-      {canGuide && editing && (
-        <details className="memory">
-          <summary>Search memory</summary>
-          <p className="muted">
-            This search only · {state.viewed.length} viewed · {state.dismissed.length} hidden ·{' '}
-            {state.saved.length} saved
-          </p>
-          {!!state.history?.length && <h3>Previous searches</h3>}
-          {state.history?.map((h) => {
-            const title = [
-              ...Object.values(labels(h.base)).filter(Boolean),
-              ...Object.values(labels(h.preferences))
-                .filter(Boolean)
-                .map((v) => 'Prefer ' + v),
-            ].join(' · ')
-            return (
-              <div className="between" key={h.revision}>
-                <span>{title || 'All sales'}</span>
-                <Button
-                  color="primary"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setEditor(undefined)
-                    send({ type: 'recall', historyRevision: h.revision })
-                  }}
-                >
-                  Restore
-                </Button>
-              </div>
-            )
-          })}
-        </details>
-      )}
       {canGuide && editor && (
         <Guidance
           key={editor}
@@ -772,7 +700,6 @@ export default function App({
                 {list}
               </>
             )}
-            {undoHide}
           </section>
         </div>
       )}

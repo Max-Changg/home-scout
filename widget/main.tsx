@@ -1,3 +1,4 @@
+import { coveragePrefix } from '../search/destinations'
 import { createRoot } from 'react-dom/client'
 import { App as Bridge } from '@modelcontextprotocol/ext-apps'
 import type { Action, Gallery, Result } from '../contract'
@@ -134,7 +135,6 @@ function preview(current: Result, action: Action): Result {
   if (current.selected) byId.set(current.selected.home.id, current.selected)
   if (action.id && !byId.has(action.id)) return current
   if (action.type === 'close' && !current.state.open.includes(action.id!)) return current
-  if (action.id && current.state.dismissed.includes(action.id)) return current
   const state = update(current.state, action)
   const resolve = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
   const open = resolve(state.open)
@@ -211,7 +211,7 @@ function render() {
           expand={expand}
         />
       ) : (
-        !error && <p style={{ padding: 16, font: '15px system-ui' }}>Finding homes…</p>
+        !error && !notice && <p style={{ padding: 16, font: '15px system-ui' }}>Finding homes…</p>
       )}
     </>,
   )
@@ -239,6 +239,7 @@ function receive(data: unknown) {
   if (next.searchId === packet?.searchId && next.result.state.revision < packet.result.state.revision)
     return false
   packet = next
+  if (notice.startsWith(coveragePrefix)) notice = ''
   error = ''
   render()
   return true
@@ -248,7 +249,7 @@ function feedback(action: Action) {
     const missing = action.resumeSaved.length - (packet?.result.saved.length ?? 0)
     notice = missing
       ? 'Search restarted. ' + missing + ' saved sales are no longer available.'
-      : 'Filters and saves restored. Past views and hides have expired.'
+      : 'Filters and saves restored. Past views have expired.'
   }
   if (notice) render()
 }
@@ -349,6 +350,10 @@ function send(action: Action, automatic = false) {
     })
     .catch((err) => {
       pending.length = 0
+      if (err.message?.startsWith(coveragePrefix)) {
+        notice = err.message
+        return render()
+      }
       error = err.message?.includes('expired')
         ? 'This search expired.'
         : 'Couldn’t update your search. Check the connection and try again.'
@@ -362,6 +367,11 @@ if (bridge) {
     try {
       photoCard = response._meta?.photoCard as typeof photoCard
       if (photoCard) return render()
+      const first = response.content?.[0]
+      if (response.isError && first?.type === 'text' && first.text.startsWith(coveragePrefix)) {
+        notice = first.text
+        return render()
+      }
       const next = response._meta?.packet as Packet | undefined
       if (packet && next && packet.searchId !== next.searchId) pending.length = 0
       if (response._meta?.dashboard) panel = true

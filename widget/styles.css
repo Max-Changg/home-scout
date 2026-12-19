@@ -445,7 +445,6 @@ footer {
   margin-top: 14px;
   border-top: 1px solid var(--line);
   padding-top: 12px;
-  flex-wrap: wrap;
 }
 .placeholder {
   padding: 20px;
@@ -662,16 +661,6 @@ footer {
   border-radius: 12px;
   background: var(--soft);
 }
-.hide-reason {
-  flex: 1;
-  min-width: 120px;
-  font-size: 14px;
-  padding: 8px 0;
-  max-width: 155px;
-}
-.actions .choices {
-  gap: 12px;
-}
 .pagination {
   margin-top: 14px;
   font-size: 13px;
@@ -699,21 +688,6 @@ footer {
   }
 }
 
-.scout .memory {
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  background: var(--soft);
-  border-radius: 14px;
-  overflow-wrap: anywhere;
-}
-.scout .memory summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.scout .memory .between,
-.scout .memory p {
-  margin-top: 8px;
-}
 .coverage {
   color: var(--muted);
   font-size: 13px;

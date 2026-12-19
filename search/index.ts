@@ -1,5 +1,5 @@
 import { propertyType } from './propertyType'
-import { matchesDestination } from './destinations'
+import { amenity, matchesDestination } from './destinations'
 import type { Action, Criteria, Home, Match, Result, SearchState } from '../contract'
 
 import { suggest } from './suggestions'
@@ -9,16 +9,6 @@ export { miles } from './distance'
 
 const numbers = new Intl.NumberFormat('en-US')
 const norm = (value: string) => value.trim().toLowerCase()
-
-function amenity(value: string) {
-  const name = norm(value)
-  if (/^(tennis|pickleball) courts?$/.test(name)) return name.split(' ')[0]
-  if (/^(grocery stores?|groceries|supermarkets?)$/.test(name)) return 'supermarket'
-  if (/^(swimming )?pools?$/.test(name)) return 'pool'
-  if (/^(walking )?trails?$/.test(name)) return 'trail'
-  if (/^(playgrounds|parks)$/.test(name)) return name.slice(0, -1)
-  return value
-}
 
 function change(criteria: Criteria, patch: Criteria | undefined, remove: Action['remove']) {
   const next = { ...criteria }
@@ -89,7 +79,6 @@ export function update(previous: SearchState | undefined, action: Action): Searc
           viewed: [],
           open: [],
           saved: previous || action.type === 'reset' ? [] : (action.resumeSaved ?? []),
-          dismissed: [],
           mode: 'results',
           revision,
         }
@@ -104,7 +93,6 @@ export function update(previous: SearchState | undefined, action: Action): Searc
       delete state.selected
       return
     }
-    if (state.dismissed.includes(homeId)) throw Error('Restore this hidden home before opening it.')
     state.selected = homeId
     state.viewed = [...state.viewed.filter((item) => item !== homeId), homeId]
     if (tab) state.activeTab = homeId
@@ -161,28 +149,10 @@ export function update(previous: SearchState | undefined, action: Action): Searc
       if (state.activeTab === id) focus(state.open.at(-1), true)
       break
     case 'save':
-    case 'restore':
-      if (id && state.dismissalReasons?.[id]) {
-        state.dismissalReasons = { ...state.dismissalReasons }
-        delete state.dismissalReasons[id]
-      }
-      if (type === 'save' || (id && state.dismissedSaved?.includes(id))) state.saved = include(state.saved)
-      state.dismissed = exclude(state.dismissed)
-      state.dismissedSaved = exclude(state.dismissedSaved ?? [])
+      state.saved = include(state.saved)
       break
     case 'unsave':
       state.saved = exclude(state.saved)
-      state.dismissedSaved = exclude(state.dismissedSaved ?? [])
-      break
-    case 'dismiss':
-      if (id && action.reason?.trim())
-        state.dismissalReasons = { ...state.dismissalReasons, [id]: action.reason.trim() }
-      if (id && state.saved.includes(id)) state.dismissedSaved = include(state.dismissedSaved ?? [])
-      state.dismissed = include(state.dismissed)
-      state.saved = exclude(state.saved)
-      state.open = exclude(state.open)
-      if (state.ids) state.ids = exclude(state.ids)
-      if (state.selected === id) focus()
       break
     case 'compare':
       if (action.ids && action.scope && action.scope !== 'choose')
@@ -552,7 +522,6 @@ export function compare(saved: Match[], criteria: Criteria, preferences: Criteri
 function relax(
   ranked: ReturnType<typeof evaluate>[],
   criteria: Criteria,
-  dismissed: Set<string>,
 ): Result['alternatives'] {
   const labels: Record<keyof Criteria, string> = {
     budget: 'Any budget',
@@ -605,7 +574,7 @@ function relax(
       center.lng += match.home.lng
       samples++
     }
-    if (dismissed.has(match.home.id) || blocker === null) continue
+    if (blocker === null) continue
     if (blocker === undefined) {
       confirmed++
       continue
@@ -643,7 +612,7 @@ function relax(
       let city = ''
       let closest = Infinity
       for (const { match, blocker } of ranked) {
-        if (blocker !== 'cities' || dismissed.has(match.home.id)) continue
+        if (blocker !== 'cities') continue
         const distance = miles(center, match.home)
         if (distance < closest) {
           city = match.home.city
@@ -682,9 +651,8 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
     if (c.relativeTo && !byId.has(c.relativeTo.id)) throw Error('Unknown reference home ID')
   }
   const ranked = homes.map((home) => evaluate(home, criteria, state.preferences, byId, reference))
-  const dismissed = new Set(state.dismissed)
   const ordered = ranked
-    .filter(({ match }) => !match.conflicts.length && !dismissed.has(match.home.id))
+    .filter(({ match }) => !match.conflicts.length)
     .sort((a, b) => a.match.unknown.length - b.match.unknown.length || b.score - a.score)
   const recommendations = shortlist(ordered)
   const matches = ordered.map(({ match }) => match)
@@ -698,16 +666,16 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
   const open = resolve(state.open)
   const selected = state.selected ? trackedById.get(state.selected) : undefined
   const comps = comparableSales(homes, selected?.home)
-  const suggestions = suggest(state, saved, byId)
+  const suggestions = suggest(state, saved)
   const areas = areasFor(matches, criteria, state.preferences, nearest)
   const checklist = checklistFor(selected, criteria, state.preferences)
 
-  if (state.ids?.some((id) => !byId.has(id) || dismissed.has(id)))
+  if (state.ids?.some((id) => !byId.has(id)))
     throw Error('Choose valid, visible home IDs to compare.')
   const compared = state.scope === 'open' ? open : state.scope === 'saved' ? saved : resolve(state.ids ?? [])
   const comparison = compare(compared, criteria, state.preferences)
   const confirmed = areas.reduce((sum, area) => sum + area.count, 0)
-  const alternatives = relax(ranked, criteria, dismissed).map((option) => ({
+  const alternatives = relax(ranked, criteria).map((option) => ({
     ...option,
     gain: option.count - confirmed,
   }))
@@ -716,7 +684,6 @@ export function search(homes: Home[], previous: SearchState | undefined, action:
     const gain = ranked.filter(
       ({ blocker, match }) =>
         blocker === 'maxMiles' &&
-        !dismissed.has(match.home.id) &&
         (!criteria.near || (nearest(match.home, criteria.near)?.distance ?? Infinity) <= radius) &&
         (!criteria.anchor || miles(match.home, criteria.anchor) <= radius),
     ).length

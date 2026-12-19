@@ -60,12 +60,9 @@ test('weighted proximity keeps the strongest fit and offers lower price and larg
   expect(result.recommendations?.[1].reason).toContain('$200,000 less')
   expect(result.recommendations?.[2].reason).toContain('400 sq ft larger')
 })
-test('personalized alternatives never cross a required price cap or resurrect hidden homes', () => {
-  const result = run(
-    { type: 'dismiss', id: '3' },
-    { type: 'refine', criteria: { maxPrice: 1200000 }, preferences: { near: 'tennis' } },
-  )
-  expect(result.recommendations?.every((x) => x.id !== '3' && x.id !== '6' && x.id !== '5')).toBe(true)
+test('personalized alternatives never cross a required price cap', () => {
+  const result = run({ type: 'refine', criteria: { maxPrice: 1200000 }, preferences: { near: 'tennis' } })
+  expect(result.recommendations?.every((x) => x.id !== '6' && x.id !== '5')).toBe(true)
 })
 test('a change shows the exact gain in confirmed matches and is reversible', () => {
   const result = run({ type: 'refine', criteria: { maxPrice: 1e6, minBeds: 3 } })
@@ -127,13 +124,6 @@ test('an explicit corrected home type clears only its prior exclusion', () => {
   )
   expect(r.criteria.excludeTypes).toEqual(['Townhouse'])
   expect(r.matches).toHaveLength(8)
-})
-test('conditional preferences survive negative price feedback', () => {
-  const r = run(
-    { type: 'refine', preferences: { budget: { target: 2e6, ceiling: 2.3e6, minBeds: 4 } } },
-    { type: 'dismiss', id: '0', reason: 'Too expensive' },
-  )
-  expect(r.suggestions?.some((s) => s.action.preferences?.maxPrice)).toBe(false)
 })
 test('skip and explicit exclusion override learned suggestions', () => {
   const r = run(
